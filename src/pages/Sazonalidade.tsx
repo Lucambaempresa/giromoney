@@ -31,7 +31,7 @@ export default function Sazonalidade() {
 
   const produtos = useMemo<ProdutoAgregado[]>(() => {
     const mapa = new Map<string, ProdutoAgregado>();
-    for (const up of uploads) {
+    for (const up of uploads.filter(upload => upload.estado === 'validado')) {
       const lista = (up.produtos ?? []) as SaftProduto[];
       for (const p of lista) {
         const key = (p.codigo || p.descricao).toLowerCase();
@@ -86,8 +86,8 @@ export default function Sazonalidade() {
 
   return (
     <MainLayout
-      title="Produtos & Sazonalidade"
-      description="Os produtos mais comprados pelos teus clientes, o pico de procura e a época de escassez — para pedires crédito no momento certo."
+      title="Sazonalidade"
+      description="Vê como a faturação e a procura dos teus produtos variam ao longo do ano."
     >
       <div className="space-y-6">
         {!temDados && (
@@ -111,7 +111,7 @@ export default function Sazonalidade() {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <TrendingUp className="w-4 h-4 text-emerald-600" /> Pico de compra
+                    <TrendingUp className="w-4 h-4 text-primary" aria-hidden="true" /> Pico de procura
                   </div>
                   <p className="text-2xl font-black mt-2">{MESES[picoIdx]}</p>
                   <p className="text-xs text-muted-foreground mt-1">Mês com maior volume vendido.</p>
@@ -148,7 +148,11 @@ export default function Sazonalidade() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="flex items-end gap-1.5 h-40">
+                <div
+                  className="flex h-40 items-end gap-1.5"
+                  role="img"
+                  aria-label={`Variação da procura ao longo do ano. Pico em ${picoIdx >= 0 ? MESES[picoIdx] : 'sem dados suficientes'}.`}
+                >
                   {globalMeses.map((v, i) => {
                     const max = Math.max(...globalMeses) || 1;
                     return (
@@ -166,7 +170,7 @@ export default function Sazonalidade() {
                   })}
                 </div>
                 <p className="text-xs text-muted-foreground flex items-center gap-1.5 mt-4">
-                  <Info className="w-3.5 h-3.5" />
+                  <Info className="w-3.5 h-3.5" aria-hidden="true" />
                   Calculado a partir das linhas dos documentos dos teus ficheiros SAF-T validados.
                 </p>
               </CardContent>
@@ -210,7 +214,7 @@ export default function Sazonalidade() {
                             <td className="px-4 py-3 text-right font-semibold">{kz(p.total)}</td>
                             <td className="px-4 py-3">
                               {pi >= 0
-                                ? <Badge variant="secondary" className="bg-emerald-500/10 text-emerald-600">{MESES[pi]}</Badge>
+                                ? <Badge variant="secondary" className="bg-primary/10 text-primary">{MESES[pi]}</Badge>
                                 : <span className="text-muted-foreground">—</span>}
                             </td>
                             <td className="px-4 py-3">

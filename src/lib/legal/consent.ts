@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export const COOKIE_CONSENT_KEY = 'giro.cookie_consent.v1';
-export const SAFT_ANALYSIS_VERSION = '2026-10-29-v1';
+export const SAFT_ANALYSIS_VERSION = '2026-11-08-v3';
 
 export interface CookieConsent {
   analytics: boolean;

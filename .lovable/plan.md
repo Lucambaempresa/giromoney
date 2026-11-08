@@ -32,11 +32,12 @@ Tudo com RLS (owner-only + admin via `has_role`), `GRANT` ao `authenticated` e `
 ## 2. Edge functions
 
 - `subscription-billing` (cron mensal, dia 1):
-  - itera utilizadores activos, calcula `documents_count` do mês anterior, gera `subscription_invoices`, tenta debitar (wallet → Multicaixa), actualiza `status`, dispara notificação.
-- `subscription-charge` (chamada manual / retry): tenta cobrar uma fatura pendente via Multicaixa Express (reutiliza `multicaixa-express` existente) ou debita carteira.
+  - exige JWT e `x-cron-secret` validado no servidor, calcula `documents_count` do mês anterior e cria apenas faturas `pending`.
+  - nunca regista uma transacção como paga sem confirmação real de um fornecedor de pagamentos.
+- `subscription-charge` fica desactivada até existir integração com fornecedor de pagamentos e validação independente da confirmação.
 - `saft-submit` (cron mensal, dia 5 às 06:00):
-  - para cada `user_id` com docs no mês anterior: gera XML via lógica equivalente a `saft-export.ts`, faz upload para storage bucket `saft`, regista em `saft_submissions`, faz POST para endpoint AGT (configurável via secret `AGT_SAFT_ENDPOINT` + `AGT_SAFT_TOKEN`), grava `agt_reference` ou `error_message`, com retries.
-- Agendamento via `pg_cron` + `pg_net` (inserir SQL com a anon key — usar tool `insert`, não migration).
+  - exige JWT e `x-cron-secret` validado no servidor; gera XML apenas para períodos completos, guarda no bucket privado `saft` e regista o resultado.
+- Agendamento via `pg_cron` + `pg_net`; guardar o segredo do cron no Vault e nunca no SQL versionado ou no cliente.
 
 ## 3. Storage
 
@@ -68,7 +69,7 @@ select cron.schedule('saft-submit-monthly',         '0 6 5 * *', $$ ... net.http
 
 ## 6. Configuração / secrets
 
-Pedir confirmação para `AGT_SAFT_ENDPOINT` e `AGT_SAFT_TOKEN` (necessários para o POST real à AGT). Enquanto não configurados, o envio fica em modo `dry-run` (gera XML, guarda, marca `pending` com nota "AGT endpoint não configurado").
+Configurar `CRON_SECRET`, `AGT_SAFT_ENDPOINT` e `AGT_SAFT_TOKEN` apenas nos secrets do ambiente. Nunca incluir os valores no repositório, no cliente ou em migrations.
 
 ---
 

@@ -6,7 +6,12 @@ export async function generateRSAKeyPair(): Promise<{
   publicKeyPem: string;
   privateKeyPem: string;
 }> {
-  const keyPair = await window.crypto.subtle.generateKey(
+  const cryptoObj = globalThis.crypto ?? (typeof window !== 'undefined' ? window.crypto : undefined);
+  if (!cryptoObj?.subtle) {
+    throw new Error('Crypto API not available in this environment');
+  }
+
+  const keyPair = await cryptoObj.subtle.generateKey(
     {
       name: 'RSASSA-PKCS1-v1_5',
       modulusLength: 2048,
@@ -17,8 +22,8 @@ export async function generateRSAKeyPair(): Promise<{
     ['sign', 'verify']
   );
 
-  const publicKeyDer = await window.crypto.subtle.exportKey('spki', keyPair.publicKey);
-  const privateKeyDer = await window.crypto.subtle.exportKey('pkcs8', keyPair.privateKey);
+  const publicKeyDer = await cryptoObj.subtle.exportKey('spki', keyPair.publicKey);
+  const privateKeyDer = await cryptoObj.subtle.exportKey('pkcs8', keyPair.privateKey);
 
   const publicKeyPem = derToPem(publicKeyDer, 'PUBLIC KEY');
   const privateKeyPem = derToPem(privateKeyDer, 'PRIVATE KEY');

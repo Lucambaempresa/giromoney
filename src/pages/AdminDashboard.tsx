@@ -1,39 +1,30 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import {
-  Users, FileText, ShieldCheck, ShieldX, Eye, CheckCircle, XCircle,
-  Loader2, UserCheck, UserX, Clock, TrendingUp, Banknote, BarChart3,
-  AlertTriangle, Search, Activity, RefreshCw, History,
-  Building2, Shield, Mail, Phone, Hash, CalendarDays, ArrowUpRight,
-  ArrowDownRight, Lock, Unlock, UserCog, Key, Ban, ToggleLeft,
-  ToggleRight, CreditCard, Receipt, FileCheck, Copy, ExternalLink,
-  ChevronDown, ChevronUp, Globe, Settings, Package, Layers,
-  DollarSign, TrendingDown, Info, AlertCircle, MoreHorizontal,
-  Filter, Download, Printer, Wallet, Crown,
+  Users, FileText, ShieldCheck, ShieldX, Eye, CheckCircle, XCircle, Loader2, Clock,
+  BarChart3, AlertTriangle, Search, Activity, RefreshCw, History, Building2, Mail, Phone,
+  Hash, CalendarDays, Lock, Unlock, Key, Ban, FileCheck, Copy, ExternalLink, Globe, Info,
+  AlertCircle, Upload, Send, Gauge, Landmark, ClipboardList, Banknote, BadgeCheck, ArrowRight, Store,
 } from 'lucide-react';
-import GestaoFinanceira from '@/components/admin/GestaoFinanceira';
-import SubscriptionsManager from '@/components/admin/SubscriptionsManager';
-import { Input } from '@/components/ui/input';
-import { formatCurrency } from '@/lib/format';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend, BarChart, Bar,
+  BarChart, Bar, Cell,
 } from 'recharts';
+import { calcularScore, classeLabel } from '@/lib/credit-score';
+import type { SaftMonth } from '@/lib/saft-parse';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+/* ───────────── Tipos ───────────── */
 
 interface Profile {
   id: string;
@@ -42,57 +33,78 @@ interface Profile {
   email: string;
   nif: string | null;
   telefone: string | null;
-  tipo: string | null;
   approval_status: string;
   id_doc_front_url: string | null;
   id_doc_back_url: string | null;
   id_doc_nif_url: string | null;
-  seller_subtype: string | null;
   created_at: string;
   rejection_reason: string | null;
-  faktura_id: string | null;
-  // Extended fields
   is_blocked?: boolean;
-  morada?: string | null;
   cidade?: string | null;
   pais?: string | null;
-  // Page permissions (stored as JSON in profile or separate table)
   page_permissions?: Record<string, boolean>;
 }
 
-interface Fatura {
-  id: string;
-  numero: string;
-  total: number;
-  estado: string;
-  data_emissao: string;
-  cliente_nome?: string;
-}
+/* Tabelas do Giro. Ajusta os nomes e as colunas aqui se o teu esquema for diferente. */
+const TABELAS = { uploads: 'saft_uploads', pedidos: 'pedidos_credito', financiadores: 'bancos_parceiros' } as const;
 
-interface Pagamento {
+interface Upload {
   id: string;
-  valor: number;
+  user_id: string;
   estado: string;
-  metodo: string;
   created_at: string;
-  referencia?: string;
+  file_name: string;
+  file_path: string | null;
+  nif_ficheiro?: string | null;
+  total_vendas?: number;
+  num_documentos?: number;
+  periodo_label?: string | null;
+  validacao_notas?: string | null;
+  vendas_por_mes?: SaftMonth[] | null;
 }
 
-interface SystemStats {
-  totalUsers: number;
-  pendingApprovals: number;
-  totalFaturas: number;
-  totalRevenue: number;
-  totalBuyers: number;
-  totalSellers: number;
-  approvedUsers: number;
-  rejectedUsers: number;
-  blockedUsers: number;
-  recentSignups: number;
-  monthlyRevenue: number;
-  prevMonthRevenue: number;
-  totalPagamentos: number;
-  pendingPagamentos: number;
+interface Pedido {
+  id: string;
+  user_id: string;
+  valor_solicitado: number;
+  finalidade?: string | null;
+  estado: string;
+  created_at: string;
+}
+
+interface Financiador {
+  id: string;
+  nome: string;
+  tipo: string; // 'microcredito' | 'banco' | 'outro'
+  licenca_bna: string | null;
+  licenca_verificada: boolean;
+  ativo: boolean;
+  owner_user_id: string | null;
+  created_at: string;
+}
+
+interface SeguradoraParceiraAdmin {
+  id: string;
+  owner_user_id: string;
+  nome: string;
+  nif: string;
+  licenca_arseg: string;
+  produtos: string[];
+  licenca_verificada: boolean;
+  ativo: boolean;
+  created_at: string;
+}
+
+interface FornecedorRedeAdmin {
+  id: string;
+  nome_comercial: string;
+  nif: string;
+  categoria: string;
+  descricao: string | null;
+  contacto_email: string | null;
+  contacto_telefone: string | null;
+  estado: string;
+  created_at: string;
 }
 
 interface AuditEntry {
@@ -104,29 +116,75 @@ interface AuditEntry {
   created_at: string;
 }
 
-// Platform pages/features that can be toggled per user
+/* Secções do Giro que se podem ativar ou bloquear por utilizador */
 const PLATFORM_PAGES = [
-  { key: 'faturas', label: 'Faturas', icon: FileText, description: 'Criar e gerir faturas' },
-  { key: 'pagamentos', label: 'Pagamentos', icon: CreditCard, description: 'Efetuar e ver pagamentos' },
-  { key: 'relatorios', label: 'Relatórios', icon: BarChart3, description: 'Acesso a relatórios' },
-  { key: 'clientes', label: 'Clientes', icon: Users, description: 'Gestão de clientes' },
-  { key: 'produtos', label: 'Produtos/Serviços', icon: Package, description: 'Catálogo de produtos' },
-  { key: 'perfil', label: 'Editar Perfil', icon: UserCog, description: 'Editar dados do perfil' },
-  { key: 'exportar', label: 'Exportar Dados', icon: Download, description: 'Exportar dados em CSV/PDF' },
-  { key: 'api', label: 'Acesso API', icon: Key, description: 'Integração via API' },
+  { key: 'empresa', label: 'Dados da empresa', icon: Building2, description: 'Registar e editar a empresa' },
+  { key: 'saft', label: 'Enviar SAF-T', icon: Upload, description: 'Enviar e validar ficheiros SAF-T' },
+  { key: 'score', label: 'Estimativa e dossier', icon: Gauge, description: 'Ver a estimativa e o dossier' },
+  { key: 'documentos', label: 'Documentos', icon: ClipboardList, description: 'Preparar os documentos do pedido' },
+  { key: 'credito', label: 'Partilhar com financiadores', icon: Send, description: 'Escolher financiadores e fazer pedidos' },
 ];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+const TIPOS_FINANCIADOR: Record<string, string> = {
+  microcredito: 'Sociedade de microcrédito',
+  banco: 'Banco',
+  outro: 'Outro financiador',
+};
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CORES_CLASSE = [
+  'hsl(var(--primary))',
+  'hsl(var(--primary) / 0.75)',
+  'hsl(var(--warning))',
+  'hsl(var(--destructive) / 0.75)',
+  'hsl(var(--destructive))',
+  'hsl(var(--muted-foreground))',
+];
+
+/* Prazos (em dias) a partir dos quais um alerta aparece. Ajusta ao teu ritmo de trabalho. */
+const PRAZOS = { aprovacaoDias: 3, saftPorReverDias: 2, semSaftDias: 14 } as const;
+
+interface Alerta {
+  id: string;
+  titulo: string;
+  detalhe: string;
+  grave?: boolean;
+  acao: string;
+  abrir: () => void;
+  itens: { id: string; label: string; nota: string }[];
+}
+
+/* ───────────── Utilitários ───────────── */
+
+const kz = (v: number) =>
+  new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA', maximumFractionDigits: 0 }).format(v || 0);
+
+const data = (d: string) => new Date(d).toLocaleDateString('pt-AO');
+const dataHora = (d: string) => new Date(d).toLocaleString('pt-AO');
+const rotulo = (s: string) => String(s || '').replace(/_/g, ' ');
+
+function copiar(text: string) {
+  navigator.clipboard.writeText(text);
+  toast.success('Copiado!');
+}
+
+/* Uma tabela que ainda não existe não deve deitar a página abaixo */
+async function seguro<T>(q: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+  try {
+    const { data: rows, error } = await q;
+    if (error) return [];
+    return rows ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const TooltipPersonalizado = ({ active, payload, label }: any) => {
   if (active && payload?.length) {
     return (
       <div className="bg-popover border border-border rounded-xl shadow-xl p-3 min-w-[140px]">
         <p className="text-xs text-muted-foreground mb-1">{label}</p>
         {payload.map((e: any, i: number) => (
-          <p key={i} className="text-sm font-bold" style={{ color: e.color }}>
-            {e.name}: {typeof e.value === 'number' && e.name?.toLowerCase().includes('valor') ? formatCurrency(e.value) : e.value}
-          </p>
+          <p key={i} className="text-sm font-bold">{e.name}: {e.value}</p>
         ))}
       </div>
     );
@@ -134,146 +192,256 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-function copyToClipboard(text: string) {
-  navigator.clipboard.writeText(text);
-  toast.success('Copiado!');
+function agregarMeses(uploads: Upload[]): SaftMonth[] {
+  const map = new Map<string, SaftMonth>();
+  for (const u of uploads.filter(x => x.estado === 'validado')) {
+    for (const m of u.vendas_por_mes ?? []) {
+      const cur = map.get(m.mes) ?? { mes: m.mes, total: 0, documentos: 0 };
+      cur.total += m.total;
+      cur.documentos += m.documentos;
+      map.set(m.mes, cur);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => a.mes.localeCompare(b.mes));
 }
 
-// ─── Component ───────────────────────────────────────────────────────────────
+/* ───────────── Componente principal ───────────── */
 
 export default function AdminDashboard() {
   const { user } = useAuth();
 
-  // Core data
   const [users, setUsers] = useState<Profile[]>([]);
-  const [stats, setStats] = useState<SystemStats | null>(null);
+  const [uploads, setUploads] = useState<Upload[]>([]);
+  const [pedidos, setPedidos] = useState<Pedido[]>([]);
+  const [financiadores, setFinanciadores] = useState<Financiador[]>([]);
+  const [seguradoras, setSeguradoras] = useState<SeguradoraParceiraAdmin[]>([]);
+  const [fornecedoresRede, setFornecedoresRede] = useState<FornecedorRedeAdmin[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Selected user & their detail data
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
-  const [userFaturas, setUserFaturas] = useState<Fatura[]>([]);
-  const [userPagamentos, setUserPagamentos] = useState<Pagamento[]>([]);
   const [userPermissions, setUserPermissions] = useState<Record<string, boolean>>({});
-  const [loadingUserDetail, setLoadingUserDetail] = useState(false);
 
-  // Dialogs
   const [showUserDetail, setShowUserDetail] = useState(false);
-  const [showDocDialog, setShowDocDialog] = useState(false);
   const [showRejectDialog, setShowRejectDialog] = useState(false);
   const [showPermissionsDialog, setShowPermissionsDialog] = useState(false);
   const [showBlockDialog, setShowBlockDialog] = useState(false);
+  const [showRedeForm, setShowRedeForm] = useState(false);
+  const [openedSaft, setOpenedSaft] = useState<Record<string, boolean>>({});
 
-  // Form state
   const [rejectionReason, setRejectionReason] = useState('');
   const [blockReason, setBlockReason] = useState('');
+  const [redeForm, setRedeForm] = useState({ nome: '', nif: '', categoria: 'Matéria-prima', descricao: '', email: '', telefone: '' });
   const [processing, setProcessing] = useState(false);
 
-  // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterUpload, setFilterUpload] = useState('all');
+  const [filterPedido, setFilterPedido] = useState('all');
   const [activeSection, setActiveSection] = useState('overview');
   const [userDetailTab, setUserDetailTab] = useState('info');
 
-  // Doc urls
-  const [docUrls, setDocUrls] = useState<{ front: string | null; back: string | null; nif: string | null }>({ front: null, back: null, nif: null });
-
-  // ── Load all data ────────────────────────────────────────────────────────
+  /* ── Carregar dados ── */
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
       if (profiles) setUsers(profiles as unknown as Profile[]);
 
-      const { count: totalFaturas } = await supabase.from('faturas').select('*', { count: 'exact', head: true });
-      const { data: revenueData } = await supabase.from('faturas').select('total, data_emissao').in('estado', ['emitida', 'paga']);
-      const totalRevenue = revenueData?.reduce((s, f) => s + Number(f.total), 0) || 0;
-
-      const now = new Date();
-      const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const prevMonth = now.getMonth() === 0
-        ? `${now.getFullYear() - 1}-12`
-        : `${now.getFullYear()}-${String(now.getMonth()).padStart(2, '0')}`;
-      const monthlyRevenue = revenueData?.filter(f => f.data_emissao?.startsWith(thisMonth)).reduce((s, f) => s + Number(f.total), 0) || 0;
-      const prevMonthRevenue = revenueData?.filter(f => f.data_emissao?.startsWith(prevMonth)).reduce((s, f) => s + Number(f.total), 0) || 0;
-
-      const { count: totalPagamentos } = await (supabase as any).from('transactions').select('*', { count: 'exact', head: true });
-      const { count: pendingPagamentos } = await (supabase as any).from('transactions').select('*', { count: 'exact', head: true }).eq('status', 'pending');
-
-      const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-
-      setStats({
-        totalUsers: profiles?.length || 0,
-        pendingApprovals: profiles?.filter(p => (p as any).approval_status === 'pending').length || 0,
-        totalFaturas: totalFaturas || 0,
-        totalRevenue,
-        totalBuyers: profiles?.filter(p => (p as any).tipo === 'comprador').length || 0,
-        totalSellers: profiles?.filter(p => (p as any).tipo !== 'comprador').length || 0,
-        approvedUsers: profiles?.filter(p => (p as any).approval_status === 'approved').length || 0,
-        rejectedUsers: profiles?.filter(p => (p as any).approval_status === 'rejected').length || 0,
-        blockedUsers: profiles?.filter(p => (p as any).is_blocked).length || 0,
-        recentSignups: profiles?.filter(p => p.created_at >= sevenDaysAgo).length || 0,
-        monthlyRevenue,
-        prevMonthRevenue,
-        totalPagamentos: totalPagamentos || 0,
-        pendingPagamentos: pendingPagamentos || 0,
-      });
+      const sb = supabase as any;
+      const [ups, peds, fins, segs, rede] = await Promise.all([
+        seguro<Upload>(sb.from(TABELAS.uploads).select('*').order('created_at', { ascending: false })),
+        seguro<Pedido>(sb.from(TABELAS.pedidos).select('*').order('created_at', { ascending: false })),
+        seguro<Financiador>(sb.from(TABELAS.financiadores).select('*').order('created_at', { ascending: false })),
+        seguro<SeguradoraParceiraAdmin>(sb.from('seguradoras_parceiras').select('*').order('created_at', { ascending: false })),
+        seguro<FornecedorRedeAdmin>(sb.from('rede_fornecedores').select('*').order('created_at', { ascending: false })),
+      ]);
+      setUploads(ups);
+      setPedidos(peds);
+      setFinanciadores(fins);
+      setSeguradoras(segs);
+      setFornecedoresRede(rede);
 
       const { data: logs } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100);
       if (logs) setAuditLogs(logs as unknown as AuditEntry[]);
     } catch (error) {
-      console.error('Error loading admin data:', error);
+      console.error('Erro ao carregar dados de administração:', error);
       toast.error('Erro ao carregar dados');
     }
     setLoading(false);
   };
 
-  // ── Load user detail ──────────────────────────────────────────────────────
+  /* ── Dados derivados ── */
 
-  const openUserDetail = async (u: Profile) => {
-    setSelectedUser(u);
-    setUserDetailTab('info');
-    setShowUserDetail(true);
-    setLoadingUserDetail(true);
+  const nomePorUser = useMemo(() => new Map(users.map(u => [u.user_id, u.nome])), [users]);
 
-    try {
-      // Faturas do utilizador
-      const { data: faturas } = await supabase
-        .from('faturas')
-        .select('id, numero, total, estado, data_emissao, cliente_nome')
-        .eq('user_id', u.user_id)
-        .order('data_emissao', { ascending: false })
-        .limit(50);
-      setUserFaturas((faturas as unknown as Fatura[]) || []);
+  const scorePorUser = useMemo(() => {
+    const grupos = new Map<string, Upload[]>();
+    for (const u of uploads) grupos.set(u.user_id, [...(grupos.get(u.user_id) ?? []), u]);
+    const out = new Map<string, ReturnType<typeof calcularScore>>();
+    grupos.forEach((lista, uid) => {
+      const meses = agregarMeses(lista);
+      if (meses.length > 0) out.set(uid, calcularScore(meses));
+    });
+    return out;
+  }, [uploads]);
 
-      // Pagamentos do utilizador
-      const { data: pagamentos } = await (supabase as any)
-        .from('transactions')
-        .select('id, amount, status, payment_method, created_at, reference')
-        .eq('user_id', u.user_id)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      setUserPagamentos((pagamentos as unknown as Pagamento[]) || []);
+  const stats = useMemo(() => {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+    const scores = Array.from(scorePorUser.values()).map(s => s.score);
+    return {
+      total: users.length,
+      pendentes: users.filter(u => u.approval_status === 'pending').length,
+      aprovados: users.filter(u => u.approval_status === 'approved').length,
+      rejeitados: users.filter(u => u.approval_status === 'rejected').length,
+      bloqueados: users.filter(u => u.is_blocked).length,
+      recentes: users.filter(u => u.created_at >= sevenDaysAgo).length,
+      uploadsValidados: uploads.filter(u => u.estado === 'validado').length,
+      uploadsPorRever: uploads.filter(u => u.estado !== 'validado').length,
+      comScore: scores.length,
+      scoreMedio: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0,
+      totalPedidos: pedidos.length,
+      volumePedido: pedidos.reduce((s, p) => s + Number(p.valor_solicitado || 0), 0),
+      financiadoresAtivos: financiadores.filter(f => f.ativo).length,
+      financiadoresPorVerificar: financiadores.filter(f => !f.licenca_verificada).length,
+    };
+  }, [users, uploads, pedidos, financiadores, scorePorUser]);
 
-      // Permissões (assumindo campo page_permissions JSONB no perfil)
-      const perms: Record<string, boolean> = {};
-      PLATFORM_PAGES.forEach(p => {
-        perms[p.key] = (u as any).page_permissions?.[p.key] !== false; // default true
+  const registosChart = useMemo(() => {
+    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+    const year = new Date().getFullYear().toString();
+    return months.map((mes, i) => {
+      const m = String(i + 1).padStart(2, '0');
+      return { mes, registos: users.filter(u => u.created_at?.startsWith(`${year}-${m}`)).length };
+    });
+  }, [users]);
+
+  const classesChart = useMemo(() => {
+    const cont = new Map<string, number>();
+    scorePorUser.forEach(s => cont.set(s.classe, (cont.get(s.classe) ?? 0) + 1));
+    return Array.from(cont.entries()).sort(([a], [b]) => a.localeCompare(b)).map(([classe, n]) => ({ classe: `Classe ${classe}`, empresas: n }));
+  }, [scorePorUser]);
+
+  const estadosPedido = useMemo(() => Array.from(new Set(pedidos.map(p => p.estado))), [pedidos]);
+
+  const filteredUsers = useMemo(() => users.filter(u => {
+    const q = searchQuery.toLowerCase();
+    const matchSearch = !searchQuery
+      || u.nome.toLowerCase().includes(q)
+      || u.email.toLowerCase().includes(q)
+      || (u.nif && u.nif.includes(searchQuery))
+      || u.user_id.toLowerCase().includes(q);
+    if (!matchSearch) return false;
+    if (filterStatus === 'all') return true;
+    if (filterStatus === 'blocked') return !!u.is_blocked;
+    return u.approval_status === filterStatus;
+  }), [users, searchQuery, filterStatus]);
+
+  /* ── Alertas: filas e prazos em atraso ── */
+
+  const alertas = useMemo<Alerta[]>(() => {
+    const agora = Date.now();
+    const dias = (d: string) => Math.floor((agora - new Date(d).getTime()) / 86400000);
+    const lista: Alerta[] = [];
+
+    const inconsistentes = financiadores.filter(f => f.ativo && !f.licenca_verificada);
+    if (inconsistentes.length) {
+      lista.push({
+        id: 'fin-inconsistentes',
+        titulo: 'Financiadores ativos sem licença verificada',
+        detalhe: 'Desativa-os e verifica a licença do BNA antes de voltares a ativar.',
+        grave: true,
+        acao: 'Ver financiadores',
+        abrir: () => setActiveSection('financiadores'),
+        itens: inconsistentes.map(f => ({ id: f.id, label: f.nome, nota: TIPOS_FINANCIADOR[f.tipo] || f.tipo })),
       });
-      setUserPermissions(perms);
-    } catch (e) {
-      console.error(e);
     }
-    setLoadingUserDetail(false);
+
+    const pendentes = users.filter(u => u.approval_status === 'pending' && !u.is_blocked && dias(u.created_at) >= PRAZOS.aprovacaoDias);
+    if (pendentes.length) {
+      lista.push({
+        id: 'aprovacoes',
+        titulo: 'Empresas à espera de aprovação',
+        detalhe: `Pendentes há ${PRAZOS.aprovacaoDias} dias ou mais.`,
+        acao: 'Ver pendentes',
+        abrir: () => { setFilterStatus('pending'); setActiveSection('users'); },
+        itens: pendentes.map(u => ({ id: u.id, label: u.nome, nota: `há ${dias(u.created_at)} dias` })),
+      });
+    }
+
+    const porRever = uploads.filter(u => u.estado !== 'validado' && dias(u.created_at) >= PRAZOS.saftPorReverDias);
+    if (porRever.length) {
+      lista.push({
+        id: 'saft-por-rever',
+        titulo: 'SAF-T por rever',
+        detalhe: `Enviados há ${PRAZOS.saftPorReverDias} dias ou mais e ainda sem validação.`,
+        acao: 'Ver ficheiros',
+        abrir: () => { setFilterUpload('rever'); setActiveSection('saft'); },
+        itens: porRever.map(u => ({ id: u.id, label: nomePorUser.get(u.user_id) || 'Empresa', nota: `há ${dias(u.created_at)} dias` })),
+      });
+    }
+
+    const semSaft = users.filter(u =>
+      u.approval_status === 'approved' && !u.is_blocked && dias(u.created_at) >= PRAZOS.semSaftDias
+      && !uploads.some(x => x.user_id === u.user_id && x.estado === 'validado'));
+    if (semSaft.length) {
+      lista.push({
+        id: 'sem-saft',
+        titulo: 'Empresas aprovadas sem SAF-T validado',
+        detalhe: `Registadas há ${PRAZOS.semSaftDias} dias ou mais e sem nenhum ficheiro validado.`,
+        acao: 'Ver empresas',
+        abrir: () => { setFilterStatus('approved'); setActiveSection('users'); },
+        itens: semSaft.map(u => ({ id: u.id, label: u.nome, nota: `há ${dias(u.created_at)} dias` })),
+      });
+    }
+
+    const porVerificar = financiadores.filter(f => !f.licenca_verificada);
+    if (porVerificar.length) {
+      lista.push({
+        id: 'fin-por-verificar',
+        titulo: 'Financiadores com licença por verificar',
+        detalhe: 'Só ficam disponíveis para as empresas depois de a licença do BNA ser verificada.',
+        acao: 'Ver financiadores',
+        abrir: () => setActiveSection('financiadores'),
+        itens: porVerificar.map(f => ({ id: f.id, label: f.nome, nota: TIPOS_FINANCIADOR[f.tipo] || f.tipo })),
+      });
+    }
+
+    return lista;
+  }, [users, uploads, financiadores, nomePorUser]);
+
+  /* Regista no histórico as ações do administrador. Se falhar, não bloqueia a ação. */
+  const auditar = async (action: string, entityType: string, entityId: string | null) => {
+    if (!user?.id) return;
+    try {
+      await (supabase as any).from('audit_logs').insert({
+        user_id: user.id,
+        action,
+        entity_type: entityType,
+        entity_id: entityId,
+      });
+    } catch {
+      /* a auditoria nunca deve impedir a ação */
+    }
   };
 
-  // ── Approve / Reject ──────────────────────────────────────────────────────
+  /* ── Ações sobre utilizadores ── */
+
+  const permissoesDe = (u: Profile) => {
+    const perms: Record<string, boolean> = {};
+    PLATFORM_PAGES.forEach(p => { perms[p.key] = u.page_permissions?.[p.key] !== false; });
+    return perms;
+  };
+
+  const openUserDetail = (u: Profile, tab = 'info') => {
+    setSelectedUser(u);
+    setUserDetailTab(tab);
+    setUserPermissions(permissoesDe(u));
+    setShowUserDetail(true);
+  };
 
   const approveUser = async (u: Profile) => {
     setProcessing(true);
@@ -281,9 +449,10 @@ export default function AdminDashboard() {
       .from('profiles')
       .update({ approval_status: 'approved', approved_at: new Date().toISOString(), approved_by: user?.id } as any)
       .eq('user_id', u.user_id);
-    if (error) toast.error('Erro ao aprovar utilizador');
+    if (error) toast.error('Erro ao aprovar a empresa');
     else {
-      toast.success(`${u.nome} aprovado com sucesso!`);
+      toast.success(`${u.nome} aprovada com sucesso!`);
+      await auditar('empresa_aprovada', 'profiles', u.user_id);
       loadData();
       if (selectedUser?.user_id === u.user_id) setSelectedUser({ ...selectedUser, approval_status: 'approved' });
     }
@@ -291,7 +460,7 @@ export default function AdminDashboard() {
   };
 
   const rejectUser = async () => {
-    if (!selectedUser || !rejectionReason.trim()) { toast.error('Indique o motivo'); return; }
+    if (!selectedUser || !rejectionReason.trim()) { toast.error('Indica o motivo'); return; }
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
@@ -299,7 +468,8 @@ export default function AdminDashboard() {
       .eq('user_id', selectedUser.user_id);
     if (error) toast.error('Erro ao rejeitar');
     else {
-      toast.success(`${selectedUser.nome} rejeitado.`);
+      toast.success(`${selectedUser.nome} rejeitada.`);
+      await auditar('empresa_rejeitada', 'profiles', selectedUser.user_id);
       loadData();
       setShowRejectDialog(false);
       setSelectedUser({ ...selectedUser, approval_status: 'rejected', rejection_reason: rejectionReason });
@@ -313,27 +483,27 @@ export default function AdminDashboard() {
       .from('profiles')
       .update({ approval_status: 'pending', rejection_reason: null, approved_at: null, approved_by: null } as any)
       .eq('user_id', u.user_id);
-    if (error) toast.error('Erro ao reactivar');
+    if (error) toast.error('Erro ao reativar');
     else {
-      toast.success(`${u.nome} reactivado para revisão.`);
+      toast.success(`${u.nome} voltou para revisão.`);
+      await auditar('empresa_reativada', 'profiles', u.user_id);
       loadData();
       if (selectedUser?.user_id === u.user_id) setSelectedUser({ ...selectedUser, approval_status: 'pending', rejection_reason: null });
     }
     setProcessing(false);
   };
 
-  // ── Block / Unblock ───────────────────────────────────────────────────────
-
   const toggleBlock = async (u: Profile, block: boolean) => {
-    if (block && !blockReason.trim()) { toast.error('Indique o motivo do bloqueio'); return; }
+    if (block && !blockReason.trim()) { toast.error('Indica o motivo do bloqueio'); return; }
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
       .update({ is_blocked: block, block_reason: block ? blockReason : null, blocked_at: block ? new Date().toISOString() : null, blocked_by: block ? user?.id : null } as any)
       .eq('user_id', u.user_id);
-    if (error) toast.error('Erro ao alterar estado');
+    if (error) toast.error('Erro ao alterar o estado');
     else {
-      toast.success(block ? `${u.nome} bloqueado.` : `${u.nome} desbloqueado.`);
+      toast.success(block ? `${u.nome} bloqueada.` : `${u.nome} desbloqueada.`);
+      await auditar(block ? 'empresa_bloqueada' : 'empresa_desbloqueada', 'profiles', u.user_id);
       setShowBlockDialog(false);
       setBlockReason('');
       loadData();
@@ -341,8 +511,6 @@ export default function AdminDashboard() {
     }
     setProcessing(false);
   };
-
-  // ── Page Permissions ──────────────────────────────────────────────────────
 
   const savePermissions = async () => {
     if (!selectedUser) return;
@@ -354,110 +522,213 @@ export default function AdminDashboard() {
     if (error) toast.error('Erro ao guardar permissões');
     else {
       toast.success('Permissões atualizadas!');
+      await auditar('permissoes_atualizadas', 'profiles', selectedUser.user_id);
       setShowPermissionsDialog(false);
       loadData();
     }
     setProcessing(false);
   };
 
-  // ── Documents ─────────────────────────────────────────────────────────────
+  /* ── Ações sobre financiadores ── */
 
-  const viewDocuments = async (u: Profile) => {
-    setSelectedUser(u);
-    setDocUrls({ front: null, back: null, nif: null });
-    if (u.id_doc_front_url) {
-      const { data } = await supabase.storage.from('id-documents').createSignedUrl(u.id_doc_front_url, 300);
-      if (data) setDocUrls(prev => ({ ...prev, front: data.signedUrl }));
+  const atualizarFinanciador = async (f: Financiador, campos: Partial<Financiador>) => {
+    if (campos.ativo && !(campos.licenca_verificada ?? f.licenca_verificada)) {
+      toast.error('Verifica a licença do BNA antes de ativar o financiador');
+      return;
     }
-    if (u.id_doc_back_url) {
-      const { data } = await supabase.storage.from('id-documents').createSignedUrl(u.id_doc_back_url, 300);
-      if (data) setDocUrls(prev => ({ ...prev, back: data.signedUrl }));
+    if (campos.licenca_verificada && !f.licenca_bna?.trim()) {
+      toast.error('Regista o número da licença do BNA antes de a marcar como verificada.');
+      return;
     }
-    if (u.id_doc_nif_url) {
-      const { data } = await supabase.storage.from('id-documents').createSignedUrl(u.id_doc_nif_url, 300);
-      if (data) setDocUrls(prev => ({ ...prev, nif: data.signedUrl }));
+    if (campos.ativo && !f.owner_user_id) {
+      toast.error('Associa uma conta de financiador antes de activar a instituição.');
+      return;
     }
-    setShowDocDialog(true);
+    const { error } = await (supabase as any).from(TABELAS.financiadores).update(campos).eq('id', f.id);
+    if (error) toast.error('Erro ao atualizar financiador');
+    else {
+      const acao = campos.licenca_verificada !== undefined
+        ? (campos.licenca_verificada ? 'licenca_verificada' : 'licenca_retirada')
+        : (campos.ativo ? 'financiador_ativado' : 'financiador_desativado');
+      await auditar(acao, 'bancos_parceiros', f.id);
+      loadData();
+    }
   };
 
-  // ── Filtered Users ────────────────────────────────────────────────────────
+  const actualizarSeguradora = async (s: SeguradoraParceiraAdmin, campos: Partial<SeguradoraParceiraAdmin>) => {
+    if (campos.licenca_verificada && (!s.licenca_arseg.trim() || s.licenca_arseg === 'por_verificar')) {
+      toast.error('Confirma o número da autorização ARSEG antes de verificar a licença.');
+      return;
+    }
+    if (campos.ativo && !(campos.licenca_verificada ?? s.licenca_verificada)) {
+      toast.error('Verifica a autorização ARSEG antes de activar a seguradora.');
+      return;
+    }
+    const { error } = await (supabase as any)
+      .from('seguradoras_parceiras')
+      .update(campos)
+      .eq('id', s.id);
+    if (error) {
+      toast.error(`Não foi possível actualizar a seguradora: ${error.message}`);
+      return;
+    }
+    await auditar(campos.licenca_verificada ? 'licenca_arseg_verificada' : 'estado_seguradora_actualizado', 'seguradoras_parceiras', s.id);
+    loadData();
+  };
 
-  const filteredUsers = useMemo(() => users.filter(u => {
-    const q = searchQuery.toLowerCase();
-    const matchSearch = !searchQuery
-      || u.nome.toLowerCase().includes(q)
-      || u.email.toLowerCase().includes(q)
-      || (u.nif && u.nif.includes(searchQuery))
-      || (u.faktura_id && u.faktura_id.toLowerCase().includes(q))
-      || u.user_id.toLowerCase().includes(q);
-    if (filterStatus === 'all') return matchSearch;
-    if (filterStatus === 'pending') return matchSearch && u.approval_status === 'pending';
-    if (filterStatus === 'approved') return matchSearch && u.approval_status === 'approved';
-    if (filterStatus === 'rejected') return matchSearch && u.approval_status === 'rejected';
-    if (filterStatus === 'blocked') return matchSearch && u.is_blocked;
-    if (filterStatus === 'buyers') return matchSearch && u.tipo === 'comprador';
-    if (filterStatus === 'sellers') return matchSearch && u.tipo !== 'comprador';
-    return matchSearch;
-  }), [users, searchQuery, filterStatus]);
-
-  // ── Charts ────────────────────────────────────────────────────────────────
-
-  const registrationChart = useMemo(() => {
-    const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-    const year = new Date().getFullYear().toString();
-    return months.map((mes, i) => {
-      const m = String(i + 1).padStart(2, '0');
-      return { mes, registos: users.filter(u => u.created_at?.startsWith(`${year}-${m}`)).length };
+  const adicionarFornecedorRede = async () => {
+    if (redeForm.nome.trim().length < 2 || !redeForm.categoria.trim()) {
+      toast.error('Indica o nome da empresa e a actividade.');
+      return;
+    }
+    if (!/^\d{9,14}$/.test(redeForm.nif.replace(/\D/g, ''))) {
+      toast.error('O NIF deve ter entre 9 e 14 dígitos.');
+      return;
+    }
+    if (!redeForm.email.trim() && !redeForm.telefone.trim()) {
+      toast.error('Indica pelo menos um contacto público.');
+      return;
+    }
+    setProcessing(true);
+    const { error } = await (supabase as any).from('rede_fornecedores').insert({
+      fornecedor_user_id: null,
+      autor_user_id: user?.id,
+      nome_comercial: redeForm.nome.trim(),
+      nif: redeForm.nif.replace(/\D/g, ''),
+      categoria: redeForm.categoria.trim(),
+      descricao: redeForm.descricao.trim() || null,
+      contacto_email: redeForm.email.trim() || null,
+      contacto_telefone: redeForm.telefone.trim() || null,
+      estado: 'por_verificar',
     });
-  }, [users]);
+    setProcessing(false);
+    if (error) {
+      toast.error(`Não foi possível registar a empresa: ${error.message}`);
+      return;
+    }
+    toast.success('Empresa adicionada à fila de verificação.');
+    await auditar('fornecedor_rede_adicionado', 'rede_fornecedores', null);
+    setRedeForm({ nome: '', nif: '', categoria: 'Matéria-prima', descricao: '', email: '', telefone: '' });
+    setShowRedeForm(false);
+    loadData();
+  };
 
-  const statusDistribution = useMemo(() => [
-    { name: 'Aprovados', value: stats?.approvedUsers || 0, color: '#22c55e' },
-    { name: 'Pendentes', value: stats?.pendingApprovals || 0, color: '#f59e0b' },
-    { name: 'Rejeitados', value: stats?.rejectedUsers || 0, color: '#ef4444' },
-    { name: 'Bloqueados', value: stats?.blockedUsers || 0, color: '#6b7280' },
-  ].filter(e => e.value > 0), [stats]);
+  const actualizarFornecedorRede = async (fornecedor: FornecedorRedeAdmin, estado: string) => {
+    const { error } = await (supabase as any)
+      .from('rede_fornecedores')
+      .update({ estado })
+      .eq('id', fornecedor.id);
+    if (error) {
+      toast.error(`Não foi possível actualizar a empresa: ${error.message}`);
+      return;
+    }
+    await auditar(`fornecedor_rede_${estado}`, 'rede_fornecedores', fornecedor.id);
+    toast.success(estado === 'verificado' ? 'Empresa verificada e publicada na Rede Giro.' : 'Estado da empresa actualizado.');
+    loadData();
+  };
 
-  const revenueGrowth = stats && stats.prevMonthRevenue > 0
-    ? ((stats.monthlyRevenue - stats.prevMonthRevenue) / stats.prevMonthRevenue * 100)
-    : 0;
+  const abrirSaftOriginal = async (upload: Upload) => {
+    if (!upload.file_path) {
+      toast.error('Este registo não tem o XML original associado.');
+      return;
+    }
+    const { data, error } = await supabase.storage.from('saft').createSignedUrl(upload.file_path, 300, {
+      download: upload.file_name,
+    });
+    if (error || !data) {
+      toast.error('Não foi possível abrir o XML SAF-T.');
+      return;
+    }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    setOpenedSaft(current => ({ ...current, [upload.id]: true }));
+  };
 
-  // ── Badge Helpers ─────────────────────────────────────────────────────────
+  const reverSaft = async (upload: Upload, estado: 'revisao_manual' | 'rejeitado') => {
+    if (!upload.file_path) {
+      toast.error('Não podes rever este SAF-T sem o XML original.');
+      return;
+    }
+    if (!openedSaft[upload.id]) {
+      toast.error('Abre o XML original antes de registar a revisão.');
+      return;
+    }
+    setProcessing(true);
+    const { error } = await (supabase as any)
+      .from('saft_uploads')
+      .update({
+        estado,
+        validacao_notas: estado === 'revisao_manual'
+          ? 'Revisão manual do XML original pela administração.'
+          : 'Rejeitado na revisão manual do XML original.',
+      })
+      .eq('id', upload.id);
+    setProcessing(false);
+    if (error) {
+      toast.error(`Não foi possível actualizar o estado do SAF-T: ${error.message}`);
+      return;
+    }
+    await auditar(estado === 'revisao_manual' ? 'saft_revisado_manualmente' : 'saft_rejeitado_manualmente', 'saft_uploads', upload.id);
+    toast.success(estado === 'revisao_manual' ? 'Revisão manual registada. O SAF-T continua sem validação fiscal.' : 'SAF-T rejeitado.');
+    loadData();
+  };
+
+  /* ── Badges ── */
 
   const statusBadge = (status: string, blocked?: boolean) => {
-    if (blocked) return <Badge className="bg-gray-500/15 text-gray-600 border-gray-500/30 gap-1"><Ban className="w-3 h-3" />Bloqueado</Badge>;
+    if (blocked) return <Badge className="bg-gray-500/15 text-gray-600 border-gray-500/30 gap-1"><Ban className="w-3 h-3" />Bloqueada</Badge>;
     switch (status) {
-      case 'approved': return <Badge className="bg-emerald-500/15 text-emerald-600 border-emerald-500/30 gap-1"><CheckCircle className="w-3 h-3" />Aprovado</Badge>;
-      case 'rejected': return <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" />Rejeitado</Badge>;
-      default: return <Badge variant="outline" className="border-amber-500/40 text-amber-600 gap-1"><Clock className="w-3 h-3" />Pendente</Badge>;
+      case 'approved': return <Badge className="bg-primary/15 text-primary border-primary/30 gap-1"><CheckCircle className="w-3 h-3" />Aprovada</Badge>;
+      case 'rejected': return <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" />Rejeitada</Badge>;
+      default: return <Badge variant="outline" className="border-warning/40 text-warning-foreground gap-1"><Clock className="w-3 h-3" />Pendente</Badge>;
     }
   };
 
-  const typeBadge = (u: Profile) => {
-    if (u.tipo === 'comprador') return <Badge variant="outline" className="text-[10px] border-blue-500/30 text-blue-600">Comprador</Badge>;
-    if (u.seller_subtype === 'empresa') return <Badge variant="outline" className="text-[10px] border-purple-500/30 text-purple-600">Vendedor Empresa</Badge>;
-    return <Badge variant="outline" className="text-[10px] border-amber-500/30 text-amber-600">Vendedor Pessoal</Badge>;
+  const uploadBadge = (estado: string) =>
+    estado === 'validado'
+      ? <Badge className="bg-primary/15 text-primary text-[10px]">Validado</Badge>
+      : <Badge variant="outline" className="border-warning/40 text-warning-foreground text-[10px] capitalize">{rotulo(estado) || 'Por rever'}</Badge>;
+
+  const scoreBadge = (uid: string) => {
+    const s = scorePorUser.get(uid);
+    return s ? <Badge variant="secondary" className="text-[10px] tabular-nums">Estimativa {s.score} · {s.classe}</Badge> : null;
   };
 
-  const estadoFaturaBadge = (estado: string) => {
-    switch (estado) {
-      case 'paga': return <Badge className="bg-emerald-500/15 text-emerald-600 text-[10px]">Paga</Badge>;
-      case 'emitida': return <Badge className="bg-blue-500/15 text-blue-600 text-[10px]">Emitida</Badge>;
-      case 'cancelada': return <Badge variant="destructive" className="text-[10px]">Cancelada</Badge>;
-      default: return <Badge variant="outline" className="text-[10px]">{estado}</Badge>;
-    }
-  };
+  /* ── Lista de permissões (usada no separador e no diálogo) ── */
 
-  const estadoPagamentoBadge = (estado: string) => {
-    switch (estado) {
-      case 'pago': case 'completo': return <Badge className="bg-emerald-500/15 text-emerald-600 text-[10px]">Pago</Badge>;
-      case 'pendente': return <Badge className="bg-amber-500/15 text-amber-600 text-[10px]">Pendente</Badge>;
-      case 'falhado': return <Badge variant="destructive" className="text-[10px]">Falhado</Badge>;
-      default: return <Badge variant="outline" className="text-[10px]">{estado}</Badge>;
-    }
-  };
+  const listaPermissoes = (
+    <div className="space-y-2">
+      {PLATFORM_PAGES.map(page => {
+        const Icon = page.icon;
+        const enabled = userPermissions[page.key] !== false;
+        return (
+          <div key={page.key} className="flex items-center justify-between p-3 rounded-xl border border-border/50">
+            <div className="flex items-center gap-3">
+              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${enabled ? 'bg-primary/10' : 'bg-muted'}`}>
+                <Icon className={`w-4 h-4 ${enabled ? 'text-primary' : 'text-muted-foreground'}`} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">{page.label}</p>
+                <p className="text-xs text-muted-foreground">{page.description}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={`text-xs font-medium ${enabled ? 'text-primary' : 'text-muted-foreground'}`}>
+                {enabled ? 'Permitido' : 'Bloqueado'}
+              </span>
+              <Switch
+                checked={enabled}
+                aria-label={page.label}
+                onCheckedChange={val => setUserPermissions(prev => ({ ...prev, [page.key]: val }))}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
 
-  // ─────────────────────────────────────────────────────────────────────────
+  /* ───────────── Render ───────────── */
+
   if (loading) {
     return (
       <MainLayout>
@@ -468,392 +739,370 @@ export default function AdminDashboard() {
     );
   }
 
+  const uploadsDoUser = selectedUser ? uploads.filter(u => u.user_id === selectedUser.user_id) : [];
+  const pedidosDoUser = selectedUser ? pedidos.filter(p => p.user_id === selectedUser.user_id) : [];
+  const scoreDoUser = selectedUser ? scorePorUser.get(selectedUser.user_id) : undefined;
+
+  const kpis = [
+    { label: 'Empresas registadas', value: stats.total, icon: Users, cor: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Aprovações pendentes', value: stats.pendentes, icon: Clock, cor: 'text-warning-foreground', bg: 'bg-warning/15' },
+    { label: 'SAF-T validados', value: stats.uploadsValidados, icon: FileCheck, cor: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Estimativa média', value: stats.comScore ? stats.scoreMedio : '—', icon: Gauge, cor: 'text-primary', bg: 'bg-primary/10' },
+  ];
+
   return (
     <MainLayout>
-      <style>{`
-        @keyframes fade-up { from { opacity:0;transform:translateY(16px); } to { opacity:1;transform:translateY(0); } }
-        .afu { animation: fade-up .4s ease both; }
-        .afu-1 { animation-delay:.05s; }
-        .afu-2 { animation-delay:.1s; }
-        .afu-3 { animation-delay:.15s; }
-      `}</style>
-
-      {/* ═══ HEADER ═══ */}
-      <div className="afu mb-6 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6">
+      {/* CABEÇALHO */}
+      <div className="mb-6 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-primary/70 flex items-center justify-center shadow-lg shadow-primary/25">
-              <ShieldCheck className="w-7 h-7 text-white" />
+            <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/25">
+              <ShieldCheck className="w-7 h-7 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight">Painel de Administração</h1>
-              <p className="text-sm text-muted-foreground mt-1">Controlo total: utilizadores, pagamentos, permissões e conformidade</p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Administração do Giro</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Empresas, ficheiros SAF-T, estimativas, pedidos e financiadores autorizados
+              </p>
             </div>
           </div>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={loadData} className="gap-2">
-              <RefreshCw className="w-4 h-4" />Atualizar
-            </Button>
-          </div>
+          <Button variant="outline" size="sm" onClick={loadData} className="gap-2">
+            <RefreshCw className="w-4 h-4" />Atualizar
+          </Button>
         </div>
       </div>
 
-      {/* ═══ MAIN TABS ═══ */}
       <Tabs value={activeSection} onValueChange={setActiveSection} className="space-y-6">
-        <TabsList className="w-full sm:w-auto flex-wrap">
-          <TabsTrigger value="overview" className="gap-1.5">
-            <BarChart3 className="w-3.5 h-3.5" />Visão Geral
+        <TabsList className="w-full sm:w-auto flex-wrap h-auto">
+          <TabsTrigger value="overview" className="gap-1.5"><BarChart3 className="w-3.5 h-3.5" />Visão geral</TabsTrigger>
+          <TabsTrigger value="alertas" className="gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5" />Alertas
+            {alertas.length > 0 && (
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{alertas.length}</span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="users" className="gap-1.5">
-            <Users className="w-3.5 h-3.5" />Utilizadores
-            {(stats?.pendingApprovals || 0) > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-bold">
-                {stats?.pendingApprovals}
-              </span>
+            <Users className="w-3.5 h-3.5" />Empresas
+            {stats.pendentes > 0 && (
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{stats.pendentes}</span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="pagamentos" className="gap-1.5">
-            <CreditCard className="w-3.5 h-3.5" />Pagamentos
-            {(stats?.pendingPagamentos || 0) > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold">
-                {stats?.pendingPagamentos}
-              </span>
+          <TabsTrigger value="saft" className="gap-1.5">
+            <FileText className="w-3.5 h-3.5" />SAF-T
+            {stats.uploadsPorRever > 0 && (
+              <span className="ml-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-bold">{stats.uploadsPorRever}</span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="financeira" className="gap-1.5">
-            <Wallet className="w-3.5 h-3.5" />Gestão Financeira
+          <TabsTrigger value="pedidos" className="gap-1.5"><Send className="w-3.5 h-3.5" />Pedidos</TabsTrigger>
+          <TabsTrigger value="financiadores" className="gap-1.5">
+            <Landmark className="w-3.5 h-3.5" />Financiadores
+            {stats.financiadoresPorVerificar > 0 && (
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{stats.financiadoresPorVerificar}</span>
+            )}
           </TabsTrigger>
-          <TabsTrigger value="subscriptions" className="gap-1.5">
-            <Crown className="w-3.5 h-3.5" />Subscrições
-          </TabsTrigger>
-          <TabsTrigger value="audit" className="gap-1.5">
-            <History className="w-3.5 h-3.5" />Auditoria
-          </TabsTrigger>
+          <TabsTrigger value="seguradoras" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Seguradoras</TabsTrigger>
+          <TabsTrigger value="rede" className="gap-1.5"><Store className="w-3.5 h-3.5" />Rede Giro</TabsTrigger>
+          <TabsTrigger value="audit" className="gap-1.5"><History className="w-3.5 h-3.5" />Auditoria</TabsTrigger>
         </TabsList>
 
-        {/* ══════════════════════════════════════
-            TAB: OVERVIEW
-        ══════════════════════════════════════ */}
+        {/* ═══ VISÃO GERAL ═══ */}
         <TabsContent value="overview" className="space-y-6">
-          {/* KPI Row 1 */}
-          <div className="afu grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { label: 'Total Utilizadores', value: stats?.totalUsers || 0, icon: Users, color: 'text-primary', bg: 'bg-primary/10' },
-              { label: 'Aprovações Pendentes', value: stats?.pendingApprovals || 0, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-              { label: 'Faturas Emitidas', value: stats?.totalFaturas || 0, icon: FileText, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-              { label: 'Receita Total', value: formatCurrency(stats?.totalRevenue || 0), icon: Banknote, color: 'text-primary', bg: 'bg-primary/10' },
-            ].map(({ label, value, icon: Icon, color, bg }, i) => (
-              <Card key={i} className="border-border/50 hover:border-primary/20 transition-all">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {kpis.map(({ label, value, icon: Icon, cor, bg }) => (
+              <Card key={label} className="border-border/50">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                      <p className="text-2xl font-black mt-1">{value}</p>
+                      <p className="font-display text-2xl font-bold mt-1 tabular-nums">{value}</p>
                     </div>
-                    <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center ${color}`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
+                    <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center ${cor}`}><Icon className="w-5 h-5" /></div>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          {/* KPI Row 2 */}
-          <div className="afu afu-1 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Aprovados', value: stats?.approvedUsers || 0, icon: UserCheck, color: 'text-emerald-500' },
-              { label: 'Rejeitados', value: stats?.rejectedUsers || 0, icon: UserX, color: 'text-destructive' },
-              { label: 'Bloqueados', value: stats?.blockedUsers || 0, icon: Ban, color: 'text-gray-500' },
-              {
-                label: 'Crescimento Mensal',
-                value: `${revenueGrowth >= 0 ? '+' : ''}${Math.abs(revenueGrowth).toFixed(1)}%`,
-                icon: revenueGrowth >= 0 ? ArrowUpRight : ArrowDownRight,
-                color: revenueGrowth >= 0 ? 'text-emerald-500' : 'text-destructive',
-              },
-            ].map(({ label, value, icon: Icon, color }, i) => (
-              <Card key={i} className="border-border/50">
+              { label: 'Aprovadas', value: stats.aprovados, icon: BadgeCheck, cor: 'text-primary' },
+              { label: 'Rejeitadas', value: stats.rejeitados, icon: XCircle, cor: 'text-destructive' },
+              { label: 'Pedidos feitos', value: stats.totalPedidos, icon: Send, cor: 'text-primary' },
+              { label: 'Volume pedido', value: kz(stats.volumePedido), icon: Banknote, cor: 'text-primary' },
+            ].map(({ label, value, icon: Icon, cor }) => (
+              <Card key={label} className="border-border/50">
                 <CardContent className="p-4 flex items-center gap-3">
-                  <Icon className={`w-5 h-5 ${color}`} />
+                  <Icon className={`w-5 h-5 ${cor}`} />
                   <div>
                     <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="font-bold">{value}</p>
+                    <p className="font-bold tabular-nums">{value}</p>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          {/* Charts */}
-          <div className="afu afu-2 grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <Card className="lg:col-span-2 border-border/50">
               <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-primary" />Registos Mensais
-                </CardTitle>
+                <CardTitle className="text-sm font-bold flex items-center gap-2"><Activity className="w-4 h-4 text-primary" />Registos de empresas por mês</CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
-                <ResponsiveContainer width="100%" height={240}>
-                  <AreaChart data={registrationChart}>
-                    <defs>
-                      <linearGradient id="regFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                    <XAxis dataKey="mes" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
-                    <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Area type="monotone" dataKey="registos" name="Registos" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#regFill)" dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <div role="img" aria-label="Gráfico de registos de empresas por mês">
+                  <ResponsiveContainer width="100%" height={240}>
+                    <AreaChart data={registosChart}>
+                      <defs>
+                        <linearGradient id="regFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                          <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                      <XAxis dataKey="mes" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                      <Tooltip content={<TooltipPersonalizado />} />
+                      <Area type="monotone" dataKey="registos" name="Registos" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#regFill)" dot={false} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
               </CardContent>
             </Card>
 
             <Card className="border-border/50">
               <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-emerald-500" />Estado dos Utilizadores
-                </CardTitle>
+                <CardTitle className="text-sm font-bold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary" />Empresas por classe de estimativa</CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
-                {statusDistribution.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <PieChart>
-                      <Pie data={statusDistribution} cx="50%" cy="45%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value" labelLine={false}>
-                        {statusDistribution.map((e, i) => <Cell key={i} fill={e.color} />)}
-                      </Pie>
-                      <Tooltip formatter={(v: any) => [`${v} utilizador(es)`]} />
-                      <Legend verticalAlign="bottom" height={36} iconType="circle" formatter={v => <span className="text-xs text-muted-foreground">{v}</span>} />
-                    </PieChart>
-                  </ResponsiveContainer>
+                {classesChart.length > 0 ? (
+                  <div role="img" aria-label="Gráfico de empresas por classe de estimativa">
+                    <ResponsiveContainer width="100%" height={240}>
+                      <BarChart data={classesChart}>
+                        <CartesianGrid strokeDasharray="3 3" className="stroke-border" vertical={false} />
+                        <XAxis dataKey="classe" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                        <Tooltip content={<TooltipPersonalizado />} />
+                        <Bar dataKey="empresas" name="Empresas" radius={[6, 6, 0, 0]}>
+                          {classesChart.map((_, i) => <Cell key={i} fill={CORES_CLASSE[i % CORES_CLASSE.length]} />)}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
                 ) : (
-                  <div className="flex items-center justify-center h-[240px] text-sm text-muted-foreground">Sem dados</div>
+                  <div className="flex items-center justify-center h-[240px] text-sm text-muted-foreground">Ainda sem estimativas calculadas</div>
                 )}
               </CardContent>
             </Card>
           </div>
 
-          {/* Registos recentes */}
-          <Card className="afu afu-3 border-border/50">
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <p>
+              As estimativas são calculadas a partir dos SAF-T validados. Medem consistência e conformidade, não preveem
+              incumprimento e não substituem a análise do financiador.
+            </p>
+          </div>
+
+          <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <CalendarDays className="w-4 h-4 text-primary" />Registos Recentes (7 dias)
-                </CardTitle>
-                <Badge variant="secondary">{stats?.recentSignups || 0} novos</Badge>
+                <CardTitle className="text-sm font-bold flex items-center gap-2"><CalendarDays className="w-4 h-4 text-primary" />Registos recentes (7 dias)</CardTitle>
+                <Badge variant="secondary">{stats.recentes} novos</Badge>
               </div>
             </CardHeader>
-            <CardContent className="pt-4">
-              <div className="space-y-2">
-                {users
-                  .filter(u => u.created_at >= new Date(Date.now() - 7 * 86400000).toISOString())
-                  .slice(0, 8)
-                  .map(u => (
-                    <div
-                      key={u.id}
-                      className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/30 transition-all cursor-pointer"
-                      onClick={() => openUserDetail(u)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <span className="text-xs font-bold text-primary">{u.nome.charAt(0)}</span>
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold">{u.nome}</p>
-                          <p className="text-[11px] text-muted-foreground">{u.email}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {typeBadge(u)}
-                        {statusBadge(u.approval_status, u.is_blocked)}
-                      </div>
+            <CardContent className="pt-4 space-y-2">
+              {users.filter(u => u.created_at >= new Date(Date.now() - 7 * 86400000).toISOString()).slice(0, 8).map(u => (
+                <button
+                  key={u.id}
+                  type="button"
+                  className="w-full flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/30 transition-all text-left"
+                  onClick={() => openUserDetail(u)}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                      <span className="text-xs font-bold text-primary">{u.nome.charAt(0)}</span>
                     </div>
-                  ))}
-                {(stats?.recentSignups || 0) === 0 && (
-                  <p className="text-center text-sm text-muted-foreground py-6">Nenhum registo nos últimos 7 dias</p>
-                )}
-              </div>
+                    <div>
+                      <p className="text-sm font-semibold">{u.nome}</p>
+                      <p className="text-[11px] text-muted-foreground">{u.email}</p>
+                    </div>
+                  </div>
+                  {statusBadge(u.approval_status, u.is_blocked)}
+                </button>
+              ))}
+              {stats.recentes === 0 && <p className="text-center text-sm text-muted-foreground py-6">Nenhum registo nos últimos 7 dias</p>}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* ══════════════════════════════════════
-            TAB: UTILIZADORES
-        ══════════════════════════════════════ */}
+        <TabsContent value="alertas" className="space-y-4">
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <p>
+              Os alertas mostram filas e prazos em atraso. Não indicam fraude nem incumprimento. A análise de partes
+              relacionadas e de vendas circulares ainda não existe.
+            </p>
+          </div>
+
+          {alertas.length === 0 ? (
+            <Card className="border-border/50">
+              <CardContent className="flex flex-col items-center py-14 text-center">
+                <CheckCircle className="mb-3 h-10 w-10 text-primary" aria-hidden="true" />
+                <p className="font-medium">Sem alertas</p>
+                <p className="mt-1 text-sm text-muted-foreground">Não há filas nem prazos em atraso.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {alertas.map(a => (
+                <Card key={a.id} className={`border-border/50 ${a.grave ? 'border-destructive/40' : ''}`}>
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3">
+                        <AlertTriangle
+                          className={`mt-0.5 h-5 w-5 shrink-0 ${a.grave ? 'text-destructive' : 'text-warning-foreground'}`}
+                          aria-hidden="true"
+                        />
+                        <div>
+                          <h2 className="font-display text-base font-semibold">{a.titulo}</h2>
+                          <p className="mt-1 text-xs text-muted-foreground">{a.detalhe}</p>
+                        </div>
+                      </div>
+                      <Badge variant={a.grave ? 'destructive' : 'secondary'} className="tabular-nums">{a.itens.length}</Badge>
+                    </div>
+                    <ul className="space-y-1 text-sm">
+                      {a.itens.slice(0, 4).map(i => (
+                        <li key={i.id} className="flex items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-1.5">
+                          <span className="truncate">{i.label}</span>
+                          <span className="shrink-0 text-xs text-muted-foreground">{i.nota}</span>
+                        </li>
+                      ))}
+                      {a.itens.length > 4 && (
+                        <li className="px-3 text-xs text-muted-foreground">e mais {a.itens.length - 4}</li>
+                      )}
+                    </ul>
+                    <Button variant="outline" size="sm" onClick={a.abrir} className="gap-1">
+                      {a.acao} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* ═══ EMPRESAS ═══ */}
         <TabsContent value="users" className="space-y-4">
           <Card className="border-border/50">
             <CardHeader className="pb-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <CardTitle className="text-lg font-black flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" />
-                  Gestão de Utilizadores
+                <CardTitle className="font-display text-lg font-bold flex items-center gap-2">
+                  <Users className="w-5 h-5 text-primary" />Gestão de empresas
                 </CardTitle>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <Input
-                    placeholder="Nome, email, NIF, ID..."
+                    placeholder="Nome, e-mail, NIF ou ID..."
+                    aria-label="Pesquisar empresas"
                     value={searchQuery}
                     onChange={e => setSearchQuery(e.target.value)}
-                    className="pl-9 w-80"
+                    className="pl-9 w-full sm:w-80"
                   />
                 </div>
               </div>
             </CardHeader>
             <CardContent>
               <Tabs value={filterStatus} onValueChange={setFilterStatus}>
-                <TabsList className="mb-4 flex-wrap gap-1">
-                  <TabsTrigger value="all">Todos ({users.length})</TabsTrigger>
-                  <TabsTrigger value="pending" className="gap-1">
-                    <Clock className="w-3.5 h-3.5" />Pendentes
-                    {(stats?.pendingApprovals || 0) > 0 && (
-                      <span className="ml-1 w-5 h-5 rounded-full bg-amber-500 text-white text-xs flex items-center justify-center font-bold">
-                        {stats?.pendingApprovals}
-                      </span>
-                    )}
-                  </TabsTrigger>
-                  <TabsTrigger value="approved">Aprovados</TabsTrigger>
-                  <TabsTrigger value="rejected">Rejeitados</TabsTrigger>
-                  <TabsTrigger value="blocked">
-                    <Ban className="w-3.5 h-3.5 mr-1" />Bloqueados
-                  </TabsTrigger>
-                  <TabsTrigger value="buyers">Compradores</TabsTrigger>
-                  <TabsTrigger value="sellers">Vendedores</TabsTrigger>
+                <TabsList className="mb-4 flex-wrap h-auto gap-1">
+                  <TabsTrigger value="all">Todas ({users.length})</TabsTrigger>
+                  <TabsTrigger value="pending" className="gap-1"><Clock className="w-3.5 h-3.5" />Pendentes ({stats.pendentes})</TabsTrigger>
+                  <TabsTrigger value="approved">Aprovadas</TabsTrigger>
+                  <TabsTrigger value="rejected">Rejeitadas</TabsTrigger>
+                  <TabsTrigger value="blocked"><Ban className="w-3.5 h-3.5 mr-1" />Bloqueadas</TabsTrigger>
                 </TabsList>
 
                 <div className="space-y-2">
                   {filteredUsers.length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
                       <Users className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                      <p className="font-medium">Nenhum utilizador encontrado</p>
+                      <p className="font-medium">Nenhuma empresa encontrada</p>
                     </div>
-                  ) : (
-                    filteredUsers.map(u => (
-                      <div
-                        key={u.id}
-                        className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:border-primary/25 hover:bg-muted/30 transition-all"
-                      >
-                        {/* Avatar + Info */}
-                        <div
-                          className="flex items-center gap-4 min-w-0 flex-1 cursor-pointer"
-                          onClick={() => openUserDetail(u)}
+                  ) : filteredUsers.map(u => (
+                    <div key={u.id} className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl border border-border/50 hover:border-primary/25 hover:bg-muted/30 transition-all">
+                      <button type="button" className="flex items-center gap-4 min-w-0 flex-1 text-left" onClick={() => openUserDetail(u)}>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${u.is_blocked ? 'bg-muted' : 'bg-primary/10'}`}>
+                          {u.is_blocked ? <Ban className="w-4 h-4 text-muted-foreground" /> : <span className="text-sm font-bold text-primary">{u.nome.charAt(0).toUpperCase()}</span>}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-sm truncate">{u.nome}</p>
+                          <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
+                            {u.nif && <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Hash className="w-3 h-3" />NIF: {u.nif}</span>}
+                            <span className="text-[10px] text-muted-foreground">{data(u.created_at)}</span>
+                            <span className="text-[10px] text-muted-foreground">{uploads.filter(x => x.user_id === u.user_id).length} SAF-T</span>
+                            {scoreBadge(u.user_id)}
+                          </div>
+                        </div>
+                      </button>
+
+                      <div className="flex items-center gap-2 flex-wrap lg:justify-end">
+                        {statusBadge(u.approval_status, u.is_blocked)}
+                        <Button variant="outline" size="sm" onClick={() => openUserDetail(u)} className="gap-1"><Eye className="w-3.5 h-3.5" />Ver</Button>
+                        {(u.id_doc_front_url || u.id_doc_back_url || u.id_doc_nif_url) && (
+                          <Button variant="outline" size="sm" onClick={() => openUserDetail(u, 'docs')} className="gap-1"><FileCheck className="w-3.5 h-3.5" />Docs</Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1"
+                          onClick={() => { setSelectedUser(u); setUserPermissions(permissoesDe(u)); setShowPermissionsDialog(true); }}
                         >
-                          <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${u.is_blocked ? 'bg-gray-200 dark:bg-gray-700' : 'bg-primary/10'}`}>
-                            {u.is_blocked
-                              ? <Ban className="w-4 h-4 text-gray-500" />
-                              : <span className="text-sm font-bold text-primary">{u.nome.charAt(0).toUpperCase()}</span>
-                            }
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-sm truncate">{u.nome}</p>
-                            <p className="text-xs text-muted-foreground truncate">{u.email}</p>
-                            <div className="flex items-center gap-2 mt-1 flex-wrap">
-                              {typeBadge(u)}
-                              {u.nif && (
-                                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                                  <Hash className="w-3 h-3" />NIF: {u.nif}
-                                </span>
-                              )}
-                              {u.faktura_id && (
-                                <span className="text-[10px] text-muted-foreground flex items-center gap-1">
-                                  <CreditCard className="w-3 h-3" />{u.faktura_id}
-                                </span>
-                              )}
-                              <span className="text-[10px] text-muted-foreground">
-                                {new Date(u.created_at).toLocaleDateString('pt-AO')}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap justify-end">
-                          {statusBadge(u.approval_status, u.is_blocked)}
-
-                          {/* Ver detalhes */}
-                          <Button variant="outline" size="sm" onClick={() => openUserDetail(u)} className="gap-1">
-                            <Eye className="w-3.5 h-3.5" />Ver
+                          <Key className="w-3.5 h-3.5" />Perm.
+                        </Button>
+                        {u.approval_status === 'pending' && (
+                          <>
+                            <Button size="sm" onClick={() => approveUser(u)} disabled={processing} className="gap-1">
+                              <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />Aprovar
+                            </Button>
+                            <Button size="sm" variant="destructive" onClick={() => { setSelectedUser(u); setRejectionReason(''); setShowRejectDialog(true); }} disabled={processing} className="gap-1">
+                              <XCircle className="w-3.5 h-3.5" />Rejeitar
+                            </Button>
+                          </>
+                        )}
+                        {u.approval_status === 'rejected' && (
+                          <Button size="sm" variant="outline" onClick={() => reactivateUser(u)} disabled={processing} className="gap-1">
+                            <RefreshCw className="w-3.5 h-3.5" />Reativar
                           </Button>
-
-                          {/* Docs */}
-                          {(u.id_doc_front_url || u.id_doc_back_url || u.id_doc_nif_url) && (
-                            <Button variant="outline" size="sm" onClick={() => viewDocuments(u)} className="gap-1">
-                              <FileCheck className="w-3.5 h-3.5" />Docs
-                            </Button>
-                          )}
-
-                          {/* Permissões */}
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => { setSelectedUser(u); const perms: Record<string, boolean> = {}; PLATFORM_PAGES.forEach(p => { perms[p.key] = (u as any).page_permissions?.[p.key] !== false; }); setUserPermissions(perms); setShowPermissionsDialog(true); }}
-                            className="gap-1"
-                          >
-                            <Key className="w-3.5 h-3.5" />Perm.
+                        )}
+                        {u.is_blocked ? (
+                          <Button size="sm" variant="outline" onClick={() => toggleBlock(u, false)} disabled={processing} className="gap-1">
+                            <Unlock className="w-3.5 h-3.5" />Desbloquear
                           </Button>
-
-                          {/* Aprovar/Rejeitar (pending) */}
-                          {u.approval_status === 'pending' && (
-                            <>
-                              <Button size="sm" onClick={() => approveUser(u)} disabled={processing} className="gap-1 bg-emerald-600 hover:bg-emerald-700 text-white">
-                                <CheckCircle className="w-3.5 h-3.5" />Aprovar
-                              </Button>
-                              <Button size="sm" variant="destructive" onClick={() => { setSelectedUser(u); setRejectionReason(''); setShowRejectDialog(true); }} disabled={processing} className="gap-1">
-                                <XCircle className="w-3.5 h-3.5" />Rejeitar
-                              </Button>
-                            </>
-                          )}
-
-                          {/* Reactivar (rejected) */}
-                          {u.approval_status === 'rejected' && (
-                            <Button size="sm" variant="outline" onClick={() => reactivateUser(u)} disabled={processing} className="gap-1">
-                              <RefreshCw className="w-3.5 h-3.5" />Reactivar
-                            </Button>
-                          )}
-
-                          {/* Bloquear / Desbloquear */}
-                          {u.is_blocked ? (
-                            <Button size="sm" variant="outline" onClick={() => toggleBlock(u, false)} disabled={processing} className="gap-1 border-gray-500/30 text-gray-600">
-                              <Unlock className="w-3.5 h-3.5" />Desbloquear
-                            </Button>
-                          ) : (
-                            <Button size="sm" variant="outline" onClick={() => { setSelectedUser(u); setBlockReason(''); setShowBlockDialog(true); }} disabled={processing} className="gap-1 border-red-500/30 text-red-600 hover:bg-red-50">
-                              <Lock className="w-3.5 h-3.5" />Bloquear
-                            </Button>
-                          )}
-                        </div>
+                        ) : (
+                          <Button size="sm" variant="outline" onClick={() => { setSelectedUser(u); setBlockReason(''); setShowBlockDialog(true); }} disabled={processing} className="gap-1 border-destructive/30 text-destructive hover:bg-destructive/10">
+                            <Lock className="w-3.5 h-3.5" />Bloquear
+                          </Button>
+                        )}
                       </div>
-                    ))
-                  )}
+                    </div>
+                  ))}
                 </div>
               </Tabs>
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* ══════════════════════════════════════
-            TAB: PAGAMENTOS
-        ══════════════════════════════════════ */}
-        <TabsContent value="pagamentos" className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {/* ═══ SAF-T ═══ */}
+        <TabsContent value="saft" className="space-y-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {[
-              { label: 'Total Pagamentos', value: stats?.totalPagamentos || 0, icon: Receipt, color: 'text-primary', bg: 'bg-primary/10' },
-              { label: 'Pendentes', value: stats?.pendingPagamentos || 0, icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
-              { label: 'Receita Este Mês', value: formatCurrency(stats?.monthlyRevenue || 0), icon: DollarSign, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-              { label: 'Mês Anterior', value: formatCurrency(stats?.prevMonthRevenue || 0), icon: TrendingDown, color: 'text-muted-foreground', bg: 'bg-muted' },
-            ].map(({ label, value, icon: Icon, color, bg }, i) => (
-              <Card key={i} className="border-border/50">
-                <CardContent className="p-5">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <p className="text-xs text-muted-foreground">{label}</p>
-                      <p className="text-xl font-black mt-1">{value}</p>
-                    </div>
-                    <div className={`w-9 h-9 rounded-xl ${bg} flex items-center justify-center ${color}`}>
-                      <Icon className="w-4 h-4" />
-                    </div>
-                  </div>
+              { label: 'Ficheiros enviados', value: uploads.length, icon: FileText },
+              { label: 'Validados', value: stats.uploadsValidados, icon: CheckCircle },
+              { label: 'Por rever', value: stats.uploadsPorRever, icon: AlertCircle },
+            ].map(({ label, value, icon: Icon }) => (
+              <Card key={label} className="border-border/50">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <Icon className="w-5 h-5 text-primary" />
+                  <div><p className="text-xs text-muted-foreground">{label}</p><p className="font-display text-xl font-bold tabular-nums">{value}</p></div>
                 </CardContent>
               </Card>
             ))}
@@ -861,66 +1110,269 @@ export default function AdminDashboard() {
 
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-primary" />Todos os Pagamentos
-              </CardTitle>
+              <CardTitle className="text-sm font-bold flex items-center gap-2"><FileText className="w-4 h-4 text-primary" />Ficheiros SAF-T</CardTitle>
             </CardHeader>
-            <CardContent className="pt-4">
-              <AllPaymentsTable />
+            <CardContent className="pt-4 space-y-4">
+              <div className="flex gap-2 flex-wrap">
+                {[['all', 'Todos'], ['validado', 'Validados'], ['rever', 'Por rever']].map(([k, l]) => (
+                  <Button key={k} size="sm" variant={filterUpload === k ? 'default' : 'outline'} onClick={() => setFilterUpload(k)}>{l}</Button>
+                ))}
+              </div>
+              {(() => {
+                const lista = uploads.filter(u => filterUpload === 'all' || (filterUpload === 'validado' ? u.estado === 'validado' : u.estado !== 'validado'));
+                if (lista.length === 0) return (
+                  <div className="text-center py-12 text-muted-foreground"><FileText className="w-10 h-10 mx-auto mb-3 opacity-30" /><p>Nenhum ficheiro encontrado</p></div>
+                );
+                return (
+                  <div className="space-y-2">
+                    {lista.slice(0, 100).map(u => (
+                      <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-primary" /></div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold truncate">{nomePorUser.get(u.user_id) || 'Empresa'}</p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {u.file_name} · {(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}
+                            </p>
+                            {u.validacao_notas && <p className="text-[11px] text-muted-foreground">{u.validacao_notas}</p>}
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-end gap-2">
+                          {uploadBadge(u.estado)}
+                          {u.estado === 'revisao_manual' && <Badge variant="outline">Revisto manualmente · não validado</Badge>}
+                          {u.file_path && <Button size="sm" variant="outline" onClick={() => abrirSaftOriginal(u)}><Eye className="mr-1 h-3.5 w-3.5" />Abrir XML</Button>}
+                          {u.estado !== 'revisao_manual' && u.estado !== 'rejeitado' && <>
+                            <Button size="sm" onClick={() => reverSaft(u, 'revisao_manual')} disabled={processing || !openedSaft[u.id]}>Marcar revisto</Button>
+                            <Button size="sm" variant="destructive" onClick={() => reverSaft(u, 'rejeitado')} disabled={processing || !openedSaft[u.id]}>Rejeitar</Button>
+                          </>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* TAB: GESTÃO FINANCEIRA */}
-        <TabsContent value="financeira" className="space-y-4">
-          <GestaoFinanceira />
+        {/* ═══ PEDIDOS ═══ */}
+        <TabsContent value="pedidos" className="space-y-4">
+          <Card className="border-border/50">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold flex items-center gap-2"><Send className="w-4 h-4 text-primary" />Pedidos de crédito</CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-4">
+              <div className="flex gap-2 flex-wrap">
+                <Button size="sm" variant={filterPedido === 'all' ? 'default' : 'outline'} onClick={() => setFilterPedido('all')}>Todos ({pedidos.length})</Button>
+                {estadosPedido.map(e => (
+                  <Button key={e} size="sm" variant={filterPedido === e ? 'default' : 'outline'} onClick={() => setFilterPedido(e)} className="capitalize">{rotulo(e)}</Button>
+                ))}
+              </div>
+              {(() => {
+                const lista = pedidos.filter(p => filterPedido === 'all' || p.estado === filterPedido);
+                if (lista.length === 0) return (
+                  <div className="text-center py-12 text-muted-foreground"><Send className="w-10 h-10 mx-auto mb-3 opacity-30" /><p>Nenhum pedido encontrado</p></div>
+                );
+                return (
+                  <div className="space-y-2">
+                    {lista.slice(0, 100).map(p => (
+                      <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
+                        <div>
+                          <p className="text-sm font-bold">{nomePorUser.get(p.user_id) || 'Empresa'}</p>
+                          <p className="text-xs text-muted-foreground">{p.finalidade || 'Capital de giro'} · {dataHora(p.created_at)}</p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <Badge variant="secondary" className="capitalize text-[10px]">{rotulo(p.estado)}</Badge>
+                          <p className="text-sm font-bold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        {/* TAB: SUBSCRIÇÕES */}
-        <TabsContent value="subscriptions" className="space-y-4">
-          <SubscriptionsManager />
+        {/* ═══ FINANCIADORES ═══ */}
+        <TabsContent value="financiadores" className="space-y-4">
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              Só ativa financiadores com autorização do BNA. Confirma a licença junto do BNA e marca-a como verificada antes
+              de o financiador ficar disponível para as empresas.
+            </p>
+          </div>
+
+          <Card className="border-border/50">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="text-sm font-bold flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-primary" />Financiadores ({financiadores.length})
+                </CardTitle>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4">
+              {financiadores.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">
+                  <Landmark className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                  <p className="font-medium">Ainda não há financiadores</p>
+                  <p className="text-xs mt-1">As instituições aparecem depois de o responsável criar uma conta de financiador.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {financiadores.map(f => (
+                    <div key={f.id} className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl border border-border/50">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                          {f.tipo === 'banco' ? <Landmark className="w-5 h-5 text-primary" /> : <Building2 className="w-5 h-5 text-primary" />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold truncate">{f.nome}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {TIPOS_FINANCIADOR[f.tipo] || f.tipo}{f.licenca_bna ? ` · Licença BNA: ${f.licenca_bna}` : ' · Sem nº de licença'}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {f.owner_user_id ? `Conta: ${nomePorUser.get(f.owner_user_id) || 'responsável associado'}` : 'Sem conta de financiador associada'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-5 flex-wrap">
+                        <label className="flex items-center gap-2 text-xs">
+                          <Switch checked={f.licenca_verificada} onCheckedChange={v => atualizarFinanciador(f, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
+                          Licença verificada
+                        </label>
+                        <label className="flex items-center gap-2 text-xs">
+                          <Switch checked={f.ativo} onCheckedChange={v => atualizarFinanciador(f, { ativo: v })} />
+                          Ativo
+                        </label>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </TabsContent>
 
-        {/* ══════════════════════════════════════
-            TAB: AUDITORIA
-        ══════════════════════════════════════ */}
+        {/* ═══ SEGURADORAS ═══ */}
+        <TabsContent value="seguradoras" className="space-y-4">
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>Confirma a autorização junto da ARSEG. Só seguradoras activas e verificadas aparecem às empresas e recebem pedidos autorizados.</p>
+          </div>
+          <Card className="border-border/50">
+            <CardHeader className="pb-3 border-b">
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-primary" />Seguradoras registadas ({seguradoras.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-4">
+              {seguradoras.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">Ainda não há contas de seguradora registadas.</div>
+              ) : seguradoras.map(seguradora => (
+                <div key={seguradora.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{seguradora.nome}</p>
+                    <p className="text-xs text-muted-foreground">NIF {seguradora.nif} · ARSEG: {seguradora.licenca_arseg}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">Produtos: {seguradora.produtos.join(', ') || 'Não indicados'}</p>
+                    <p className="text-xs text-muted-foreground">Conta: {nomePorUser.get(seguradora.owner_user_id) || 'responsável associado'}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-5">
+                    <label className="flex items-center gap-2 text-xs">
+                      <Switch checked={seguradora.licenca_verificada} onCheckedChange={v => actualizarSeguradora(seguradora, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
+                      Autorização verificada
+                    </label>
+                    <label className="flex items-center gap-2 text-xs">
+                      <Switch checked={seguradora.ativo} onCheckedChange={v => actualizarSeguradora(seguradora, { ativo: v })} />
+                      Activa
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ═══ REDE GIRO ═══ */}
+        <TabsContent value="rede" className="space-y-4">
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>Confirma o NIF e os contactos antes de verificar. Só empresas verificadas ficam visíveis no catálogo.</p>
+          </div>
+          <Card className="border-border/50">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex items-center justify-between gap-3">
+                <CardTitle className="text-sm font-bold flex items-center gap-2"><Store className="h-4 w-4 text-primary" />Fornecedores ({fornecedoresRede.length})</CardTitle>
+                <Button size="sm" onClick={() => setShowRedeForm(value => !value)}>{showRedeForm ? 'Fechar' : 'Adicionar empresa'}</Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4">
+              {showRedeForm && (
+                <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5"><label htmlFor="rede-nome" className="text-sm font-medium">Nome comercial *</label><Input id="rede-nome" value={redeForm.nome} onChange={e => setRedeForm(f => ({ ...f, nome: e.target.value }))} /></div>
+                    <div className="space-y-1.5"><label htmlFor="rede-nif" className="text-sm font-medium">NIF *</label><Input id="rede-nif" inputMode="numeric" value={redeForm.nif} onChange={e => setRedeForm(f => ({ ...f, nif: e.target.value }))} /></div>
+                    <div className="space-y-1.5"><label htmlFor="rede-categoria" className="text-sm font-medium">Actividade *</label><Input id="rede-categoria" value={redeForm.categoria} onChange={e => setRedeForm(f => ({ ...f, categoria: e.target.value }))} placeholder="Matéria-prima, transporte, serviços…" /></div>
+                    <div className="space-y-1.5"><label htmlFor="rede-email" className="text-sm font-medium">Email público</label><Input id="rede-email" type="email" value={redeForm.email} onChange={e => setRedeForm(f => ({ ...f, email: e.target.value }))} /></div>
+                    <div className="space-y-1.5"><label htmlFor="rede-telefone" className="text-sm font-medium">Telefone público</label><Input id="rede-telefone" value={redeForm.telefone} onChange={e => setRedeForm(f => ({ ...f, telefone: e.target.value }))} /></div>
+                    <div className="space-y-1.5 sm:col-span-2"><label htmlFor="rede-descricao" className="text-sm font-medium">Produtos e serviços</label><Textarea id="rede-descricao" rows={3} value={redeForm.descricao} onChange={e => setRedeForm(f => ({ ...f, descricao: e.target.value }))} /></div>
+                  </div>
+                  <p className="text-xs text-muted-foreground">A empresa fica por verificar e não aparece no catálogo até aprovação.</p>
+                  <Button size="sm" onClick={adicionarFornecedorRede} disabled={processing}>Registar fornecedor</Button>
+                </div>
+              )}
+              {fornecedoresRede.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">Ainda não há fornecedores registados.</div>
+              ) : fornecedoresRede.map(fornecedor => (
+                <div key={fornecedor.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{fornecedor.nome_comercial}</p>
+                    <p className="text-xs text-muted-foreground">NIF {fornecedor.nif} · {fornecedor.categoria}</p>
+                    <p className="text-xs text-muted-foreground">{[fornecedor.contacto_email, fornecedor.contacto_telefone].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={fornecedor.estado === 'verificado' ? 'default' : fornecedor.estado === 'rejeitado' || fornecedor.estado === 'suspenso' ? 'destructive' : 'secondary'}>
+                      {fornecedor.estado === 'verificado' ? 'Verificado' : fornecedor.estado === 'rejeitado' ? 'Rejeitado' : fornecedor.estado === 'suspenso' ? 'Suspenso' : 'Por verificar'}
+                    </Badge>
+                    {fornecedor.estado === 'por_verificar' && <>
+                      <Button size="sm" onClick={() => actualizarFornecedorRede(fornecedor, 'verificado')}>Verificar</Button>
+                      <Button size="sm" variant="outline" onClick={() => actualizarFornecedorRede(fornecedor, 'rejeitado')}>Rejeitar</Button>
+                    </>}
+                    {fornecedor.estado === 'verificado' && <Button size="sm" variant="outline" onClick={() => actualizarFornecedorRede(fornecedor, 'suspenso')}>Suspender</Button>}
+                    {(fornecedor.estado === 'rejeitado' || fornecedor.estado === 'suspenso') && <Button size="sm" variant="outline" onClick={() => actualizarFornecedorRede(fornecedor, 'por_verificar')}>Reabrir validação</Button>}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* ═══ AUDITORIA ═══ */}
         <TabsContent value="audit" className="space-y-4">
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg font-black flex items-center gap-2">
-                  <History className="w-5 h-5 text-primary" />Registos de Auditoria
-                </CardTitle>
+                <CardTitle className="font-display text-lg font-bold flex items-center gap-2"><History className="w-5 h-5 text-primary" />Registos de auditoria</CardTitle>
                 <Badge variant="secondary">{auditLogs.length} registos</Badge>
               </div>
             </CardHeader>
             <CardContent className="pt-4">
               {auditLogs.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  <History className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                  <p className="font-medium">Nenhum registo de auditoria</p>
-                </div>
+                <div className="text-center py-12 text-muted-foreground"><History className="w-10 h-10 mx-auto mb-3 opacity-30" /><p className="font-medium">Nenhum registo de auditoria</p></div>
               ) : (
                 <div className="space-y-2">
                   {auditLogs.map(log => (
                     <div key={log.id} className="flex items-center gap-4 p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                        <Activity className="w-4 h-4 text-muted-foreground" />
-                      </div>
+                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0"><Activity className="w-4 h-4 text-muted-foreground" /></div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium truncate">
-                          {log.action} — <span className="text-muted-foreground">{log.entity_type}</span>
-                        </p>
-                        <p className="text-[11px] text-muted-foreground">
-                          {new Date(log.created_at).toLocaleString('pt-AO')}
-                        </p>
+                        <p className="text-sm font-medium truncate">{log.action} — <span className="text-muted-foreground">{log.entity_type}</span></p>
+                        <p className="text-[11px] text-muted-foreground">{dataHora(log.created_at)}</p>
                       </div>
                       {log.entity_id && (
                         <div className="flex items-center gap-1">
                           <span className="text-[10px] text-muted-foreground font-mono">{log.entity_id.slice(0, 8)}...</span>
-                          <button onClick={() => copyToClipboard(log.entity_id!)} className="text-muted-foreground hover:text-foreground">
-                            <Copy className="w-3 h-3" />
-                          </button>
+                          <button onClick={() => copiar(log.entity_id!)} aria-label="Copiar ID" className="text-muted-foreground hover:text-foreground"><Copy className="w-3 h-3" /></button>
                         </div>
                       )}
                     </div>
@@ -932,35 +1384,31 @@ export default function AdminDashboard() {
         </TabsContent>
       </Tabs>
 
-      {/* ══════════════════════════════════════
-          DIALOG: USER DETAIL
-      ══════════════════════════════════════ */}
+      {/* ═══ DIÁLOGO: DETALHE DA EMPRESA ═══ */}
       <Dialog open={showUserDetail} onOpenChange={setShowUserDetail}>
         <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-0">
           {selectedUser && (
             <>
-              {/* Header */}
-              <div className={`p-6 border-b ${selectedUser.is_blocked ? 'bg-gray-100 dark:bg-gray-900' : 'bg-gradient-to-r from-primary/10 to-transparent'}`}>
-                <div className="flex items-start justify-between gap-4">
+              <div className={`p-6 border-b ${selectedUser.is_blocked ? 'bg-muted' : 'bg-gradient-to-r from-primary/10 to-transparent'}`}>
+                <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div className="flex items-center gap-4">
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-black ${selectedUser.is_blocked ? 'bg-gray-300 dark:bg-gray-700 text-gray-500' : 'bg-primary/20 text-primary'}`}>
+                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold ${selectedUser.is_blocked ? 'bg-muted-foreground/20 text-muted-foreground' : 'bg-primary/20 text-primary'}`}>
                       {selectedUser.is_blocked ? <Ban className="w-7 h-7" /> : selectedUser.nome.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <h2 className="text-xl font-black">{selectedUser.nome}</h2>
+                      <DialogTitle className="font-display text-xl font-bold">{selectedUser.nome}</DialogTitle>
                       <p className="text-sm text-muted-foreground">{selectedUser.email}</p>
                       <div className="flex gap-2 mt-2 flex-wrap">
-                        {typeBadge(selectedUser)}
                         {statusBadge(selectedUser.approval_status, selectedUser.is_blocked)}
+                        {scoreBadge(selectedUser.user_id)}
                       </div>
                     </div>
                   </div>
-                  {/* Quick Actions in header */}
-                  <div className="flex flex-col gap-2 flex-shrink-0">
+                  <div className="flex flex-col gap-2 shrink-0">
                     {selectedUser.approval_status === 'pending' && (
                       <>
-                        <Button size="sm" onClick={() => approveUser(selectedUser)} disabled={processing} className="gap-1 bg-emerald-600 hover:bg-emerald-700 text-white">
-                          {processing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle className="w-3.5 h-3.5" />}Aprovar
+                        <Button size="sm" onClick={() => approveUser(selectedUser)} disabled={processing} className="gap-1">
+                          {processing ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <CheckCircle className="w-3.5 h-3.5" aria-hidden="true" />}Aprovar
                         </Button>
                         <Button size="sm" variant="destructive" onClick={() => { setRejectionReason(''); setShowRejectDialog(true); }} disabled={processing} className="gap-1">
                           <XCircle className="w-3.5 h-3.5" />Rejeitar
@@ -968,275 +1416,132 @@ export default function AdminDashboard() {
                       </>
                     )}
                     {selectedUser.approval_status === 'rejected' && (
-                      <Button size="sm" variant="outline" onClick={() => reactivateUser(selectedUser)} disabled={processing} className="gap-1">
-                        <RefreshCw className="w-3.5 h-3.5" />Reactivar
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => reactivateUser(selectedUser)} disabled={processing} className="gap-1"><RefreshCw className="w-3.5 h-3.5" />Reativar</Button>
                     )}
                     {selectedUser.is_blocked ? (
-                      <Button size="sm" variant="outline" onClick={() => toggleBlock(selectedUser, false)} disabled={processing} className="gap-1">
-                        <Unlock className="w-3.5 h-3.5" />Desbloquear
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => toggleBlock(selectedUser, false)} disabled={processing} className="gap-1"><Unlock className="w-3.5 h-3.5" />Desbloquear</Button>
                     ) : (
-                      <Button size="sm" variant="outline" onClick={() => { setBlockReason(''); setShowBlockDialog(true); }} className="gap-1 border-red-500/30 text-red-600">
-                        <Lock className="w-3.5 h-3.5" />Bloquear
-                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => { setBlockReason(''); setShowBlockDialog(true); }} className="gap-1 border-destructive/30 text-destructive hover:bg-destructive/10"><Lock className="w-3.5 h-3.5" aria-hidden="true" />Bloquear</Button>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Body */}
               <div className="p-6">
                 <Tabs value={userDetailTab} onValueChange={setUserDetailTab}>
-                  <TabsList className="mb-6">
+                  <TabsList className="mb-6 flex-wrap h-auto">
                     <TabsTrigger value="info" className="gap-1.5"><Info className="w-3.5 h-3.5" />Informação</TabsTrigger>
-                    <TabsTrigger value="faturas" className="gap-1.5">
-                      <FileText className="w-3.5 h-3.5" />Faturas
-                      {userFaturas.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({userFaturas.length})</span>}
-                    </TabsTrigger>
-                    <TabsTrigger value="pagamentos-user" className="gap-1.5">
-                      <CreditCard className="w-3.5 h-3.5" />Pagamentos
-                      {userPagamentos.length > 0 && <span className="ml-1 text-xs text-muted-foreground">({userPagamentos.length})</span>}
-                    </TabsTrigger>
-                    <TabsTrigger value="permissions" className="gap-1.5">
-                      <Key className="w-3.5 h-3.5" />Permissões
-                    </TabsTrigger>
-                    <TabsTrigger value="docs" className="gap-1.5">
-                      <FileCheck className="w-3.5 h-3.5" />Documentos
-                    </TabsTrigger>
+                    <TabsTrigger value="saft" className="gap-1.5"><FileText className="w-3.5 h-3.5" />SAF-T ({uploadsDoUser.length})</TabsTrigger>
+                    <TabsTrigger value="pedidos" className="gap-1.5"><Send className="w-3.5 h-3.5" />Pedidos ({pedidosDoUser.length})</TabsTrigger>
+                    <TabsTrigger value="permissions" className="gap-1.5"><Key className="w-3.5 h-3.5" />Permissões</TabsTrigger>
+                    <TabsTrigger value="docs" className="gap-1.5"><FileCheck className="w-3.5 h-3.5" />Documentos</TabsTrigger>
                   </TabsList>
 
-                  {/* ── INFO ── */}
                   <TabsContent value="info" className="space-y-4">
-                    {loadingUserDetail ? (
-                      <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-                    ) : (
-                      <>
-                        {/* ID do Utilizador */}
-                        <div className="p-4 rounded-xl bg-muted/50 border border-border/40">
-                          <p className="text-xs text-muted-foreground mb-1 font-medium">ID do Utilizador (UUID)</p>
-                          <div className="flex items-center gap-2">
-                            <code className="text-sm font-mono font-bold break-all">{selectedUser.user_id}</code>
-                            <button onClick={() => copyToClipboard(selectedUser.user_id)} className="flex-shrink-0 text-muted-foreground hover:text-foreground">
-                              <Copy className="w-4 h-4" />
-                            </button>
-                          </div>
+                    <div className="p-4 rounded-xl bg-muted/50 border border-border/40">
+                      <p className="text-xs text-muted-foreground mb-1 font-medium">ID do utilizador (UUID)</p>
+                      <div className="flex items-center gap-2">
+                        <code className="text-sm font-mono font-bold break-all">{selectedUser.user_id}</code>
+                        <button onClick={() => copiar(selectedUser.user_id)} aria-label="Copiar ID" className="shrink-0 text-muted-foreground hover:text-foreground"><Copy className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {[
+                        { icon: Mail, label: 'E-mail', value: selectedUser.email },
+                        { icon: Phone, label: 'Telefone', value: selectedUser.telefone || '—' },
+                        { icon: Hash, label: 'NIF', value: selectedUser.nif || '—' },
+                        { icon: Globe, label: 'Localização', value: [selectedUser.cidade, selectedUser.pais].filter(Boolean).join(', ') || '—' },
+                        { icon: CalendarDays, label: 'Data de registo', value: dataHora(selectedUser.created_at) },
+                      ].map(({ icon: Icon, label, value }) => (
+                        <div key={label} className="flex items-start gap-3 p-3 rounded-lg border border-border/40">
+                          <Icon className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
+                          <div><p className="text-xs text-muted-foreground">{label}</p><p className="text-sm font-medium">{value}</p></div>
                         </div>
+                      ))}
+                    </div>
 
-                        {selectedUser.faktura_id && (
-                          <div className="p-4 rounded-xl bg-muted/50 border border-border/40">
-                            <p className="text-xs text-muted-foreground mb-1 font-medium">ID Faktura</p>
-                            <div className="flex items-center gap-2">
-                              <code className="text-sm font-mono font-bold">{selectedUser.faktura_id}</code>
-                              <button onClick={() => copyToClipboard(selectedUser.faktura_id!)} className="text-muted-foreground hover:text-foreground">
-                                <Copy className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          {[
-                            { icon: Mail, label: 'Email', value: selectedUser.email },
-                            { icon: Phone, label: 'Telefone', value: selectedUser.telefone || '—' },
-                            { icon: Hash, label: 'NIF', value: selectedUser.nif || '—' },
-                            { icon: Building2, label: 'Tipo', value: selectedUser.tipo === 'comprador' ? 'Comprador' : `Vendedor ${selectedUser.seller_subtype === 'empresa' ? 'Empresa' : 'Pessoal'}` },
-                            { icon: CalendarDays, label: 'Data de Registo', value: new Date(selectedUser.created_at).toLocaleString('pt-AO') },
-                            { icon: Globe, label: 'Localização', value: [selectedUser.cidade, selectedUser.pais].filter(Boolean).join(', ') || '—' },
-                          ].map(({ icon: Icon, label, value }) => (
-                            <div key={label} className="flex items-start gap-3 p-3 rounded-lg border border-border/40">
-                              <Icon className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
-                              <div>
-                                <p className="text-xs text-muted-foreground">{label}</p>
-                                <p className="text-sm font-medium">{value}</p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-
-                        {selectedUser.rejection_reason && (
-                          <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-                            <p className="text-sm font-bold text-destructive mb-1">Motivo de Rejeição</p>
-                            <p className="text-sm text-destructive/80">{selectedUser.rejection_reason}</p>
-                          </div>
-                        )}
-
-                        {/* Stats resumo */}
-                        <div className="grid grid-cols-3 gap-3">
-                          <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center">
-                            <p className="text-2xl font-black">{userFaturas.length}</p>
-                            <p className="text-xs text-muted-foreground mt-1">Faturas Emitidas</p>
-                          </div>
-                          <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center">
-                            <p className="text-2xl font-black">{userPagamentos.length}</p>
-                            <p className="text-xs text-muted-foreground mt-1">Pagamentos</p>
-                          </div>
-                          <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center">
-                            <p className="text-2xl font-black text-emerald-600">
-                              {formatCurrency(userFaturas.filter(f => ['emitida', 'paga'].includes(f.estado)).reduce((s, f) => s + Number(f.total), 0))}
-                            </p>
-                            <p className="text-xs text-muted-foreground mt-1">Total Faturado</p>
-                          </div>
-                        </div>
-                      </>
+                    {selectedUser.rejection_reason && (
+                      <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
+                        <p className="text-sm font-bold text-destructive mb-1">Motivo de rejeição</p>
+                        <p className="text-sm text-destructive/80">{selectedUser.rejection_reason}</p>
+                      </div>
                     )}
-                  </TabsContent>
 
-                  {/* ── FATURAS ── */}
-                  <TabsContent value="faturas">
-                    {loadingUserDetail ? (
-                      <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-                    ) : userFaturas.length === 0 ? (
-                      <div className="text-center py-12 text-muted-foreground">
-                        <FileText className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                        <p className="font-medium">Nenhuma fatura emitida</p>
+                    {scoreDoUser ? (
+                      <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+                        <p className="text-sm font-semibold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary" aria-hidden="true" />Estimativa Giro</p>
+                        <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                          <div><p className="font-display text-2xl font-bold tabular-nums">{scoreDoUser.score}</p><p className="text-xs text-muted-foreground">/ 1000</p></div>
+                          <div><p className="font-display text-2xl font-bold">{scoreDoUser.classe}</p><p className="text-xs text-muted-foreground">{classeLabel[scoreDoUser.classe]}</p></div>
+                          <div><p className="font-display text-lg font-bold tabular-nums">{kz(scoreDoUser.mediaMensal)}</p><p className="text-xs text-muted-foreground">média mensal</p></div>
+                          <div><p className="font-display text-2xl font-bold tabular-nums">{scoreDoUser.mesesAnalisados}</p><p className="text-xs text-muted-foreground">meses analisados</p></div>
+                        </div>
                       </div>
                     ) : (
-                      <div className="space-y-2">
-                        {/* Totais */}
-                        <div className="grid grid-cols-3 gap-3 mb-4">
-                          <div className="p-3 rounded-lg bg-muted/50 border border-border/40">
-                            <p className="text-xs text-muted-foreground">Total Faturas</p>
-                            <p className="text-lg font-black">{userFaturas.length}</p>
-                          </div>
-                          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                            <p className="text-xs text-muted-foreground">Pagas</p>
-                            <p className="text-lg font-black text-emerald-600">{userFaturas.filter(f => f.estado === 'paga').length}</p>
-                          </div>
-                          <div className="p-3 rounded-lg bg-muted/50 border border-border/40">
-                            <p className="text-xs text-muted-foreground">Volume Total</p>
-                            <p className="text-lg font-black">{formatCurrency(userFaturas.reduce((s, f) => s + Number(f.total), 0))}</p>
-                          </div>
-                        </div>
+                      <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">Esta empresa ainda não tem SAF-T validado, por isso ainda não há estimativa.</div>
+                    )}
 
-                        {userFaturas.map(f => (
-                          <div key={f.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                                <FileText className="w-4 h-4 text-primary" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-bold">{f.numero || f.id.slice(0, 8)}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {f.data_emissao ? new Date(f.data_emissao).toLocaleDateString('pt-AO') : '—'}
-                                  {f.cliente_nome && ` · ${f.cliente_nome}`}
-                                </p>
-                              </div>
+                    <div className="grid grid-cols-3 gap-3">
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-bold">{uploadsDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Ficheiros SAF-T</p></div>
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-bold">{pedidosDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Pedidos</p></div>
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-lg font-bold tabular-nums">{kz(pedidosDoUser.reduce((s, p) => s + Number(p.valor_solicitado || 0), 0))}</p><p className="text-xs text-muted-foreground mt-1">Volume pedido</p></div>
+                    </div>
+                  </TabsContent>
+
+                  <TabsContent value="saft">
+                    {uploadsDoUser.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground"><FileText className="w-10 h-10 mx-auto mb-3 opacity-30" /><p className="font-medium">Nenhum SAF-T enviado</p></div>
+                    ) : (
+                      <div className="space-y-2">
+                        {uploadsDoUser.map(u => (
+                          <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
+                            <div>
+                              <p className="text-sm font-bold">{u.file_name || 'SAF-T (AO)'}</p>
+                              <p className="text-xs text-muted-foreground">{(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}</p>
                             </div>
-                            <div className="flex items-center gap-3">
-                              {estadoFaturaBadge(f.estado)}
-                              <p className="text-sm font-bold">{formatCurrency(Number(f.total))}</p>
-                              <button onClick={() => copyToClipboard(f.id)} className="text-muted-foreground hover:text-foreground">
-                                <Copy className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
+                            {uploadBadge(u.estado)}
                           </div>
                         ))}
                       </div>
                     )}
                   </TabsContent>
 
-                  {/* ── PAGAMENTOS DO USER ── */}
-                  <TabsContent value="pagamentos-user">
-                    {loadingUserDetail ? (
-                      <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
-                    ) : userPagamentos.length === 0 ? (
-                      <div className="text-center py-12 text-muted-foreground">
-                        <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                        <p className="font-medium">Nenhum pagamento registado</p>
-                      </div>
+                  <TabsContent value="pedidos">
+                    {pedidosDoUser.length === 0 ? (
+                      <div className="text-center py-12 text-muted-foreground"><Send className="w-10 h-10 mx-auto mb-3 opacity-30" /><p className="font-medium">Nenhum pedido feito</p></div>
                     ) : (
                       <div className="space-y-2">
-                        <div className="grid grid-cols-2 gap-3 mb-4">
-                          <div className="p-3 rounded-lg bg-muted/50 border border-border/40">
-                            <p className="text-xs text-muted-foreground">Total Pagamentos</p>
-                            <p className="text-lg font-black">{userPagamentos.length}</p>
-                          </div>
-                          <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
-                            <p className="text-xs text-muted-foreground">Volume Total</p>
-                            <p className="text-lg font-black text-emerald-600">{formatCurrency(userPagamentos.reduce((s, p) => s + Number(p.valor), 0))}</p>
-                          </div>
-                        </div>
-
-                        {userPagamentos.map(p => (
-                          <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                                <CreditCard className="w-4 h-4 text-primary" />
-                              </div>
-                              <div>
-                                <p className="text-sm font-bold">{p.metodo || 'Pagamento'}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {new Date(p.created_at).toLocaleString('pt-AO')}
-                                  {p.referencia && ` · Ref: ${p.referencia}`}
-                                </p>
-                              </div>
+                        {pedidosDoUser.map(p => (
+                          <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
+                            <div>
+                              <p className="text-sm font-bold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
+                              <p className="text-xs text-muted-foreground">{p.finalidade || 'Capital de giro'} · {dataHora(p.created_at)}</p>
                             </div>
-                            <div className="flex items-center gap-3">
-                              {estadoPagamentoBadge(p.estado)}
-                              <p className="text-sm font-bold">{formatCurrency(Number(p.valor))}</p>
-                            </div>
+                            <Badge variant="secondary" className="capitalize text-[10px]">{rotulo(p.estado)}</Badge>
                           </div>
                         ))}
                       </div>
                     )}
                   </TabsContent>
 
-                  {/* ── PERMISSÕES ── */}
                   <TabsContent value="permissions" className="space-y-4">
-                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-3">
-                      <AlertCircle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
-                      <p className="text-sm text-amber-700 dark:text-amber-400">
-                        Controle quais secções da plataforma este utilizador pode aceder. As alterações têm efeito imediato.
-                      </p>
+                    <div className="p-4 rounded-xl bg-warning/15 border border-warning/30 flex items-start gap-3">
+                      <AlertCircle className="w-4 h-4 text-warning-foreground mt-0.5 shrink-0" aria-hidden="true" />
+                      <p className="text-sm text-warning-foreground">Controla que secções do Giro esta empresa pode usar. As alterações têm efeito imediato.</p>
                     </div>
-
-                    <div className="space-y-2">
-                      {PLATFORM_PAGES.map(page => {
-                        const Icon = page.icon;
-                        const enabled = userPermissions[page.key] !== false;
-                        return (
-                          <div key={page.key} className="flex items-center justify-between p-4 rounded-xl border border-border/50 hover:bg-muted/20 transition-all">
-                            <div className="flex items-center gap-3">
-                              <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${enabled ? 'bg-primary/10' : 'bg-muted'}`}>
-                                <Icon className={`w-4 h-4 ${enabled ? 'text-primary' : 'text-muted-foreground'}`} />
-                              </div>
-                              <div>
-                                <p className="text-sm font-bold">{page.label}</p>
-                                <p className="text-xs text-muted-foreground">{page.description}</p>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <span className={`text-xs font-medium ${enabled ? 'text-emerald-600' : 'text-muted-foreground'}`}>
-                                {enabled ? 'Permitido' : 'Bloqueado'}
-                              </span>
-                              <Switch
-                                checked={enabled}
-                                onCheckedChange={val => setUserPermissions(prev => ({ ...prev, [page.key]: val }))}
-                              />
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-2">
-                      <Button variant="outline" onClick={() => { const all: Record<string, boolean> = {}; PLATFORM_PAGES.forEach(p => all[p.key] = false); setUserPermissions(all); }}>
-                        <ShieldX className="w-4 h-4 mr-1" />Bloquear Tudo
-                      </Button>
-                      <Button variant="outline" onClick={() => { const all: Record<string, boolean> = {}; PLATFORM_PAGES.forEach(p => all[p.key] = true); setUserPermissions(all); }}>
-                        <ShieldCheck className="w-4 h-4 mr-1" />Permitir Tudo
-                      </Button>
+                    {listaPermissoes}
+                    <div className="flex justify-end gap-2 pt-2 flex-wrap">
+                      <Button variant="outline" onClick={() => setUserPermissions(Object.fromEntries(PLATFORM_PAGES.map(p => [p.key, false])))}><ShieldX className="w-4 h-4 mr-1" />Bloquear tudo</Button>
+                      <Button variant="outline" onClick={() => setUserPermissions(Object.fromEntries(PLATFORM_PAGES.map(p => [p.key, true])))}><ShieldCheck className="w-4 h-4 mr-1" />Permitir tudo</Button>
                       <Button onClick={savePermissions} disabled={processing} className="gap-1">
-                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                        Guardar Permissões
+                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}Guardar permissões
                       </Button>
                     </div>
                   </TabsContent>
 
-                  {/* ── DOCUMENTOS ── */}
                   <TabsContent value="docs">
-                    <DocumentsTab user={selectedUser} supabase={supabase} />
+                    <DocumentosEmpresa profile={selectedUser} />
                   </TabsContent>
                 </Tabs>
               </div>
@@ -1245,269 +1550,113 @@ export default function AdminDashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* ══════════════════════════════════════
-          DIALOG: REJEITAR
-      ══════════════════════════════════════ */}
+      {/* ═══ DIÁLOGO: REJEITAR ═══ */}
       <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="w-5 h-5" />Rejeitar — {selectedUser?.nome}
-            </DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><AlertTriangle className="w-5 h-5" />Rejeitar — {selectedUser?.nome}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">Indique o motivo da rejeição. O utilizador será notificado.</p>
-            <Textarea
-              placeholder="Ex: Documento ilegível, NIF inválido, dados inconsistentes..."
-              value={rejectionReason}
-              onChange={e => setRejectionReason(e.target.value)}
-              rows={4}
-            />
+            <p className="text-sm text-muted-foreground">Indica o motivo da rejeição. Fica registado no perfil da empresa.</p>
+            <Textarea placeholder="Ex.: NIF inválido, documento ilegível, dados inconsistentes..." value={rejectionReason} onChange={e => setRejectionReason(e.target.value)} rows={4} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowRejectDialog(false)}>Cancelar</Button>
             <Button variant="destructive" onClick={rejectUser} disabled={processing || !rejectionReason.trim()} className="gap-1">
-              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}
-              Confirmar Rejeição
+              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <XCircle className="w-4 h-4" />}Confirmar rejeição
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ══════════════════════════════════════
-          DIALOG: BLOQUEAR
-      ══════════════════════════════════════ */}
+      {/* ═══ DIÁLOGO: BLOQUEAR ═══ */}
       <Dialog open={showBlockDialog} onOpenChange={setShowBlockDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
-              <Lock className="w-5 h-5" />Bloquear Acesso — {selectedUser?.nome}
-            </DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-destructive"><Lock className="w-5 h-5" />Bloquear acesso — {selectedUser?.nome}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              O utilizador ficará sem acesso à plataforma imediatamente. Indique o motivo.
-            </p>
-            <Textarea
-              placeholder="Ex: Atividade suspeita, violação dos termos, pedido do utilizador..."
-              value={blockReason}
-              onChange={e => setBlockReason(e.target.value)}
-              rows={3}
-            />
+            <p className="text-sm text-muted-foreground">A empresa fica sem acesso ao Giro de imediato. Indica o motivo.</p>
+            <Textarea placeholder="Ex.: SAF-T suspeito, violação dos termos, pedido da empresa..." value={blockReason} onChange={e => setBlockReason(e.target.value)} rows={3} />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowBlockDialog(false)}>Cancelar</Button>
-            <Button
-              variant="destructive"
-              onClick={() => selectedUser && toggleBlock(selectedUser, true)}
-              disabled={processing || !blockReason.trim()}
-              className="gap-1"
-            >
-              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />}
-              Confirmar Bloqueio
+            <Button variant="destructive" onClick={() => selectedUser && toggleBlock(selectedUser, true)} disabled={processing || !blockReason.trim()} className="gap-1">
+              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Ban className="w-4 h-4" />}Confirmar bloqueio
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ══════════════════════════════════════
-          DIALOG: PERMISSÕES (from list)
-      ══════════════════════════════════════ */}
+      {/* ═══ DIÁLOGO: PERMISSÕES ═══ */}
       <Dialog open={showPermissionsDialog} onOpenChange={setShowPermissionsDialog}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Key className="w-5 h-5 text-primary" />Permissões — {selectedUser?.nome}
-            </DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Key className="w-5 h-5 text-primary" />Permissões — {selectedUser?.nome}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-2 max-h-[60vh] overflow-y-auto">
-            {PLATFORM_PAGES.map(page => {
-              const Icon = page.icon;
-              const enabled = userPermissions[page.key] !== false;
-              return (
-                <div key={page.key} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
-                  <div className="flex items-center gap-3">
-                    <Icon className={`w-4 h-4 ${enabled ? 'text-primary' : 'text-muted-foreground'}`} />
-                    <div>
-                      <p className="text-sm font-medium">{page.label}</p>
-                      <p className="text-xs text-muted-foreground">{page.description}</p>
-                    </div>
-                  </div>
-                  <Switch
-                    checked={enabled}
-                    onCheckedChange={val => setUserPermissions(prev => ({ ...prev, [page.key]: val }))}
-                  />
-                </div>
-              );
-            })}
-          </div>
+          <div className="max-h-[60vh] overflow-y-auto">{listaPermissoes}</div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowPermissionsDialog(false)}>Cancelar</Button>
             <Button onClick={savePermissions} disabled={processing} className="gap-1">
-              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-              Guardar
+              {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}Guardar
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
     </MainLayout>
   );
 }
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+/* ───────────── Documentos de identificação da empresa ───────────── */
 
-function DocumentsTab({ user, supabase }: { user: Profile; supabase: any }) {
-  const [docUrls, setDocUrls] = useState<{ front: string | null; back: string | null; nif: string | null }>({ front: null, back: null, nif: null });
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    const load = async () => {
-      setLoading(true);
-      const urls = { front: null as string | null, back: null as string | null, nif: null as string | null };
-      if (user.id_doc_front_url) {
-        const { data } = await supabase.storage.from('id-documents').createSignedUrl(user.id_doc_front_url, 300);
-        if (data) urls.front = data.signedUrl;
-      }
-      if (user.id_doc_back_url) {
-        const { data } = await supabase.storage.from('id-documents').createSignedUrl(user.id_doc_back_url, 300);
-        if (data) urls.back = data.signedUrl;
-      }
-      if (user.id_doc_nif_url) {
-        const { data } = await supabase.storage.from('id-documents').createSignedUrl(user.id_doc_nif_url, 300);
-        if (data) urls.nif = data.signedUrl;
-      }
-      setDocUrls(urls);
-      setLoading(false);
-    };
-    load();
-  }, [user]);
-
-  if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
-
-  const hasAnyDoc = docUrls.front || docUrls.back || docUrls.nif;
-
-  if (!hasAnyDoc) return (
-    <div className="text-center py-12 text-muted-foreground">
-      <FileCheck className="w-10 h-10 mx-auto mb-3 opacity-30" />
-      <p className="font-medium">Nenhum documento enviado</p>
-    </div>
-  );
-
-  return (
-    <div className="space-y-4">
-      {user.seller_subtype === 'empresa' && docUrls.nif ? (
-        <div className="space-y-2">
-          <p className="text-sm font-bold flex items-center gap-2"><FileCheck className="w-4 h-4 text-primary" />Documento NIF Empresa</p>
-          <img src={docUrls.nif} alt="NIF Empresa" className="w-full rounded-xl border border-border object-contain max-h-80" />
-          <a href={docUrls.nif} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" size="sm" className="gap-1"><ExternalLink className="w-3.5 h-3.5" />Abrir em nova aba</Button>
-          </a>
-        </div>
-      ) : (
-        <div className="grid grid-cols-2 gap-4">
-          {[
-            { label: 'Frente do Documento', url: docUrls.front },
-            { label: 'Verso do Documento', url: docUrls.back },
-          ].map(({ label, url }) => (
-            <div key={label} className="space-y-2">
-              <p className="text-sm font-bold">{label}</p>
-              {url ? (
-                <>
-                  <img src={url} alt={label} className="w-full rounded-xl border border-border object-contain max-h-60" />
-                  <a href={url} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" size="sm" className="gap-1 w-full"><ExternalLink className="w-3.5 h-3.5" />Abrir</Button>
-                  </a>
-                </>
-              ) : (
-                <div className="w-full h-36 rounded-xl border border-dashed border-border flex items-center justify-center">
-                  <p className="text-xs text-muted-foreground">Não enviado</p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {docUrls.nif && user.seller_subtype !== 'empresa' && (
-        <div className="space-y-2">
-          <p className="text-sm font-bold flex items-center gap-2"><FileCheck className="w-4 h-4 text-primary" />Documento NIF</p>
-          <img src={docUrls.nif} alt="NIF" className="w-full rounded-xl border border-border object-contain max-h-60" />
-          <a href={docUrls.nif} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" size="sm" className="gap-1"><ExternalLink className="w-3.5 h-3.5" />Abrir em nova aba</Button>
-          </a>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AllPaymentsTable() {
-  const [pagamentos, setPagamentos] = useState<any[]>([]);
+function DocumentosEmpresa({ profile }: { profile: Profile }) {
+  const [urls, setUrls] = useState<{ label: string; url: string }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filterEstado, setFilterEstado] = useState('all');
 
   useEffect(() => {
-    const load = async () => {
-      const { data } = await (supabase as any)
-        .from('transactions')
-        .select('*, profiles(nome, email)')
-        .order('created_at', { ascending: false })
-        .limit(100);
-      setPagamentos(data || []);
-      setLoading(false);
+    let ativo = true;
+    const carregar = async () => {
+      setLoading(true);
+      const itens = [
+        { label: 'Documento de identificação (frente)', path: profile.id_doc_front_url },
+        { label: 'Documento de identificação (verso)', path: profile.id_doc_back_url },
+        { label: 'Documento do NIF', path: profile.id_doc_nif_url },
+      ];
+      const out: { label: string; url: string }[] = [];
+      for (const it of itens) {
+        if (!it.path) continue;
+        const { data: signed } = await supabase.storage.from('id-documents').createSignedUrl(it.path, 300);
+        if (signed?.signedUrl) out.push({ label: it.label, url: signed.signedUrl });
+      }
+      if (ativo) { setUrls(out); setLoading(false); }
     };
-    load();
-  }, []);
-
-  const filtered = pagamentos.filter(p => filterEstado === 'all' || p.estado === filterEstado);
+    carregar();
+    return () => { ativo = false; };
+  }, [profile]);
 
   if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
 
-  return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        {['all', 'pendente', 'pago', 'falhado'].map(s => (
-          <Button key={s} size="sm" variant={filterEstado === s ? 'default' : 'outline'} onClick={() => setFilterEstado(s)} className="capitalize">
-            {s === 'all' ? 'Todos' : s}
-          </Button>
-        ))}
+  if (urls.length === 0) {
+    return (
+      <div className="text-center py-12 text-muted-foreground">
+        <FileCheck className="w-10 h-10 mx-auto mb-3 opacity-30" />
+        <p className="font-medium">Nenhum documento enviado</p>
       </div>
+    );
+  }
 
-      {filtered.length === 0 ? (
-        <div className="text-center py-12 text-muted-foreground">
-          <CreditCard className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p>Nenhum pagamento encontrado</p>
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {urls.map(({ label, url }) => (
+        <div key={label} className="space-y-2">
+          <p className="text-sm font-bold flex items-center gap-2"><FileCheck className="w-4 h-4 text-primary" />{label}</p>
+          <img src={url} alt={label} className="w-full rounded-xl border border-border object-contain max-h-60" />
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            <Button variant="outline" size="sm" className="gap-1 w-full"><ExternalLink className="w-3.5 h-3.5" />Abrir em nova aba</Button>
+          </a>
         </div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((p: any) => (
-            <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <CreditCard className="w-4 h-4 text-primary" />
-                </div>
-                <div>
-                  <p className="text-sm font-bold">{p.profiles?.nome || 'Utilizador'}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {p.metodo} · {new Date(p.created_at).toLocaleString('pt-AO')}
-                    {p.referencia && ` · Ref: ${p.referencia}`}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Badge variant="outline" className="text-[10px]">{p.metodo}</Badge>
-                {p.estado === 'pago' || p.estado === 'completo'
-                  ? <Badge className="bg-emerald-500/15 text-emerald-600 text-[10px]">Pago</Badge>
-                  : p.estado === 'pendente'
-                  ? <Badge className="bg-amber-500/15 text-amber-600 text-[10px]">Pendente</Badge>
-                  : <Badge variant="destructive" className="text-[10px]">{p.estado}</Badge>
-                }
-                <p className="text-sm font-bold">{formatCurrency(Number(p.valor))}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      ))}
     </div>
   );
 }

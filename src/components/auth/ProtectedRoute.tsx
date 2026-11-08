@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth, AppRole } from '@/contexts/AuthContext';
 import { useGuest } from '@/contexts/GuestContext';
-import { Loader2 } from 'lucide-react';
+import { LoadingGiro } from '@/components/brand/LoadingGiro';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -17,14 +17,7 @@ export function ProtectedRoute({ children, allowedRoles, blockGuest }: Protected
   const location = useLocation();
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-muted-foreground">A carregar...</p>
-        </div>
-      </div>
-    );
+    return <LoadingGiro label="A verificar a tua sessão" />;
   }
 
   // Modo visitante: entra na plataforma real, sem conta, durante 2 horas.
@@ -37,11 +30,59 @@ export function ProtectedRoute({ children, allowedRoles, blockGuest }: Protected
   }
 
 
-  // Note: approval_status is informational only. Email-confirmed users have full access;
-  // admins review documents asynchronously without blocking the platform.
-
-
   // Nota: o portal de comprador foi descontinuado — todas as contas usam o mesmo dashboard.
+
+  if (role !== 'admin' && profile?.is_blocked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-destructive mb-2">Conta bloqueada</h1>
+          <p className="text-muted-foreground">Contacta a administração do Giro para esclarecer o estado da tua conta.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (role !== 'admin' && profile?.approval_status === 'pending') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold mb-2">Conta em análise</h1>
+          <p className="text-muted-foreground">A administração está a rever os dados da conta. O acesso às áreas protegidas fica disponível depois da aprovação.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (role !== 'admin' && profile?.approval_status === 'rejected') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-destructive mb-2">Conta não aprovada</h1>
+          <p className="text-muted-foreground">Contacta a administração para obteres informação sobre a decisão.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const permissionForPath = [
+    ['/saft', 'saft'],
+    ['/credito', 'credito'],
+    ['/documentos', 'documentos'],
+    ['/empresa', 'empresa'],
+    ['/dashboard', 'score'],
+  ].find(([path]) => location.pathname === path || location.pathname.startsWith(`${path}/`))?.[1];
+
+  if (role !== 'admin' && permissionForPath && profile?.page_permissions?.[permissionForPath] === false) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background p-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-destructive mb-2">Acesso não autorizado</h1>
+          <p className="text-muted-foreground">A administração retirou o acesso a esta área da conta.</p>
+        </div>
+      </div>
+    );
+  }
 
 
   // Redirect sellers trying to access buyer pages

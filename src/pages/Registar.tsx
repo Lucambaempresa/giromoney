@@ -78,30 +78,32 @@ export default function Registar() {
 
   const validar = (): string | null => {
     const nome = (f.nome || '').trim();
+    const isMpme = tipo === 'mpme' || tipo === 'empresa';
+    const isFinanciador = tipo === 'financiador' || tipo === 'banco';
     if (tipo === 'particular') {
       if (nome.length < 3) return 'Indica o teu nome completo.';
       if (!(f.bi_numero || '').trim()) return 'Indica o número do BI ou documento de identificação.';
       if (!isEmailValido(f.email || '')) return 'Email inválido.';
       if (!isTelefoneValido(f.telefone || '')) return 'Número de telemóvel inválido.';
     }
-    if (tipo === 'empresa') {
+    if (isMpme) {
       if (nome.length < 3) return 'Indica o nome da empresa.';
       if (!isNifValido(f.nif || '')) return 'NIF inválido. Deve ter entre 9 e 14 dígitos.';
       if (!(f.sector_actividade || '').trim()) return 'Indica o sector de actividade.';
       if (!(f.responsavel_nome || '').trim()) return 'Indica o nome do responsável.';
-      if (!isEmailValido(f.email || '')) return 'Email inválido.';
+      if (!isEmailInstitucional(f.email || '')) return 'Usa o email corporativo da tua empresa, não um email pessoal gratuito.';
       if (!isTelefoneValido(f.telefone || '')) return 'Número de telemóvel inválido.';
     }
-    if (tipo === 'banco' || tipo === 'seguradora') {
+    if (isFinanciador || tipo === 'seguradora') {
       if (nome.length < 3) return 'Indica o nome da instituição.';
       if (!isNifValido(f.nif || '')) return 'NIF / número de registo inválido.';
       if (!(f.licenca_numero || '').trim())
-        return tipo === 'banco' ? 'Indica o número da licença do BNA.' : 'Indica o número da autorização da ARSEG.';
+        return isFinanciador ? 'Indica o número da licença do BNA.' : 'Indica o número da autorização da ARSEG.';
       if (!(f.responsavel_nome || '').trim()) return 'Indica o nome do responsável.';
       if (!isEmailInstitucional(f.email || ''))
-        return 'Usa um email institucional (não são aceites emails pessoais como gmail ou hotmail).';
+        return 'Usa o email corporativo da instituição, não um email pessoal gratuito.';
       if (!isTelefoneValido(f.telefone || '')) return 'Número de telemóvel inválido.';
-      if (tipo === 'banco' && !(f.iban_institucional || '').trim())
+      if (isFinanciador && !(f.iban_institucional || '').trim())
         return 'Indica o IBAN institucional para movimentação de fundos.';
       if (tipo === 'seguradora' && !(f.produtos_seguro || '').trim())
         return 'Indica os tipos de produtos de seguro que pretendes oferecer.';
@@ -136,7 +138,7 @@ export default function Registar() {
       password,
       tipo === 'particular' ? nomeConta : (f.responsavel_nome || nomeConta),
       {
-        account_type: tipo,
+        account_type: tipo === 'mpme' ? 'mpme' : tipo === 'financiador' ? 'banco' : tipo,
         nif: (f.nif || '').replace(/\D/g, '') || undefined,
         telefone: (f.telefone || '').trim() || undefined,
         bi_numero: f.bi_numero,
@@ -186,9 +188,10 @@ export default function Registar() {
     );
   }
 
+  const isFinanciador = tipo === 'financiador' || tipo === 'banco';
   const perfil = tipo ? PERFIS.find(p => p.id === tipo)! : null;
-  const instituicao = tipo === 'banco' || tipo === 'seguradora';
-  const emailInstHint = 'Não são aceites emails pessoais (gmail, hotmail, outlook…).';
+  const instituicao = isFinanciador || tipo === 'seguradora';
+  const emailInstHint = 'Usa o email corporativo da instituição. Emails pessoais gratuitos não são aceites.';
 
   return (
     <div className="min-h-screen flex bg-background">
@@ -289,7 +292,7 @@ export default function Registar() {
                   </>
                 )}
 
-                {tipo === 'empresa' && (
+                {(tipo === 'mpme' || tipo === 'empresa') && (
                   <>
                     <Campo value={f.nome ?? ''} onChange={set('nome')} disabled={loading} id="nome" label="Nome da empresa *" />
                     <Par>
@@ -302,7 +305,7 @@ export default function Registar() {
                       <Campo value={f.responsavel_cargo ?? ''} onChange={set('responsavel_cargo')} disabled={loading} id="responsavel_cargo" label="Cargo" placeholder="Administrador, CFO…" />
                     </Par>
                     <Par>
-                      <Campo value={f.email ?? ''} onChange={set('email')} disabled={loading} id="email" label="Email *" type="email" />
+                      <Campo value={f.email ?? ''} onChange={set('email')} disabled={loading} id="email" label="Email corporativo *" type="email" hint={emailInstHint} />
                       <Campo value={f.telefone ?? ''} onChange={set('telefone')} disabled={loading} id="telefone" label="Telemóvel *" placeholder="+244 9XX XXX XXX" />
                     </Par>
                     <p className="rounded-lg bg-muted/60 px-4 py-3 text-sm text-muted-foreground leading-relaxed">
@@ -314,19 +317,19 @@ export default function Registar() {
 
                 {instituicao && (
                   <>
-                    <Campo value={f.nome ?? ''} onChange={set('nome')} disabled={loading} id="nome" label={tipo === 'banco' ? 'Nome da instituição *' : 'Nome da seguradora *'} />
+                    <Campo value={f.nome ?? ''} onChange={set('nome')} disabled={loading} id="nome" label={isFinanciador ? 'Nome da instituição *' : 'Nome da seguradora *'} />
                     <Par>
-                      <Campo value={f.nif ?? ''} onChange={set('nif')} disabled={loading} id="nif" label={tipo === 'banco' ? 'NIF / nº de registo *' : 'NIF / nº de registo *'} />
-                      <Campo value={f.licenca_numero ?? ''} onChange={set('licenca_numero')} disabled={loading} id="licenca_numero" label={tipo === 'banco' ? 'Licença do BNA *' : 'Licença da ARSEG *'} />
+                      <Campo value={f.nif ?? ''} onChange={set('nif')} disabled={loading} id="nif" label="NIF / nº de registo *" />
+                      <Campo value={f.licenca_numero ?? ''} onChange={set('licenca_numero')} disabled={loading} id="licenca_numero" label={isFinanciador ? 'Licença do BNA *' : 'Licença da ARSEG *'} />
                     </Par>
-                    <Campo value={f.responsavel_nome ?? ''} onChange={set('responsavel_nome')} disabled={loading} id="responsavel_nome" label={tipo === 'banco' ? 'Responsável de onboarding *' : 'Responsável *'} />
+                    <Campo value={f.responsavel_nome ?? ''} onChange={set('responsavel_nome')} disabled={loading} id="responsavel_nome" label={isFinanciador ? 'Responsável de onboarding *' : 'Responsável *'} />
                     <Par>
-                      <Campo value={f.email ?? ''} onChange={set('email')} disabled={loading} id="email" label="Email institucional *" type="email" placeholder={tipo === 'banco' ? 'nome@banco.ao' : 'nome@seguradora.ao'} />
+                      <Campo value={f.email ?? ''} onChange={set('email')} disabled={loading} id="email" label="Email institucional *" type="email" placeholder={isFinanciador ? 'nome@banco.ao' : 'nome@seguradora.ao'} />
                       <Campo value={f.telefone ?? ''} onChange={set('telefone')} disabled={loading} id="telefone" label="Telemóvel *" placeholder="+244 9XX XXX XXX" />
                     </Par>
                     <p className="-mt-3 text-xs text-muted-foreground">{emailInstHint}</p>
 
-                    {tipo === 'banco' && (
+                    {isFinanciador && (
                       <>
                         <Campo value={f.iban_institucional ?? ''} onChange={set('iban_institucional')} disabled={loading} id="iban_institucional" label="IBAN institucional *" placeholder="AO06 0000 0000 0000 0000 0000 0" />
                         <div className="space-y-1.5">

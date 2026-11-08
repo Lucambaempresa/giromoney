@@ -5,8 +5,9 @@ import { MobileTabBar } from './MobileTabBar';
 import { GuestBanner } from '@/components/guest/GuestBanner';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { ArrowUp, Loader2, Menu } from 'lucide-react';
+import { ArrowUp, Menu } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { LoadingGiro } from '@/components/brand/LoadingGiro';
 
 
 interface MainLayoutProps {
@@ -77,18 +78,25 @@ export function MainLayout({
   }[padding];
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="relative min-h-screen bg-background">
       {/* Desktop sidebar */}
       {!isMobile && <Sidebar />}
 
       {/* Mobile sidebar overlay */}
       {isMobile && isMobileSidebarOpen && (
         <>
-          <div
-            className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200"
+          <button
+            type="button"
+            className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm motion-reduce:backdrop-blur-none"
             onClick={() => setIsMobileSidebarOpen(false)}
+            aria-label="Fechar menu de navegação"
           />
-          <div className="fixed left-0 top-0 z-50 h-full animate-in slide-in-from-left duration-300">
+          <div
+            className="fixed left-0 top-0 z-50 h-full"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu de navegação"
+          >
             <Sidebar />
           </div>
         </>
@@ -109,18 +117,16 @@ export function MainLayout({
 
         {/* Floating sidebar toggle (mobile only) — amber FAB right side */}
         {isMobile && !isMobileSidebarOpen && (
-          <button
+          <Button
             onClick={() => setIsMobileSidebarOpen(true)}
             aria-label="Abrir menu"
-            className="fixed right-4 top-1/2 -translate-y-1/2 z-50 h-14 w-14 rounded-full shadow-xl flex items-center justify-center transition-transform active:scale-95 hover:scale-105"
-            style={{
-              background: 'linear-gradient(135deg, #f5a623 0%, #f08b00 100%)',
-              color: '#fff',
-              boxShadow: '0 8px 24px rgba(245,166,35,0.45), 0 2px 6px rgba(0,0,0,0.15)',
-            }}
+            aria-expanded={isMobileSidebarOpen}
+            variant="default"
+            size="icon"
+            className="fixed right-4 top-1/2 z-50 h-12 w-12 -translate-y-1/2 shadow-lg"
           >
-            <Menu className="w-6 h-6" strokeWidth={2.5} />
-          </button>
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </Button>
         )}
 
         <main className="flex-1 relative">
@@ -129,7 +135,7 @@ export function MainLayout({
               <div className={cn('mx-auto px-4 sm:px-6 lg:px-8 py-6', maxWidthClass)}>
                 <div className="space-y-2">
                   {title && (
-                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                       {title}
                     </h1>
                   )}
@@ -143,15 +149,9 @@ export function MainLayout({
 
           <div className={cn('mx-auto', maxWidthClass, paddingClass)}>
             {loading ? (
-              <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
-                <Loader2 className="w-12 h-12 animate-spin text-primary" />
-                <div className="text-center space-y-1">
-                  <p className="text-lg font-medium text-foreground">A carregar...</p>
-                  <p className="text-sm text-muted-foreground">Por favor aguarde</p>
-                </div>
-              </div>
+              <LoadingGiro compact label="A carregar os teus dados" />
             ) : (
-              <div className={cn('animate-in fade-in slide-in-from-bottom-4 duration-500', className)}>
+              <div className={className}>
                 {children}
               </div>
             )}
@@ -165,9 +165,9 @@ export function MainLayout({
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-center sm:text-left">
                   <p className="text-sm text-muted-foreground">
-                    © {new Date().getFullYear()} Sistema de Faturação. Todos os direitos reservados.
+                    © {new Date().getFullYear()} Giro. Informação clara, com prova em cada passo.
                   </p>
-                  <p className="text-xs text-muted-foreground mt-1">Versão 2.0.0 - Desenvolvido em Angola 🇦🇴</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Desenvolvido em Angola</p>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
                   <a href="#" className="hover:text-primary transition-colors hover:underline">Documentação</a>
@@ -191,21 +191,18 @@ export function MainLayout({
           onClick={scrollToTop}
           size="icon"
           className={cn(
-            'fixed z-50 h-12 w-12 rounded-full shadow-lg',
-            'bg-primary hover:bg-primary/90 text-primary-foreground',
-            'animate-in slide-in-from-bottom-2 duration-300',
+            'fixed z-50 shadow-lg',
             isMobile ? 'bottom-24 right-4' : 'bottom-6 right-6'
           )}
           aria-label="Voltar ao topo"
         >
-          <ArrowUp className="w-5 h-5" />
+          <ArrowUp className="h-5 w-5" aria-hidden="true" />
         </Button>
       )}
 
       {!isMobile && (
         <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
           <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/5 rounded-full blur-3xl" />
-          <div className="absolute top-1/2 -left-40 w-80 h-80 bg-blue-500/5 rounded-full blur-3xl" />
         </div>
       )}
     </div>

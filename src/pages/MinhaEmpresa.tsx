@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useEmpresa, useSaveEmpresa } from '@/hooks/useCredito';
-import { Building2, Loader2, Save } from 'lucide-react';
+import { Building2, Loader2, Save, ShieldCheck, Store } from 'lucide-react';
 
 export default function MinhaEmpresa() {
   const { data: empresa, isLoading } = useEmpresa();
@@ -44,12 +44,41 @@ export default function MinhaEmpresa() {
 
   return (
     <MainLayout
-      title="A minha empresa"
+      title="Minha empresa"
       description="Os dados que validam os teus ficheiros SAF-T e acompanham cada pedido de crédito."
       loading={isLoading}
       maxWidth="xl"
     >
-      <Card className="max-w-2xl">
+      <div className="space-y-5">
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Estado da empresa">
+        <Card className="rounded-3xl">
+          <CardContent className="flex items-start gap-3 p-5">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold">Verificação</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {empresa ? 'Os dados da empresa estão registados.' : 'Regista os dados para iniciar a validação.'}
+              </p>
+              <p className="mt-2 text-xs text-muted-foreground">
+                O estado de verificação do NIF ainda não é apresentado nesta página.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-3xl">
+          <CardContent className="flex items-start gap-3 p-5">
+            <Store className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold">Rede Giro</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                A participação é opcional. Podes trabalhar com qualquer fornecedor.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      <Card className="max-w-2xl rounded-3xl">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Building2 className="w-4 h-4 text-primary" /> Dados da empresa
@@ -102,12 +131,13 @@ export default function MinhaEmpresa() {
             </div>
 
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-              Guardar
+              {save.isPending ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Save className="w-4 h-4" aria-hidden="true" />}
+              {save.isPending ? 'A guardar' : 'Guardar dados da empresa'}
             </Button>
           </form>
         </CardContent>
       </Card>
+      </div>
     </MainLayout>
   );
 }

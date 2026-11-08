@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { 
   Bell, 
-  Search, 
   User, 
   Building2, 
   LogOut, 
@@ -16,10 +15,8 @@ import {
   Package,
   UserPlus,
   Clock,
-  Command,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,8 +47,6 @@ export function Header() {
   const { user, profile, role, signOut } = useAuth();
   const navigate = useNavigate();
   
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [searchValue, setSearchValue] = useState('');
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
   const fetchNotifications = useCallback(async () => {
@@ -120,13 +115,13 @@ export function Header() {
         return {
           label: 'Contador',
           variant: 'secondary' as const,
-          className: 'bg-blue-100 text-blue-700 border-blue-200',
+          className: 'border-border bg-muted text-muted-foreground',
         };
       case 'vendedor':
         return {
           label: 'Vendedor',
           variant: 'outline' as const,
-          className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          className: 'border-primary/30 bg-primary/10 text-primary',
         };
       default:
         return {
@@ -140,26 +135,26 @@ export function Header() {
   const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
       case 'success':
-        return <CheckCircle className="w-5 h-5 text-emerald-600" />;
+        return <CheckCircle className="h-5 w-5 text-primary" aria-hidden="true" />;
       case 'warning':
-        return <AlertCircle className="w-5 h-5 text-amber-600" />;
+        return <AlertCircle className="h-5 w-5 text-warning-foreground" aria-hidden="true" />;
       case 'error':
-        return <AlertCircle className="w-5 h-5 text-red-600" />;
+        return <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />;
       default:
-        return <Info className="w-5 h-5 text-blue-600" />;
+        return <Info className="h-5 w-5 text-primary" aria-hidden="true" />;
     }
   };
 
   const getNotificationBgColor = (type: Notification['type']) => {
     switch (type) {
       case 'success':
-        return 'bg-emerald-50 border-emerald-100';
+        return 'bg-primary/10 border-primary/20';
       case 'warning':
-        return 'bg-amber-50 border-amber-100';
+        return 'bg-warning/15 border-warning/30';
       case 'error':
-        return 'bg-red-50 border-red-100';
+        return 'bg-destructive/10 border-destructive/20';
       default:
-        return 'bg-blue-50 border-blue-100';
+        return 'bg-muted border-border';
     }
   };
 
@@ -201,62 +196,10 @@ export function Header() {
   const unreadCount = notifications.filter(n => !n.read).length;
   const roleConfig = getRoleConfig(role || '');
 
-  // Keyboard shortcut for search (Cmd/Ctrl + K)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        document.getElementById('global-search')?.focus();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
   return (
-    <header className="sticky top-0 z-40 h-16 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90 border-b border-border shadow-sm">
+    <header className="sticky top-0 z-40 h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
       <div className="flex items-center justify-between h-full px-4 lg:px-6">
-        {/* Search */}
-        <div className="flex-1 max-w-xl">
-          <div className="relative group">
-            <Search className={cn(
-              "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors",
-              searchFocused ? "text-primary" : "text-muted-foreground"
-            )} />
-            <Input
-              id="global-search"
-              type="search"
-              placeholder="Pesquisar faturas, clientes, produtos..."
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              className={cn(
-                "pl-10 pr-20 h-10 bg-muted/50 border-2 transition-all text-foreground placeholder:text-muted-foreground",
-                searchFocused 
-                  ? "border-primary/30 bg-muted shadow-md" 
-                  : "border-transparent hover:bg-muted"
-              )}
-            />
-            <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-              {searchValue && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 w-6 p-0 hover:bg-muted text-muted-foreground"
-                  onClick={() => setSearchValue('')}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </Button>
-              )}
-              <kbd className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground rounded border border-border">
-                <Command className="w-3 h-3" />
-                K
-              </kbd>
-            </div>
-          </div>
-        </div>
+        <div className="flex-1" aria-hidden="true" />
 
         {/* Right side */}
         <div className="flex items-center gap-2 ml-4">
@@ -270,7 +213,7 @@ export function Header() {
                 size="icon" 
                 className="relative hover:bg-muted text-foreground transition-colors"
               >
-                <Bell className="w-5 h-5" />
+                <Bell className="w-5 h-5" aria-hidden="true" />
                 {unreadCount > 0 && (
                   <Badge 
                     variant="destructive" 
@@ -307,13 +250,13 @@ export function Header() {
                 {notifications.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <div className="p-3 rounded-full bg-muted mb-3">
-                      <Bell className="w-6 h-6 text-muted-foreground" />
+                      <Bell className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
                     </div>
                     <p className="text-sm font-medium text-muted-foreground">
-                      Nenhuma notificação
+                      Ainda não tens notificações
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Você está em dia!
+                      Quando houver novidades, vais encontrá-las aqui.
                     </p>
                   </div>
                 ) : (
@@ -323,7 +266,7 @@ export function Header() {
                         key={notification.id}
                         className={cn(
                           "group relative p-4 hover:bg-muted/50 transition-colors cursor-pointer",
-                          !notification.read && "bg-blue-50/30"
+                          !notification.read && "bg-primary/5"
                         )}
                         onClick={() => markAsRead(notification.id)}
                       >
@@ -347,7 +290,7 @@ export function Header() {
                               {notification.message}
                             </p>
                             <div className="flex items-center gap-2 mt-2">
-                              <Clock className="w-3 h-3 text-muted-foreground" />
+                              <Clock className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
                               <span className="text-xs text-muted-foreground">
                                 {formatTimestamp(notification.timestamp)}
                               </span>
@@ -362,7 +305,7 @@ export function Header() {
                             }}
                             className="absolute top-3 right-3 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
                           >
-                            <X className="w-4 h-4" />
+                            <X className="w-4 h-4" aria-hidden="true" />
                           </Button>
                         </div>
                       </div>
@@ -390,14 +333,14 @@ export function Header() {
             <DropdownMenuTrigger asChild>
               <Button 
                 variant="ghost" 
-                className="flex items-center gap-2 h-10 px-2 hover:bg-muted transition-colors"
+                className="flex items-center gap-2 h-10 px-3 hover:bg-muted transition-colors"
               >
                 <Avatar className="w-8 h-8 border-2 border-primary/20">
                   <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-sm font-bold">
                     {profile ? getInitials(profile.nome) : 'U'}
                   </AvatarFallback>
                 </Avatar>
-                <ChevronDown className="w-4 h-4 text-muted-foreground hidden sm:block" />
+                <ChevronDown className="w-4 h-4 text-muted-foreground hidden sm:block" aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64 p-2">
@@ -422,7 +365,7 @@ export function Header() {
                     variant={roleConfig.variant}
                     className={cn('w-full justify-center font-medium', roleConfig.className)}
                   >
-                    <Shield className="w-3 h-3 mr-1.5" />
+                    <Shield className="w-3 h-3 mr-1.5" aria-hidden="true" />
                     {roleConfig.label}
                   </Badge>
                 )}
@@ -431,31 +374,31 @@ export function Header() {
               <Separator className="my-2" />
               
               <DropdownMenuItem 
-                className="cursor-pointer py-2.5 rounded-md"
+                className="cursor-pointer py-2.5 rounded-xl"
                 onClick={() => navigate('/perfil')}
               >
                 <User className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Meu Perfil</span>
+                <span className="font-medium">O meu perfil</span>
               </DropdownMenuItem>
               
               <DropdownMenuItem 
-                className="cursor-pointer py-2.5 rounded-md"
+                className="cursor-pointer py-2.5 rounded-xl"
                 onClick={() => navigate('/configuracoes')}
               >
                 <Settings className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Configurações</span>
+                <span className="font-medium">Definições</span>
               </DropdownMenuItem>
               
               <DropdownMenuItem 
-                className="cursor-pointer py-2.5 rounded-md"
+                className="cursor-pointer py-2.5 rounded-xl"
                 onClick={() => navigate('/empresa')}
               >
                 <Building2 className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Dados da Empresa</span>
+                <span className="font-medium">Dados da empresa</span>
               </DropdownMenuItem>
 
               <DropdownMenuItem
-                className="cursor-pointer py-2.5 rounded-md"
+                className="cursor-pointer py-2.5 rounded-xl"
                 onClick={() => navigate('/empresa/membros')}
               >
                 <UserPlus className="w-4 h-4 mr-3 text-muted-foreground" />
@@ -465,11 +408,11 @@ export function Header() {
               <Separator className="my-2" />
               
               <DropdownMenuItem 
-                className="cursor-pointer py-2.5 rounded-md text-destructive focus:text-destructive focus:bg-destructive/10"
+                className="cursor-pointer py-2.5 rounded-xl text-destructive focus:text-destructive focus:bg-destructive/10"
                 onClick={handleSignOut}
               >
                 <LogOut className="w-4 h-4 mr-3" />
-                <span className="font-medium">Terminar Sessão</span>
+                <span className="font-medium">Terminar sessão</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

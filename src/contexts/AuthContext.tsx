@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -17,6 +17,8 @@ interface Profile {
   faktura_id?: string;
   approval_status?: string;
   account_type?: string;
+  page_permissions?: Record<string, boolean>;
+  is_blocked?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -26,6 +28,8 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   role: AppRole | null;
+  workspaceRole: AppRole | null;
+  setWorkspaceRole: (role: AppRole | null) => void;
   loading: boolean;
   signUp: (email: string, password: string, nome: string, extra?: Record<string, unknown>) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
@@ -41,37 +45,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [workspaceRole, setWorkspaceRoleState] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const authRequest = useRef(0);
 
-  const fetchProfile = async (userId: string) => {
+  const setWorkspaceRole = (nextRole: AppRole | null) => {
+    if (role === 'admin') setWorkspaceRoleState(nextRole === 'admin' ? null : nextRole);
+  };
+
+  const fetchProfile = async (userId: string, requestId: number) => {
     try {
-      const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('*')
-        .eq('user_id', userId)
-        .single();
-
-      if (profileError) {
-        console.error('Error fetching profile:', profileError);
+      const [profileResult, roleResult] = await Promise.all([
+        supabase.from('profiles').select('*').eq('user_id', userId).single(),
+        supabase.from('user_roles').select('role').eq('user_id', userId).limit(1).maybeSingle(),
+      ]);
+      if (requestId !== authRequest.current) return;
+      if (profileResult.error || roleResult.error || !profileResult.data || !roleResult.data) {
+        console.error('Could not resolve authenticated profile and role:', profileResult.error || roleResult.error);
+        setProfile(null);
+        setRole(null);
         return;
       }
-
-      setProfile(profileData);
-
-      const { data: roleData, error: roleError } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', userId)
-        .single();
-
-      if (roleError) {
-        console.error('Error fetching role:', roleError);
-        return;
-      }
-
-      setRole(roleData.role as AppRole);
+      setProfile(profileResult.data);
+      setRole(roleResult.data.role as AppRole);
     } catch (error) {
-      console.error('Error in fetchProfile:', error);
+      if (requestId === authRequest.current) {
+        console.error('Error in fetchProfile:', error);
+        setProfile(null);
+        setRole(null);
+      }
+    } finally {
+      if (requestId === authRequest.current) setLoading(false);
     }
   };
 
@@ -81,29 +85,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (!mounted) return;
-        
+        const requestId = ++authRequest.current;
         setSession(session);
         setUser(session?.user ?? null);
 
         if (session?.user) {
+          setLoading(true);
           setTimeout(() => {
-            if (mounted) fetchProfile(session.user.id);
+            if (mounted && requestId === authRequest.current) void fetchProfile(session.user.id, requestId);
           }, 0);
         } else {
           setProfile(null);
           setRole(null);
+          setWorkspaceRoleState(null);
+          setLoading(false);
         }
 
         if (event === 'SIGNED_OUT') {
           setProfile(null);
           setRole(null);
+          setWorkspaceRoleState(null);
+          setLoading(false);
         }
-        
-        if (event === 'TOKEN_REFRESHED') {
-          console.log('Token refreshed successfully');
-        }
-
-        setLoading(false);
       }
     );
 
@@ -116,10 +119,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
 
       if (session?.user) {
-        fetchProfile(session.user.id);
+        setLoading(true);
+        const requestId = authRequest.current;
+        void fetchProfile(session.user.id, requestId);
+      } else {
+        setLoading(false);
       }
 
-      setLoading(false);
     }).catch((err) => {
       if (!mounted) return;
       console.warn('Session init failed:', err);
@@ -183,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setRole(null);
+    setWorkspaceRoleState(null);
     toast.success('Sessão terminada.');
   };
 
@@ -211,6 +218,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         profile,
         role,
+        workspaceRole: role === 'admin' ? workspaceRole ?? 'admin' : role,
+        setWorkspaceRole,
         loading,
         signUp,
         signIn,

@@ -5,12 +5,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { lazy, Suspense, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import { AuthProvider, type AppRole } from "@/contexts/AuthContext";
 import { ActiveAccountProvider } from "@/contexts/ActiveAccountContext";
 import { GuestProvider } from "@/contexts/GuestContext";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { CookieConsentBanner } from "@/components/legal/CookieConsentBanner";
+import { LoadingGiro } from "@/components/brand/LoadingGiro";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const Simulador = lazy(() => import("./pages/Simulador"));
@@ -29,6 +29,8 @@ const Sazonalidade = lazy(() => import("./pages/Sazonalidade"));
 const Seguros = lazy(() => import("./pages/Seguros"));
 const MinhaEmpresa = lazy(() => import("./pages/MinhaEmpresa"));
 const PainelBanco = lazy(() => import("./pages/PainelBanco"));
+const Dinheiro = lazy(() => import("./pages/Dinheiro"));
+const RedeGiro = lazy(() => import("./pages/RedeGiro"));
 const Auditoria = lazy(() => import("./pages/Auditoria"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const Configuracoes = lazy(() => import("./pages/Configuracoes"));
@@ -51,12 +53,11 @@ const PrivatePage = ({
   </ProtectedRoute>
 );
 
-const PageLoader = () => (
-  <div className="min-h-screen flex items-center justify-center bg-background">
-    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-  </div>
-);
+const PageLoader = () => <LoadingGiro label="A carregar o Giro" />;
 const queryClient = new QueryClient();
+const EMPRESA_ROLES: AppRole[] = ["operador", "contador"];
+const DASHBOARD_ROLES: AppRole[] = ["operador", "contador", "comprador"];
+const REDE_GIRO_ROLES: AppRole[] = ["admin", "operador", "contador", "comprador", "banco", "seguradora"];
 
 const App = () => (
   <ErrorBoundary>
@@ -77,17 +78,20 @@ const App = () => (
                     <Route path="/login" element={<Login />} />
                     <Route path="/registar" element={<Registar />} />
                     <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+                    <Route path="/mudar-palavrapasse" element={<RedefinirSenha />} />
                     <Route path="/redefinir-senha" element={<RedefinirSenha />} />
                     <Route path="/termos" element={<TermosDeUso />} />
                     <Route path="/privacidade" element={<PoliticaPrivacidade />} />
-                    <Route path="/dashboard" element={<PrivatePage><Dashboard /></PrivatePage>} />
-                    <Route path="/saft" element={<PrivatePage><EnviarSaft /></PrivatePage>} />
-                    <Route path="/documentos" element={<PrivatePage><DocumentosEmpresa /></PrivatePage>} />
-                    <Route path="/credito" element={<PrivatePage><PedidosCredito /></PrivatePage>} />
-                    <Route path="/sazonalidade" element={<PrivatePage><Sazonalidade /></PrivatePage>} />
-                    <Route path="/seguros" element={<PrivatePage><Seguros /></PrivatePage>} />
-                    <Route path="/empresa" element={<PrivatePage><MinhaEmpresa /></PrivatePage>} />
-                    <Route path="/empresa/membros" element={<PrivatePage><EmpresaMembros /></PrivatePage>} />
+                    <Route path="/dashboard" element={<PrivatePage allowedRoles={DASHBOARD_ROLES}><Dashboard /></PrivatePage>} />
+                    <Route path="/saft" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><EnviarSaft /></PrivatePage>} />
+                    <Route path="/documentos" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><DocumentosEmpresa /></PrivatePage>} />
+                    <Route path="/credito" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><PedidosCredito /></PrivatePage>} />
+                    <Route path="/dinheiro" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><Dinheiro /></PrivatePage>} />
+                    <Route path="/rede-giro" element={<PrivatePage allowedRoles={REDE_GIRO_ROLES}><RedeGiro /></PrivatePage>} />
+                    <Route path="/sazonalidade" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><Sazonalidade /></PrivatePage>} />
+                    <Route path="/seguros" element={<PrivatePage allowedRoles={["operador", "contador", "seguradora"]}><Seguros /></PrivatePage>} />
+                    <Route path="/empresa" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><MinhaEmpresa /></PrivatePage>} />
+                    <Route path="/empresa/membros" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><EmpresaMembros /></PrivatePage>} />
                     <Route path="/banco" element={<PrivatePage allowedRoles={["banco"]} blockGuest><PainelBanco /></PrivatePage>} />
                     <Route path="/auditoria" element={<PrivatePage allowedRoles={["banco"]} blockGuest><Auditoria /></PrivatePage>} />
                     <Route path="/admin" element={<PrivatePage allowedRoles={["admin"]} blockGuest><AdminDashboard /></PrivatePage>} />

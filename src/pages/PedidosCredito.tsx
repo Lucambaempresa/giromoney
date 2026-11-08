@@ -8,15 +8,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useEmpresa, usePedidosCredito, useSaftUploads, useBancos } from '@/hooks/useCredito';
+import { useEmpresa, usePedidosCredito, useSaftUploads, useBancos, useDocumentosAdicionais } from '@/hooks/useCredito';
 import { calcularScore } from '@/lib/credit-score';
 import type { SaftMonth } from '@/lib/saft-parse';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Banknote, Landmark, Send, Loader2, Inbox } from 'lucide-react';
+import { Banknote, Landmark, Send, Loader2, Inbox, FileText, Eye } from 'lucide-react';
 import { recordConsent } from '@/lib/legal/consent';
+import { useRequisitosBanco, type RequisitoDocumentoCredito } from '@/hooks/useBanco';
+import { CaminhoCompra, FluxoDoDinheiro, LinhaDoTempo } from '@/components/giro/ciclo';
 
 const BANK_SHARE_VERSION = '2026-10-29-v1';
 
@@ -29,17 +32,22 @@ export default function PedidosCredito() {
   const { data: uploads = [] } = useSaftUploads();
   const { data: pedidos = [] } = usePedidosCredito();
   const { data: bancos = [] } = useBancos();
+  const { data: documentos = [] } = useDocumentosAdicionais();
   const qc = useQueryClient();
 
   const [valor, setValor] = useState('');
   const [finalidade, setFinalidade] = useState('');
   const [banco, setBanco] = useState<string>('');
   const [shareConsent, setShareConsent] = useState(false);
+  const [documentosSeleccionados, setDocumentosSeleccionados] = useState<string[]>([]);
+  const [saftSeleccionados, setSaftSeleccionados] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [previewRequirement, setPreviewRequirement] = useState<RequisitoDocumentoCredito | null>(null);
+  const { data: requisitos = [] } = useRequisitosBanco(banco || undefined);
 
   const meses = useMemo<SaftMonth[]>(() => {
     const map = new Map<string, SaftMonth>();
-    for (const u of uploads) {
+    for (const u of uploads.filter(upload => upload.estado === 'validado')) {
       for (const m of u.vendas_por_mes ?? []) {
         const cur = map.get(m.mes) ?? { mes: m.mes, total: 0, documentos: 0 };
         cur.total += m.total; cur.documentos += m.documentos;
@@ -60,21 +68,45 @@ export default function PedidosCredito() {
     const { data: pedido, error } = await supabase.from('pedidos_credito').insert({
       user_id: user!.id,
       empresa_id: empresa?.id ?? null,
-      banco_id: null,
+      banco_id: banco || null,
       valor_solicitado: v,
-      valor_sugerido: score.limiteRecomendado,
+      valor_sugerido: null,
       finalidade: finalidade || null,
-      score_no_pedido: score.score,
+      score_no_pedido: null,
       estado: 'submetido',
-      dossier: {
-        media_mensal: score.mediaMensal,
-        volatilidade: score.volatilidade,
-        crescimento_pct: score.crescimentoPct,
-        meses_analisados: score.mesesAnalisados,
-        classe: score.classe,
-      } as unknown as never,
+      dossier: {} as never,
     }).select('id').single();
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      setSaving(false);
+      toast.error(error.message);
+      return;
+    }
+    if (documentosSeleccionados.length > 0) {
+      const { error: documentosError } = await supabase
+        .from('documentos_adicionais')
+        .update({ pedido_id: pedido.id } as any)
+        .in('id', documentosSeleccionados);
+      if (documentosError) {
+        setSaving(false);
+        toast.error(`O pedido foi criado, mas os documentos não ficaram associados: ${documentosError.message}`);
+        qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
+        return;
+      }
+      qc.invalidateQueries({ queryKey: ['documentos_adicionais'] });
+    }
+    if (saftSeleccionados.length > 0) {
+      const { error: saftError } = await supabase
+        .from('saft_uploads')
+        .update({ pedido_id: pedido.id } as any)
+        .in('id', saftSeleccionados);
+      if (saftError) {
+        setSaving(false);
+        toast.error(`O pedido foi criado, mas os SAF-T não ficaram associados: ${saftError.message}`);
+        qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
+        return;
+      }
+      qc.invalidateQueries({ queryKey: ['saft_uploads'] });
+    }
     if (banco) {
       try {
         await recordConsent({
@@ -93,6 +125,8 @@ export default function PedidosCredito() {
     }
     setSaving(false);
     setValor(''); setFinalidade(''); setBanco('');
+    setDocumentosSeleccionados([]);
+    setSaftSeleccionados([]);
     setShareConsent(false);
     qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
     toast.success(banco ? 'Pedido submetido e partilhado com o banco escolhido.' : 'Pedido submetido sem partilha com um banco.');
@@ -107,7 +141,19 @@ export default function PedidosCredito() {
         bank_id: bancoId,
         request_id: pedidoId,
       });
+      const { error: documentosError } = await supabase
+        .from('documentos_adicionais')
+        .update({ pedido_id: null } as any)
+        .eq('pedido_id', pedidoId);
+      if (documentosError) throw documentosError;
+      const { error: saftError } = await supabase
+        .from('saft_uploads')
+        .update({ pedido_id: null } as any)
+        .eq('pedido_id', pedidoId);
+      if (saftError) throw saftError;
       qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
+      qc.invalidateQueries({ queryKey: ['documentos_adicionais'] });
+      qc.invalidateQueries({ queryKey: ['saft_uploads'] });
       toast.success('Consentimento retirado. O banco deixa de ver este pedido.');
     } catch {
       toast.error('Não foi possível retirar o consentimento. Tenta novamente.');
@@ -117,10 +163,10 @@ export default function PedidosCredito() {
   return (
     <MainLayout
       title="Pedir crédito"
-      description="O teu dossier é montado automaticamente a partir do SAF-T validado."
+      description="Prepara o pedido com base nos teus dados e escolhe a quem autorizas a partilha do dossier."
     >
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Card>
+        <Card className="rounded-3xl">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Banknote className="w-4 h-4 text-primary" /> Novo pedido
@@ -134,11 +180,14 @@ export default function PedidosCredito() {
             )}
             <div className="rounded-xl border bg-muted/30 p-4 flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground">Limite recomendado</p>
+                <p className="text-xs text-muted-foreground">Estimativa local não enviada ao banco</p>
                 <p className="text-2xl font-black tabular-nums">{kz(score.limiteRecomendado)}</p>
               </div>
               <Badge>Score {score.score} · Classe {score.classe}</Badge>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Estimativa, não decisão de crédito. Não enviamos scores nem dados SAF-T ainda não verificados ao banco.
+            </p>
 
             <div className="space-y-2">
               <Label>Valor pretendido (AOA)</Label>
@@ -159,7 +208,45 @@ export default function PedidosCredito() {
             </div>
 
             {banco && (
-              <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3">
+              <div className="space-y-3 rounded-2xl border border-border p-4">
+                <div>
+                  <p className="font-semibold text-sm flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-primary" /> Documentos pedidos pelo banco
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Consulta os requisitos e os modelos antes de autorizar a partilha do pedido.
+                  </p>
+                </div>
+                {requisitos.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Este banco ainda não publicou documentos necessários.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {requisitos.map(requisito => (
+                      <li key={requisito.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/40 p-3">
+                        <div className="flex-1 min-w-[160px]">
+                          <p className="text-sm font-medium">{requisito.title}</p>
+                          {requisito.description && (
+                            <p className="text-xs text-muted-foreground mt-0.5">{requisito.description}</p>
+                          )}
+                        </div>
+                        <Badge variant={requisito.required ? 'default' : 'secondary'}>
+                          {requisito.required ? 'Obrigatório' : 'Opcional'}
+                        </Badge>
+                        {requisito.template_content && (
+                          <Button type="button" size="sm" variant="outline"
+                            onClick={() => setPreviewRequirement(requisito)}>
+                            <Eye className="w-4 h-4" aria-hidden="true" /> Ver modelo
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            {banco && (
+              <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3">
                 <Checkbox
                   id="bank-share-consent"
                   checked={shareConsent}
@@ -174,6 +261,52 @@ export default function PedidosCredito() {
               </div>
             )}
 
+            <section className="space-y-2 rounded-xl border border-border p-4" aria-labelledby="documentos-pedido-titulo">
+              <div>
+                <h2 id="documentos-pedido-titulo" className="text-sm font-semibold">Documentos deste pedido</h2>
+                <p className="text-xs text-muted-foreground">Só os documentos seleccionados ficam associados a este pedido. O banco escolhido só os vê com a tua autorização.</p>
+                {!banco && <p className="text-xs text-warning-foreground">Escolhe um banco para anexar documentos a este pedido.</p>}
+              </div>
+              {documentos.filter(documento => !documento.pedido_id).length === 0 ? (
+                <p className="text-sm text-muted-foreground">Não tens documentos disponíveis para anexar. Carrega-os na área Documentos.</p>
+              ) : documentos.filter(documento => !documento.pedido_id).map(documento => (
+                <label key={documento.id} className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+                  <Checkbox
+                    checked={documentosSeleccionados.includes(documento.id)}
+                    disabled={saving || !banco}
+                    onCheckedChange={checked => setDocumentosSeleccionados(actual => checked
+                      ? [...actual, documento.id]
+                      : actual.filter(id => id !== documento.id))}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{documento.file_name}</span>
+                  <Badge variant="secondary">{documento.tipo.replace(/_/g, ' ')}</Badge>
+                </label>
+              ))}
+            </section>
+
+            <section className="space-y-2 rounded-xl border border-border p-4" aria-labelledby="saft-pedido-titulo">
+              <div>
+                <h2 id="saft-pedido-titulo" className="text-sm font-semibold">SAF-T deste pedido</h2>
+                <p className="text-xs text-muted-foreground">Só SAF-T revistos pela administração podem ser consultados pelo financiador com consentimento activo.</p>
+                {!banco && <p className="text-xs text-warning-foreground">Escolhe um banco para anexar SAF-T a este pedido.</p>}
+              </div>
+              {uploads.filter(upload => !upload.pedido_id && upload.file_path).length === 0 ? (
+                <p className="text-sm text-muted-foreground">Não tens SAF-T disponível para anexar.</p>
+              ) : uploads.filter(upload => !upload.pedido_id && upload.file_path).map(upload => (
+                <label key={upload.id} className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+                  <Checkbox
+                    checked={saftSeleccionados.includes(upload.id)}
+                    disabled={saving || !banco}
+                    onCheckedChange={checked => setSaftSeleccionados(actual => checked
+                      ? [...actual, upload.id]
+                      : actual.filter(id => id !== upload.id))}
+                  />
+                  <span className="min-w-0 flex-1 truncate">{upload.file_name}</span>
+                  <Badge variant={upload.estado === 'validado' ? 'default' : 'secondary'}>{upload.estado === 'validado' ? 'Revisto' : 'Pendente'}</Badge>
+                </label>
+              ))}
+            </section>
+
             <div className="space-y-2">
               <Label>Finalidade</Label>
               <Textarea rows={3} placeholder="Compra de stock, pagamento a fornecedores, expansão..."
@@ -181,17 +314,27 @@ export default function PedidosCredito() {
             </div>
 
             <Button className="w-full" onClick={submeter} disabled={!pronto || saving || (!!banco && !shareConsent)}>
-              {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Send className="w-4 h-4 mr-2" />}
-              Submeter pedido
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
+              {saving ? 'A enviar pedido' : 'Enviar pedido'}
             </Button>
           </CardContent>
         </Card>
 
         <div className="space-y-6">
+          <Card className="rounded-3xl">
+            <CardHeader>
+              <CardTitle className="font-display text-base">Caminho de compra</CardTitle>
+              <p className="text-xs text-muted-foreground">Exemplo ilustrativo · esta escolha ainda não é guardada no pedido.</p>
+            </CardHeader>
+            <CardContent>
+              <CaminhoCompra defaultValue="rede_giro" />
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Landmark className="w-4 h-4 text-primary" /> Dossier enviado ao banco
+                <Landmark className="w-4 h-4 text-primary" /> Pré-visualização local
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
@@ -211,7 +354,7 @@ export default function PedidosCredito() {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="rounded-3xl">
             <CardHeader><CardTitle className="text-base">Os meus pedidos</CardTitle></CardHeader>
             <CardContent>
               {pedidos.length === 0 ? (
@@ -242,8 +385,37 @@ export default function PedidosCredito() {
               )}
             </CardContent>
           </Card>
+
+          <Card className="rounded-3xl">
+            <CardHeader>
+              <CardTitle className="font-display text-base">Fases e comprovativos</CardTitle>
+              <p className="text-xs text-muted-foreground">Exemplo ilustrativo · o estado real depende dos registos do financiador.</p>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <LinhaDoTempo fases={[
+                { id: 'pedido-venda', titulo: 'Venda registada', estado: 'concluida' },
+                { id: 'pedido-dossier', titulo: 'Dossier preparado', estado: 'concluida' },
+                { id: 'pedido-enviado', titulo: 'Pedido enviado', estado: 'atual' },
+                { id: 'pedido-desembolso', titulo: 'Desembolso pelo financiador', estado: 'pendente' },
+                { id: 'pedido-compra', titulo: 'Compra e comprovativo', estado: 'pendente' },
+                { id: 'pedido-reembolso', titulo: 'Reembolso', estado: 'pendente' },
+              ]} />
+              <FluxoDoDinheiro aprovado={2500000} pago={1800000} comprovado={1250000} documentosEmFalta={2} />
+            </CardContent>
+          </Card>
         </div>
       </div>
+      <Dialog open={!!previewRequirement} onOpenChange={open => { if (!open) setPreviewRequirement(null); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Pré-visualização: {previewRequirement?.title}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{previewRequirement?.description}</p>
+          <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap rounded-xl border bg-muted/30 p-4 text-sm font-sans">
+            {previewRequirement?.template_content}
+          </pre>
+        </DialogContent>
+      </Dialog>
     </MainLayout>
   );
 }

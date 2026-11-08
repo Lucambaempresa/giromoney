@@ -3,9 +3,21 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-secret',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
+
+function isAuthorized(req: Request): boolean {
+  const expected = Deno.env.get('CRON_SECRET');
+  const provided = req.headers.get('x-cron-secret') ?? '';
+  if (!expected || !provided || expected.length !== provided.length) return false;
+
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) {
+    difference |= expected.charCodeAt(i) ^ provided.charCodeAt(i);
+  }
+  return difference === 0;
+}
 
 function esc(s: any) {
   if (s == null) return '';
@@ -22,15 +34,20 @@ async function sha256(text: string) {
 }
 
 async function buildSaftXml(supabase: any, userId: string, periodStart: string, periodEnd: string) {
-  const { data: agt } = await supabase.from('agt_config').select('*').eq('user_id', userId).maybeSingle();
-  const { data: faturas } = await supabase
+  const { data: agt, error: agtError } = await supabase.from('agt_config')
+    .select('*').eq('user_id', userId).maybeSingle();
+  if (agtError) throw agtError;
+  const { data: faturas, error: invoicesError } = await supabase
     .from('faturas').select('*, cliente:clientes(*)')
     .eq('user_id', userId).eq('incluir_saft', true)
     .gte('data_emissao', periodStart).lte('data_emissao', periodEnd);
+  if (invoicesError) throw invoicesError;
   const fids = (faturas || []).map((f: any) => f.id);
   let itens: any[] = [];
   if (fids.length) {
-    const { data } = await supabase.from('itens_fatura').select('*, produto:produtos(*)').in('fatura_id', fids);
+    const { data, error: itemsError } = await supabase.from('itens_fatura')
+      .select('*, produto:produtos(*)').in('fatura_id', fids);
+    if (itemsError) throw itemsError;
     itens = data || [];
   }
   const compName = esc(agt?.nome_empresa || 'Empresa');
@@ -74,34 +91,60 @@ async function submitToAgt(xml: string, hash: string) {
       body: xml,
     });
     const text = await res.text();
-    if (!res.ok) return { ok: false, message: `AGT ${res.status}: ${text.substring(0, 200)}` };
+    if (!res.ok) return { ok: false, message: `AGT submission rejected (${res.status}).` };
     let reference = res.headers.get('x-agt-reference') || '';
-    try { const j = JSON.parse(text); reference = j.reference || j.ref || reference; } catch {}
+    try {
+      const body: unknown = JSON.parse(text);
+      if (body && typeof body === 'object' && !Array.isArray(body)) {
+        const responseBody = body as Record<string, unknown>;
+        if (typeof responseBody.reference === 'string') reference = responseBody.reference;
+        else if (typeof responseBody.ref === 'string') reference = responseBody.ref;
+      }
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+    }
     return { ok: true, reference: reference || `AGT-${Date.now()}` };
-  } catch (e: any) {
-    return { ok: false, message: e.message };
+  } catch {
+    return { ok: false, message: 'Could not reach the AGT service.' };
   }
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+  if (!isAuthorized(req)) return new Response('Unauthorized', { status: 401 });
 
-  const supabase = createClient(
-    Deno.env.get('SUPABASE_URL')!,
-    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-  );
+  const url = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) return new Response('Server configuration error', { status: 500 });
+
+  let targetUserIds: string[] | null = null;
+  let periodOverride: string | null = null;
+  try {
+    const body = await req.json();
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      if (body.user_id !== undefined) {
+        if (typeof body.user_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.user_id)) {
+          return new Response('Invalid user_id', { status: 400 });
+        }
+        targetUserIds = [body.user_id];
+      }
+      if (body.period !== undefined) {
+        if (typeof body.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(body.period)) {
+          return new Response('Invalid period', { status: 400 });
+        }
+        periodOverride = body.period;
+      }
+    } else {
+      return new Response('Invalid request body', { status: 400 });
+    }
+  } catch {
+    return new Response('Invalid request body', { status: 400 });
+  }
+
+  const supabase = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   try {
-    let targetUserIds: string[] | null = null;
-    let periodOverride: string | null = null;
-    if (req.method === 'POST') {
-      try {
-        const body = await req.json();
-        if (body.user_id) targetUserIds = [body.user_id];
-        if (body.period) periodOverride = body.period; // YYYY-MM
-      } catch {}
-    }
-
     // Period = previous month, or override
     const now = new Date();
     let ps: Date, pe: Date;
@@ -112,6 +155,11 @@ Deno.serve(async (req) => {
       ps = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       pe = new Date(now.getFullYear(), now.getMonth(), 0);
     }
+    const latestAllowedPeriod = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+      .toISOString().slice(0, 7);
+    if (periodOverride && periodOverride > latestAllowedPeriod) {
+      return new Response('Period must be complete', { status: 400 });
+    }
     const psStr = ps.toISOString().substring(0, 10);
     const peStr = pe.toISOString().substring(0, 10);
     const period = psStr.substring(0, 7);
@@ -120,23 +168,29 @@ Deno.serve(async (req) => {
     let usersQ = supabase.from('faturas').select('user_id').eq('incluir_saft', true)
       .gte('data_emissao', psStr).lte('data_emissao', peStr);
     if (targetUserIds) usersQ = usersQ.in('user_id', targetUserIds);
-    const { data: userRows } = await usersQ;
+    const { data: userRows, error: usersError } = await usersQ;
+    if (usersError) throw usersError;
     const userIds = Array.from(new Set((userRows || []).map((r: any) => r.user_id)));
 
-    const results: any[] = [];
+    let processed = 0;
     for (const uid of userIds) {
       // Skip if already sent
-      const { data: existing } = await supabase.from('saft_submissions')
-        .select('id, status').eq('user_id', uid).eq('period', period).maybeSingle();
+      const { data: existing, error: existingError } = await supabase.from('saft_submissions')
+        .select('id, status, attempts').eq('user_id', uid).eq('period', period).maybeSingle();
+      if (existingError) throw existingError;
       if (existing?.status === 'sent') {
-        results.push({ user: uid, skipped: true }); continue;
+        processed++;
+        continue;
       }
 
       const xml = await buildSaftXml(supabase, uid, psStr, peStr);
       const hash = await sha256(xml);
       const path = `${uid}/${period}.xml`;
 
-      await supabase.storage.from('saft').upload(path, new Blob([xml], { type: 'application/xml' }), { upsert: true });
+      const { error: storageError } = await supabase.storage
+        .from('saft')
+        .upload(path, new Blob([xml], { type: 'application/xml' }), { upsert: true });
+      if (storageError) throw storageError;
 
       const subRes = await submitToAgt(xml, hash);
       const submissionRow = {
@@ -145,16 +199,15 @@ Deno.serve(async (req) => {
         agt_reference: subRes.ok ? subRes.reference : null,
         error_message: subRes.ok ? null : subRes.message,
         submitted_at: subRes.ok ? new Date().toISOString() : null,
-        attempts: (existing as any)?.attempts ? (existing as any).attempts + 1 : 1,
+        attempts: existing?.attempts ? existing.attempts + 1 : 1,
         last_attempt_at: new Date().toISOString(),
       };
-      if (existing) {
-        await supabase.from('saft_submissions').update(submissionRow).eq('id', existing.id);
-      } else {
-        await supabase.from('saft_submissions').insert(submissionRow);
-      }
+      const { error: submissionError } = existing
+        ? await supabase.from('saft_submissions').update(submissionRow).eq('id', existing.id)
+        : await supabase.from('saft_submissions').insert(submissionRow);
+      if (submissionError) throw submissionError;
 
-      await supabase.from('notifications').insert({
+      const { error: notificationError } = await supabase.from('notifications').insert({
         user_id: uid,
         type: subRes.ok ? 'success' : 'warning',
         title: subRes.ok ? `SAF-T ${period} enviado ✅` : `SAF-T ${period} pendente`,
@@ -162,15 +215,19 @@ Deno.serve(async (req) => {
           ? `Submissão à AGT concluída. Ref: ${subRes.reference}`
           : (subRes.message || 'Falha na submissão à AGT.'),
       });
+      if (notificationError) {
+        console.error('Could not notify SAF-T submission owner', uid, notificationError);
+      }
 
-      results.push({ user: uid, period, ...subRes });
+      processed++;
     }
 
-    return new Response(JSON.stringify({ ok: true, period, processed: results.length, results }), {
+    return new Response(JSON.stringify({ ok: true, period, processed }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
-  } catch (e: any) {
-    return new Response(JSON.stringify({ ok: false, error: e.message }), {
+  } catch (error) {
+    console.error('SAF-T submission failed', error);
+    return new Response(JSON.stringify({ ok: false, error: 'SAF-T submission failed' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

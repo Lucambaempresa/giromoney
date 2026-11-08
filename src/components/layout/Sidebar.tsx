@@ -1,390 +1,287 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth, type AppRole } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
-  LayoutDashboard, FileText, Users, Package,
-  BarChart3, Settings, Building2, Truck,
-  Receipt, Search, LogOut, ChevronLeft,
-  ChevronRight, Bell, X, ShieldCheck, Store, MapPin, ScanLine,
-  Code2, CreditCard, Landmark,
+  LayoutDashboard, FileText, FolderOpen, Wallet, Network, BarChart3, Umbrella,
+  Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import logoGiroSymbol from '@/assets/giro-symbol.svg';
 
-/* ─── Types ────────────────────────────────────────── */
+/* ─── Tipos e configuração ─────────────────────────── */
+type Grupo = 'credito' | 'empresa' | 'financiador' | 'sistema';
+
 interface NavItem {
   icon: React.ElementType;
   label: string;
   href: string;
-  badge?: string;
+  grupo: Grupo;
+  /* Mostra o número de notificações por ler neste item */
+  contaAvisos?: boolean;
 }
 
-/* ─── Nav config ────────────────────────────────────── */
-const mainNavItems: NavItem[] = [
-  { icon: LayoutDashboard, label: 'Dashboard',   href: '/dashboard' },
-  { icon: FileText,        label: 'Enviar SAF-T', href: '/saft'     },
-  { icon: CreditCard,      label: 'Crédito',      href: '/credito'  },
-  { icon: BarChart3,       label: 'Sazonalidade', href: '/sazonalidade' },
-  { icon: ShieldCheck,     label: 'Seguros PME',  href: '/seguros'  },
-  { icon: Building2,       label: 'A minha empresa', href: '/empresa' },
-  { icon: Landmark,        label: 'Painel do Banco', href: '/banco' },
-  { icon: Search,          label: 'Auditoria',       href: '/auditoria' },
+const NAV: NavItem[] = [
+  { icon: LayoutDashboard, label: 'Resumo',             href: '/dashboard',     grupo: 'credito' },
+  { icon: FileText,        label: 'Enviar SAF-T',       href: '/saft',          grupo: 'credito' },
+  { icon: CreditCard,      label: 'Pedidos de crédito', href: '/credito',       grupo: 'credito' },
+  { icon: FolderOpen,      label: 'Documentos',         href: '/documentos',    grupo: 'credito' },
 
+  { icon: Building2,       label: 'Minha empresa',      href: '/empresa',       grupo: 'empresa' },
+  { icon: Wallet,          label: 'Dinheiro',           href: '/dinheiro',      grupo: 'empresa' },
+  { icon: BarChart3,       label: 'Sazonalidade',       href: '/sazonalidade',  grupo: 'empresa' },
+  { icon: Network,         label: 'Rede Giro',          href: '/rede-giro',     grupo: 'empresa' },
+  { icon: Umbrella,        label: 'Seguros PME',        href: '/seguros',       grupo: 'empresa' },
 
+  { icon: Landmark,        label: 'Pedidos recebidos',  href: '/banco',         grupo: 'financiador' },
+  { icon: History,         label: 'Acessos',            href: '/auditoria',     grupo: 'financiador' },
+
+  { icon: Bell,            label: 'Notificações',       href: '/notificacoes',  grupo: 'sistema', contaAvisos: true },
+  { icon: ShieldCheck,     label: 'Utilizadores e alertas', href: '/admin',     grupo: 'sistema' },
+  { icon: Settings,        label: 'Configurações',      href: '/configuracoes', grupo: 'sistema' },
 ];
 
-const secondaryNavItems: NavItem[] = [
-  { icon: ShieldCheck, label: 'Admin',          href: '/admin'         },
-  { icon: Settings,    label: 'Configurações',  href: '/configuracoes' },
+const GRUPOS: { id: Grupo; label: string }[] = [
+  { id: 'credito', label: 'Crédito' },
+  { id: 'empresa', label: 'Empresa' },
+  { id: 'financiador', label: 'Financiador' },
+  { id: 'sistema', label: 'Conta' },
 ];
 
+const ROLE_LABELS: Record<AppRole, string> = {
+  admin: 'Administrador',
+  operador: 'Empresa (MPME)',
+  contador: 'Contabilista',
+  comprador: 'Particular',
+  banco: 'Financiador',
+  seguradora: 'Seguradora',
+};
+
+const CAMINHOS_EMPRESA = ['/saft', '/credito', '/documentos', '/dinheiro', '/sazonalidade', '/seguros', '/empresa'];
+
+/* Mantém as regras de visibilidade que já tinhas, só organizadas numa função. */
+function visivel(item: NavItem, perfil: AppRole | null | undefined): boolean {
+  const empresa = perfil === 'operador' || perfil === 'contador';
+
+  if (perfil === 'seguradora') return ['/rede-giro', '/seguros', '/notificacoes', '/configuracoes'].includes(item.href);
+  if (perfil && CAMINHOS_EMPRESA.includes(item.href) && !empresa) return false;
+  if (item.href === '/dashboard' && perfil === 'banco') return false;
+  if ((item.href === '/banco' || item.href === '/auditoria') && perfil !== 'banco' && perfil !== 'admin') return false;
+  if (item.href === '/admin' && perfil !== 'admin') return false;
+  return true;
+}
+
+const iniciais = (nome?: string | null) => {
+  const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return 'U';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+};
+
+const CHAVE_RECOLHIDA = 'giro.sidebar.recolhida';
+
+/* ─── Item de navegação ─────────────────────────────
+   Definido fora do Sidebar para não ser recriado a cada render. */
+function NavLink({
+  item, ativo, recolhida, avisos,
+}: { item: NavItem; ativo: boolean; recolhida: boolean; avisos: number }) {
+  const Icon = item.icon;
+  const temAvisos = item.contaAvisos && avisos > 0;
+
+  const link = (
+    <Link
+      to={item.href}
+      aria-current={ativo ? 'page' : undefined}
+      aria-label={recolhida && temAvisos ? `${item.label} (${avisos} por ler)` : undefined}
+      className={cn(
+        'relative flex items-center gap-3 rounded-xl text-sm font-medium outline-none transition-colors',
+        'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
+        recolhida ? 'mx-auto h-10 w-10 justify-center' : 'w-full px-3 py-2',
+        ativo
+          ? 'bg-primary/10 font-semibold text-primary'
+          : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground',
+      )}
+    >
+      {/* Barra de destaque do item ativo */}
+      {ativo && !recolhida && (
+        <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" aria-hidden="true" />
+      )}
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={ativo ? 2.25 : 2} aria-hidden="true" />
+      {!recolhida && <span className="truncate">{item.label}</span>}
+
+      {temAvisos && !recolhida && (
+        <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 py-0.5 text-center text-[10px] font-semibold leading-none text-primary-foreground">
+          {avisos > 9 ? '9+' : avisos}
+          <span className="sr-only"> por ler</span>
+        </span>
+      )}
+      {temAvisos && recolhida && (
+        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-sidebar" aria-hidden="true" />
+      )}
+    </Link>
+  );
+
+  if (!recolhida) return link;
+  return (
+    <Tooltip delayDuration={0}>
+      <TooltipTrigger asChild>{link}</TooltipTrigger>
+      <TooltipContent side="right" className="rounded-xl px-3 py-1.5 text-xs font-semibold">
+        {item.label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 /* ═══════════════════════════════════════════════════ */
 export function Sidebar() {
-  const [collapsed, setCollapsed]   = useState(false);
-  const [search, setSearch]         = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
-  const [hovered, setHovered]       = useState<string | null>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const location  = useLocation();
-  const { role, profile } = useAuth();
+  const location = useLocation();
+  const { workspaceRole, profile, role, user } = useAuth();
 
-  useEffect(() => { setSearch(''); setSearchFocused(false); }, [location.pathname]);
-
-  const filteredMain = mainNavItems.filter(i => {
-    if (i.href === '/banco' && role !== 'banco' && role !== 'admin') return false;
-    if (i.href === '/auditoria' && role !== 'banco' && role !== 'admin') return false;
-    return !search || i.label.toLowerCase().includes(search.toLowerCase());
+  const [recolhida, setRecolhida] = useState(() => {
+    try { return localStorage.getItem(CHAVE_RECOLHIDA) === '1'; } catch { return false; }
   });
-  const filteredSecondary = secondaryNavItems.filter(i => {
-    if (i.href === '/admin' && role !== 'admin') return false;
-    return !search || i.label.toLowerCase().includes(search.toLowerCase());
-  });
+  const [avisos, setAvisos] = useState(0);
 
-  const initials = profile?.nome?.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
-
-  /* ── NavLink ─────────────────────────────────────── */
-  const NavLink = ({ item }: { item: NavItem }) => {
-    const isActive = location.pathname.startsWith(item.href);
-    const Icon = item.icon;
-
-    const inner = (
-      <Link
-        to={item.href}
-        onMouseEnter={() => setHovered(item.href)}
-        onMouseLeave={() => setHovered(null)}
-        className={cn(
-          'relative flex items-center gap-3 rounded-2xl transition-all duration-200 outline-none focus-visible:ring-2 focus-visible:ring-sidebar-primary/40',
-          collapsed
-            ? 'h-10 w-10 justify-center mx-auto'
-            : 'px-3 py-[9px] w-full',
-          isActive
-            ? 'bg-gradient-to-r from-sidebar-primary/20 to-sidebar-primary/5 text-sidebar-primary'
-            : 'text-sidebar-foreground/50 hover:text-sidebar-foreground hover:bg-white/[0.04]',
-        )}
-      >
-        {/* Active left pill */}
-        {isActive && !collapsed && (
-          <span className="absolute left-0 top-1/2 -translate-y-1/2 h-[60%] w-[3px] rounded-r-full bg-sidebar-primary shadow-[0_0_8px_2px_hsl(var(--sidebar-primary)/.5)]" />
-        )}
-
-        {/* Active dot (collapsed) */}
-        {isActive && collapsed && (
-          <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-sidebar-primary shadow-[0_0_8px_3px_hsl(var(--sidebar-primary)/.5)]" />
-        )}
-
-        {/* Icon */}
-        <span className={cn(
-          'flex-shrink-0 transition-all duration-200',
-          isActive
-            ? 'text-sidebar-primary drop-shadow-[0_0_6px_hsl(var(--sidebar-primary)/.6)]'
-            : hovered === item.href
-              ? 'text-sidebar-foreground'
-              : 'text-sidebar-foreground/40',
-        )}>
-          <Icon className="w-[17px] h-[17px]" strokeWidth={isActive ? 2.5 : 2} />
-        </span>
-
-        {/* Label */}
-        {!collapsed && (
-          <span className={cn(
-            'text-[13px] leading-none font-medium transition-all duration-200 whitespace-nowrap',
-            isActive ? 'font-semibold text-sidebar-foreground' : '',
-          )}>
-            {item.label}
-          </span>
-        )}
-
-        {/* Badge */}
-        {!collapsed && item.badge && (
-          <span className={cn(
-            'ml-auto text-[9px] px-1.5 py-[3px] rounded-full font-black uppercase tracking-widest leading-none',
-            isActive
-              ? 'bg-sidebar-primary/25 text-sidebar-primary'
-              : 'bg-white/[0.07] text-sidebar-foreground/40',
-          )}>
-            {item.badge}
-          </span>
-        )}
-      </Link>
-    );
-
-    if (collapsed) {
-      return (
-        <Tooltip delayDuration={0}>
-          <TooltipTrigger asChild>{inner}</TooltipTrigger>
-          <TooltipContent side="right" className="rounded-xl px-3 py-1.5 text-xs font-semibold">
-            {item.label}
-          </TooltipContent>
-        </Tooltip>
-      );
-    }
-    return inner;
+  const alternar = () => {
+    setRecolhida(v => {
+      const novo = !v;
+      try { localStorage.setItem(CHAVE_RECOLHIDA, novo ? '1' : '0'); } catch { /* sem armazenamento: ignora */ }
+      return novo;
+    });
   };
 
-  /* ── Render ───────────────────────────────────────── */
+  /* Conta as notificações por ler. Atualiza sempre que se muda de página. */
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelado = false;
+    (async () => {
+      const { count, error } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id)
+        .eq('read', false);
+      if (!cancelado && !error) setAvisos(count ?? 0);
+    })();
+    return () => { cancelado = true; };
+  }, [user?.id, location.pathname]);
+
+  const perfilAtivo = (workspaceRole ?? role) as AppRole | null | undefined;
+  const itens = NAV.filter(i => visivel(i, workspaceRole as AppRole | null | undefined));
+
+  const estaAtivo = (href: string) =>
+    location.pathname === href || location.pathname.startsWith(`${href}/`);
+
+  const nomeDoPerfil = perfilAtivo ? ROLE_LABELS[perfilAtivo] ?? perfilAtivo : 'Utilizador';
+
   return (
-    <>
-      {/* Inject custom styles once */}
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;900&display=swap');
-
-        .faktura-sidebar {
-          font-family: 'DM Sans', sans-serif;
-        }
-
-        /* Thin scrollbar */
-        .faktura-sidebar nav::-webkit-scrollbar { width: 3px; }
-        .faktura-sidebar nav::-webkit-scrollbar-track { background: transparent; }
-        .faktura-sidebar nav::-webkit-scrollbar-thumb {
-          background: hsl(var(--sidebar-border));
-          border-radius: 99px;
-        }
-
-        /* Animated gradient border on logo */
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to   { transform: rotate(360deg); }
-        }
-        .logo-ring::before {
-          content: '';
-          position: absolute;
-          inset: -1px;
-          border-radius: 13px;
-          background: conic-gradient(
-            from 0deg,
-            hsl(var(--sidebar-primary)/.8),
-            transparent 40%,
-            transparent 60%,
-            hsl(var(--sidebar-primary)/.3)
-          );
-          animation: spin-slow 4s linear infinite;
-          z-index: -1;
-        }
-
-        /* Glow pulse on active items */
-        @keyframes glow-pulse {
-          0%, 100% { opacity: .5; }
-          50%       { opacity: 1;  }
-        }
-
-        /* Search focus ring */
-        .search-input:focus-within {
-          box-shadow: 0 0 0 2px hsl(var(--sidebar-primary)/.25),
-                      inset 0 1px 0 hsl(255 255 255 / .03);
-        }
-      `}</style>
-
-      <aside
-        className={cn(
-          'faktura-sidebar',
-          'fixed left-0 top-0 z-40 h-screen flex flex-col',
-          'transition-[width] duration-300 ease-[cubic-bezier(.4,0,.2,1)]',
-          'bg-sidebar border-r border-white/[0.05]',
-          collapsed ? 'w-[68px]' : 'w-[220px]',
-        )}
-        style={{
-          background: 'linear-gradient(160deg, hsl(var(--sidebar, 222 20% 9%)) 0%, hsl(var(--sidebar, 222 20% 9%)) 70%, color-mix(in srgb, hsl(var(--sidebar-primary, 210 100% 60%)) 4%, hsl(var(--sidebar, 222 20% 9%))) 100%)',
-        }}
-      >
-
-        {/* Subtle noise texture overlay */}
-        <div className="pointer-events-none absolute inset-0 opacity-[0.025]"
-          style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`, backgroundSize: '150px' }} />
-
-        {/* Top shimmer */}
-        <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-sidebar-primary/40 to-transparent pointer-events-none" />
-
-        {/* ── Header ──────────────────────────────── */}
-        <div className={cn(
-          'flex items-center h-[60px] px-3 flex-shrink-0',
-          collapsed ? 'justify-center' : 'justify-between gap-2',
-        )}>
-          <div className="flex items-center gap-2.5 overflow-hidden min-w-0">
-            {/* Logo mark */}
-            <div className="logo-ring relative flex-shrink-0 w-9 h-9 rounded-[13px] bg-sidebar-primary/10 flex items-center justify-center" style={{ isolation: 'isolate' }}>
-              <img src={logoGiroSymbol} alt="Giro" className="w-9 h-9 object-contain relative z-10" />
-            </div>
-
-            {!collapsed && (
-              <div className="flex flex-col leading-none min-w-0">
-                <span className="font-black text-[15px] tracking-tight text-sidebar-foreground leading-none">Giro</span>
-                <span className="mt-[3px] text-[8.5px] font-bold uppercase tracking-[.2em] text-sidebar-primary/80">Angola</span>
-              </div>
-            )}
-          </div>
-
-          {/* Bell */}
-          {!collapsed && (
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <Link to="/notificacoes" className="relative w-8 h-8 rounded-xl flex items-center justify-center text-sidebar-foreground/35 hover:text-sidebar-foreground hover:bg-white/[0.05] transition-all flex-shrink-0 group">
-                  <Bell className="w-[15px] h-[15px] transition-transform group-hover:rotate-12 duration-200" />
-                  <span className="absolute top-1.5 right-1.5 w-[6px] h-[6px] rounded-full bg-red-500 shadow-[0_0_8px_2px_rgba(239,68,68,.5)]" />
-                </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right" className="text-xs">Notificações</TooltipContent>
-            </Tooltip>
+    <aside
+      className={cn(
+        'fixed left-0 top-0 z-40 flex h-screen flex-col border-r border-sidebar-border bg-sidebar',
+        'transition-[width] duration-300 motion-reduce:transition-none',
+        recolhida ? 'w-[68px]' : 'w-[232px]',
+      )}
+    >
+      {/* Cabeçalho */}
+      <div className={cn('flex h-[60px] shrink-0 items-center px-3', recolhida && 'justify-center')}>
+        <Link
+          to="/dashboard"
+          aria-label="Giro, ir para o resumo"
+          className="flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
+            <img src={logoGiroSymbol} alt="" className="h-9 w-9 object-contain" />
+          </span>
+          {!recolhida && (
+            <span className="flex min-w-0 flex-col leading-none">
+              <span className="font-display text-[15px] font-bold tracking-tight text-sidebar-foreground">Giro</span>
+              <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/60">Angola</span>
+            </span>
           )}
-        </div>
+        </Link>
+      </div>
 
-        {/* ── Search ──────────────────────────────── */}
-        {!collapsed && (
-          <div className="px-3 mb-3 flex-shrink-0">
-            <div className={cn(
-              'search-input relative flex items-center rounded-xl border transition-all duration-200',
-              searchFocused
-                ? 'bg-white/[0.05] border-sidebar-primary/30'
-                : 'bg-white/[0.03] border-white/[0.06] hover:border-white/[0.1] hover:bg-white/[0.04]',
-            )}>
-              <Search className={cn(
-                'absolute left-2.5 w-3.5 h-3.5 pointer-events-none transition-colors duration-200',
-                searchFocused ? 'text-sidebar-primary/70' : 'text-sidebar-foreground/30',
-              )} />
-              <input
-                ref={searchRef}
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setSearchFocused(false)}
-                placeholder="Pesquisar…"
-                className="w-full bg-transparent py-[9px] pl-8 pr-7 text-[12px] text-sidebar-foreground placeholder:text-sidebar-foreground/25 outline-none"
-              />
-              {search && (
-                <button
-                  onClick={() => { setSearch(''); searchRef.current?.focus(); }}
-                  className="absolute right-2 w-4 h-4 rounded-full bg-white/[0.08] flex items-center justify-center hover:bg-sidebar-primary/20 transition-colors"
-                >
-                  <X className="w-2.5 h-2.5 text-sidebar-foreground/50" />
-                </button>
+      {/* Navegação */}
+      <nav
+        className="flex-1 space-y-5 overflow-y-auto px-3 py-2 [scrollbar-width:thin]"
+        aria-label="Navegação principal"
+      >
+        {GRUPOS.map(g => {
+          const doGrupo = itens.filter(i => i.grupo === g.id);
+          if (doGrupo.length === 0) return null;
+          return (
+            <section key={g.id} aria-label={g.label}>
+              {!recolhida ? (
+                <h2 className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
+                  {g.label}
+                </h2>
+              ) : (
+                <div className="mx-2 mb-2 h-px bg-sidebar-border" aria-hidden="true" />
               )}
-            </div>
-          </div>
-        )}
+              <ul className="space-y-0.5">
+                {doGrupo.map(item => (
+                  <li key={item.href}>
+                    <NavLink item={item} ativo={estaAtivo(item.href)} recolhida={recolhida} avisos={avisos} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </nav>
 
-        {/* ── Nav ─────────────────────────────────── */}
-        <nav className="flex-1 px-3 overflow-y-auto space-y-4 pb-2">
-
-          {/* Main group */}
-          <div>
-            {!collapsed && !search && (
-              <p className="px-2 mb-1.5 text-[9px] font-black uppercase tracking-[.2em] text-sidebar-foreground/20">
-                Principal
-              </p>
-            )}
-            <div className="space-y-px">
-              {filteredMain.map(item => <NavLink key={item.href} item={item} />)}
-              {filteredMain.length === 0 && (
-                <p className="px-3 py-3 text-xs text-center text-sidebar-foreground/25">Sem resultados</p>
-              )}
-            </div>
-          </div>
-
-          {/* Divider */}
-          <div className={cn('transition-all duration-300', collapsed ? 'mx-2' : 'mx-1')}>
-            <div className="h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-          </div>
-
-          {/* Secondary group */}
-          <div>
-            {!collapsed && !search && (
-              <p className="px-2 mb-1.5 text-[9px] font-black uppercase tracking-[.2em] text-sidebar-foreground/20">
-                Sistema
-              </p>
-            )}
-            <div className="space-y-px">
-              {filteredSecondary.map(item => <NavLink key={item.href} item={item} />)}
-            </div>
-          </div>
-        </nav>
-
-        {/* ── Footer ──────────────────────────────── */}
-        <div className="flex-shrink-0 px-3 pb-3 pt-2 space-y-1.5">
-          {/* Top hairline */}
-          <div className="mb-2 h-px bg-gradient-to-r from-transparent via-white/[0.07] to-transparent" />
-
-          {!collapsed ? (
-            <div className="group flex items-center gap-2.5 px-2.5 py-2 rounded-2xl border border-white/[0.05] bg-white/[0.03] hover:bg-white/[0.06] hover:border-white/[0.1] transition-all duration-200 cursor-pointer">
-              <div className="relative flex-shrink-0">
-                <Avatar className="h-8 w-8 ring-1 ring-white/10">
-                  <AvatarImage src="" />
-                  <AvatarFallback className="bg-sidebar-primary/20 text-sidebar-primary text-[11px] font-black">
-                    {initials}
+      {/* Rodapé */}
+      <div className="shrink-0 space-y-1.5 border-t border-sidebar-border px-3 pb-3 pt-3">
+        {!recolhida ? (
+          <Link
+            to="/perfil"
+            className="flex items-center gap-2.5 rounded-2xl border border-sidebar-border bg-sidebar-accent/50 px-2.5 py-2 outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Avatar className="h-8 w-8 ring-1 ring-sidebar-border">
+              <AvatarFallback className="bg-primary/10 text-[11px] font-semibold text-primary">
+                {iniciais(profile?.nome)}
+              </AvatarFallback>
+            </Avatar>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold leading-tight text-sidebar-foreground">
+                {profile?.nome || 'Utilizador'}
+              </span>
+              <span className="mt-0.5 block truncate text-xs text-sidebar-foreground/65">{nomeDoPerfil}</span>
+            </span>
+          </Link>
+        ) : (
+          <Tooltip delayDuration={0}>
+            <TooltipTrigger asChild>
+              <Link
+                to="/perfil"
+                aria-label="Abrir perfil"
+                className="flex justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Avatar className="h-9 w-9 ring-1 ring-sidebar-border transition-colors hover:ring-primary/40">
+                  <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+                    {iniciais(profile?.nome)}
                   </AvatarFallback>
                 </Avatar>
-                {/* Online dot */}
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-sidebar shadow-[0_0_6px_2px_rgba(16,185,129,.4)]" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[12.5px] font-semibold text-sidebar-foreground leading-tight truncate">
-                  {profile?.nome || 'Utilizador'}
-                </p>
-                <p className="text-[10px] text-sidebar-foreground/40 capitalize truncate mt-px">
-                  {role || 'Utilizador'}
-                </p>
-              </div>
-              <button className="opacity-0 group-hover:opacity-100 w-6 h-6 rounded-lg flex items-center justify-center text-sidebar-foreground/30 hover:text-red-400 hover:bg-red-500/10 transition-all flex-shrink-0">
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <div className="flex justify-center cursor-pointer">
-                  <div className="relative">
-                    <Avatar className="h-9 w-9 ring-1 ring-white/10 hover:ring-sidebar-primary/40 transition-all">
-                      <AvatarFallback className="bg-sidebar-primary/20 text-sidebar-primary text-xs font-black">
-                        {initials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-sidebar shadow-[0_0_6px_2px_rgba(16,185,129,.4)]" />
-                  </div>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent side="right">{profile?.nome || 'Utilizador'}</TooltipContent>
-            </Tooltip>
-          )}
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right">{profile?.nome || 'Utilizador'}</TooltipContent>
+          </Tooltip>
+        )}
 
-          {/* Collapse toggle */}
-          <button
-            onClick={() => setCollapsed(!collapsed)}
-            className={cn(
-              'w-full flex items-center justify-center gap-2 py-2 rounded-2xl border border-transparent',
-              'text-sidebar-foreground/25 hover:text-sidebar-foreground/70',
-              'hover:bg-white/[0.04] hover:border-white/[0.05]',
-              'transition-all duration-200 text-[11px] font-medium',
-            )}
-          >
-            {collapsed
-              ? <ChevronRight className="w-3.5 h-3.5" />
-              : <><ChevronLeft className="w-3.5 h-3.5" /><span>Recolher</span></>
-            }
-          </button>
-        </div>
-      </aside>
-    </>
+        <button
+          type="button"
+          onClick={alternar}
+          aria-label={recolhida ? 'Expandir menu' : 'Recolher menu'}
+          aria-expanded={!recolhida}
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-transparent py-2 text-[11px] font-medium text-sidebar-foreground/60 outline-none transition-colors hover:border-sidebar-border hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {recolhida
+            ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            : <><ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /><span>Recolher</span></>}
+        </button>
+      </div>
+    </aside>
   );
 }

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import type { Database } from '@/integrations/supabase/types';
 
 export interface PedidoBanco {
   id: string;
@@ -17,6 +18,9 @@ export interface PedidoBanco {
   created_at: string;
 }
 
+export type RequisitoDocumentoCredito =
+  Database['public']['Tables']['bank_credit_requirements']['Row'];
+
 export function useMeuBanco() {
   const { user } = useAuth();
   return useQuery({
@@ -30,6 +34,25 @@ export function useMeuBanco() {
         .maybeSingle();
       if (error) throw error;
       return data;
+    },
+  });
+}
+
+export function useRequisitosBanco(bankId?: string, includeInactive = false) {
+  return useQuery({
+    queryKey: ['requisitos_credito_banco', bankId, includeInactive],
+    enabled: !!bankId,
+    queryFn: async () => {
+      let query = supabase
+        .from('bank_credit_requirements')
+        .select('*')
+        .eq('bank_id', bankId!)
+        .order('sort_order')
+        .order('created_at');
+      if (!includeInactive) query = query.eq('is_active', true);
+      const { data, error } = await query;
+      if (error) throw error;
+      return data ?? [];
     },
   });
 }
@@ -51,49 +74,25 @@ export function usePedidosBanco(bancoId?: string) {
 }
 
 export function useDecidirPedido() {
-  const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (input: {
       pedido: PedidoBanco;
-      bancoId: string;
       decisao: 'aprovado' | 'rejeitado' | 'mais_info';
       observacoes: string;
       valorAprovado?: number;
       prazoMeses?: number;
       taxaJuro?: number;
     }) => {
-      const { data: decisao, error } = await supabase.from('credito_decisoes').insert({
-        pedido_id: input.pedido.id,
-        banco_id: input.bancoId,
-        decidido_por: user!.id,
-        decisao: input.decisao,
-        observacoes: input.observacoes || null,
-        valor_aprovado: input.valorAprovado ?? null,
-        prazo_meses: input.prazoMeses ?? null,
-        taxa_juro: input.taxaJuro ?? null,
-      }).select().single();
+      const { error } = await (supabase as any).rpc('decide_giro_credit_request', {
+        _pedido_id: input.pedido.id,
+        _decisao: input.decisao,
+        _observacoes: input.observacoes || null,
+        _valor_aprovado: input.decisao === 'aprovado'
+          ? input.valorAprovado ?? input.pedido.valor_solicitado
+          : null,
+      });
       if (error) throw error;
-
-      if (input.decisao === 'aprovado') {
-        const { data: empresa } = await supabase
-          .from('empresas')
-          .select('iban, banco')
-          .eq('user_id', input.pedido.user_id)
-          .maybeSingle();
-
-        const { error: dErr } = await supabase.from('desembolsos').insert({
-          pedido_id: input.pedido.id,
-          decisao_id: decisao.id,
-          banco_id: input.bancoId,
-          beneficiario_user_id: input.pedido.user_id,
-          iban_destino: empresa?.iban ?? null,
-          banco_destino: empresa?.banco ?? null,
-          valor: input.valorAprovado ?? input.pedido.valor_solicitado,
-          estado: 'pendente',
-        });
-        if (dErr) throw dErr;
-      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['pedidos_banco'] });

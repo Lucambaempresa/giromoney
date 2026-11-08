@@ -10,9 +10,9 @@ externos e apps móveis**. Todos os utilizadores da plataforma — comprador,
 vendedor e operador de marketplace — têm um **ID Faktura** (`FK-244-XXXXXX`)
 que é a chave universal de identidade fiscal dentro do ecossistema.
 
-> **Princípio central:** qualquer sistema externo pode emitir facturas em nome
-> de um vendedor, cobrar comissões próprias, entregar o documento ao comprador
-> e obter o SAF-T mensal — tudo referenciando utilizadores pelo ID Faktura.
+> **Princípio central:** cada API key actua apenas na conta proprietária. Um
+> marketplace pode emitir as suas próprias facturas de comissão, mas não pode
+> emitir documentos nem consultar dados privados de outra conta.
 
 ---
 
@@ -23,7 +23,6 @@ que é a chave universal de identidade fiscal dentro do ecossistema.
 3. [Modelo de identidade — ID Faktura](#3-modelo-de-identidade--id-faktura)
 4. [Endpoints](#4-endpoints)
    - 4.1 [Health](#41-get-health)
-   - 4.2 [Resolver ID Faktura](#42-get-v1lookupfk-id)
    - 4.3 [Clientes](#43-clientes)
    - 4.4 [Produtos](#44-produtos)
    - 4.5 [Emitir factura (vendedor → comprador)](#45-post-v1invoices)
@@ -85,29 +84,25 @@ Se você é um **marketplace**, o fluxo típico é:
 3. Cada vendedor da sua plataforma também tem uma conta Faktura própria (com o
    próprio ID). Você usa o endpoint [`/v1/marketplace/commission-invoice`](#46-post-v1marketplacecommission-invoice)
    para emitir automaticamente a factura da comissão que cobra a esse vendedor.
-4. As vendas ao consumidor final continuam a ser emitidas pelo vendedor (via
-   sua própria API key ou via [`/v1/invoices`](#45-post-v1invoices) chamado
-   pelo marketplace usando o header `x-on-behalf-of: FK-244-XXXXXX`).
+4. As vendas ao consumidor final devem ser emitidas pelo vendedor usando a sua
+   própria API key. A API não permite que uma chave actue em nome de outra conta.
+
+### Tarefas internas
+
+As funções `subscription-billing` e `saft-submit` exigem JWT e o header
+`x-cron-secret`. Configure `CRON_SECRET` apenas nos secrets do ambiente e
+envie-o pelo agendador seguro; nunca o inclua no frontend, neste repositório ou
+em migrations. `subscription-billing` apenas cria faturas pendentes. A cobrança
+automática permanece desactivada até existir confirmação de um fornecedor de
+pagamentos.
 
 ---
 
 ## 3. Modelo de identidade — ID Faktura
 
-Todo o utilizador — comprador, vendedor, contador, marketplace — tem um ID no
-formato `FK-244-XXXXXX`. Este ID substitui NIFs, emails e IDs internos em
-qualquer chamada à API. Sempre que um endpoint aceita `cliente_id`,
-`buyer_faktura_id`, `seller_faktura_id` ou `on_behalf_of`, você pode passar
-o ID Faktura.
-
-**Como obter o ID de um utilizador:**
-
-```http
-GET /v1/lookup/FK-244-000123
-```
-
-Devolve nome, email, telefone, NIF e tipo (`vendedor` | `comprador` |
-`marketplace`). Útil para auto-completar dados numa checkout page ou para
-validar que o ID que o comprador introduziu existe.
+O ID Faktura identifica uma conta, mas não substitui consentimento nem concede
+acesso aos dados dessa conta. A API não oferece pesquisa pública por ID. Use
+os dados fornecidos pelo próprio cliente ou a relação comercial autorizada.
 
 ---
 
@@ -123,32 +118,6 @@ curl https://ewfjvgzachtonehujvom.supabase.co/functions/v1/faktura-api/health
 
 ```json
 { "ok": true, "service": "faktura-api", "version": "1.0" }
-```
-
----
-
-### 4.2 `GET /v1/lookup/:fk_id`
-
-Resolve um ID Faktura para obter os dados fiscais do utilizador.
-
-```bash
-curl -H "x-api-key: $FKT_KEY" \
-  https://.../faktura-api/v1/lookup/FK-244-000123
-```
-
-**Resposta 200:**
-
-```json
-{
-  "data": {
-    "faktura_id": "FK-244-000123",
-    "nome": "João da Silva",
-    "nif": "5401234567",
-    "telefone": "+244923000000",
-    "email": "joao@exemplo.ao",
-    "tipo": "comprador"
-  }
-}
 ```
 
 ---
@@ -202,8 +171,8 @@ Lista até 500 produtos do utilizador.
 
 Emite uma factura em nome do utilizador dono da API key.
 
-**Header opcional:** `x-on-behalf-of: FK-244-XXXXXX` — se a sua chave tem
-permissão de marketplace, permite emitir em nome de um vendedor conectado.
+O endpoint só emite documentos para a conta proprietária da API key. O header
+`x-on-behalf-of` é rejeitado; cada vendedor deve usar a sua própria API key.
 
 **Body:**
 
@@ -360,10 +329,9 @@ facturas de comissão** emitidas pelo marketplace no período.
 **Fluxo por venda:**
 
 1. Comprador finaliza checkout no marketplace.
-2. Marketplace chama `POST /v1/invoices` com header
-   `x-on-behalf-of: <seller_faktura_id>` para emitir a factura ao consumidor
-   em nome do vendedor.
-3. Em paralelo, chama `POST /v1/marketplace/commission-invoice` para emitir
+2. O vendedor chama `POST /v1/invoices` com a sua própria API key para emitir
+   a factura ao consumidor.
+3. O marketplace chama `POST /v1/marketplace/commission-invoice` para emitir
    a factura da sua comissão ao vendedor.
 4. Fim do mês: `GET /v1/saft/2026-06` para obter o SAF-T do marketplace
    (comissões) — cada vendedor obtém o seu próprio SAF-T das vendas.
@@ -371,7 +339,7 @@ facturas de comissão** emitidas pelo marketplace no período.
 ### 5.2 E-commerce próprio
 
 Se o e-commerce é operado directamente pelo vendedor (single-tenant),
-basta usar `POST /v1/invoices` sem `x-on-behalf-of`. O PDF pode ser
+basta usar `POST /v1/invoices` com a API key do vendedor. O PDF pode ser
 descarregado e anexado ao email de confirmação de encomenda.
 
 ### 5.3 POS externo / ERP

@@ -8,10 +8,10 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.subscription-billing]
-verify_jwt = false
+verify_jwt = true
 
 [functions.saft-submit]
-verify_jwt = false
+verify_jwt = true
 
 [functions.registration-consent]
 verify_jwt = false

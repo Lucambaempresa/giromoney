@@ -44,7 +44,7 @@ async function sha256Base64(text: string): Promise<string> {
   const encoder = new TextEncoder();
   const data = encoder.encode(text);
 
-  const cryptoObj = globalThis.crypto || (window as any).crypto;
+  const cryptoObj = globalThis.crypto ?? (typeof window !== 'undefined' ? window.crypto : undefined);
   if (!cryptoObj?.subtle) {
     throw new Error('Crypto API não disponível no ambiente');
   }

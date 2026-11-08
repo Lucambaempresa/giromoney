@@ -1,72 +1,70 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import {
   LayoutDashboard,
   FileText,
   CreditCard,
   Building2,
   BarChart3,
+  Landmark,
+  ShieldCheck,
+  UserRound,
+  Store,
+  Calculator,
 } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
-const tabs = [
-  { icon: LayoutDashboard, label: 'Início',   href: '/dashboard' },
-  { icon: FileText,        label: 'SAF-T',    href: '/saft'      },
-  { icon: CreditCard,      label: 'Crédito',  href: '/credito'   },
-  { icon: BarChart3,       label: 'Mercado',  href: '/sazonalidade' },
-  { icon: Building2,       label: 'Empresa',  href: '/empresa'   },
+const tomadorTabs = [
+  { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
+  { icon: FileText, label: 'SAF-T', href: '/saft' },
+  { icon: CreditCard, label: 'Crédito', href: '/credito' },
+  { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
+  { icon: Building2, label: 'Empresa', href: '/empresa' },
 ] as const;
-
+const particularTabs = [
+  { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
+  { icon: Calculator, label: 'Simulador', href: '/simulador' },
+  { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
+  { icon: UserRound, label: 'Perfil', href: '/perfil' },
+] as const;
+const financiadorTabs = [
+  { icon: Landmark, label: 'Pedidos', href: '/banco' },
+  { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
+  { icon: ShieldCheck, label: 'Acessos', href: '/auditoria' },
+  { icon: UserRound, label: 'Perfil', href: '/perfil' },
+] as const;
+const seguradoraTabs = [
+  { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
+  { icon: ShieldCheck, label: 'Coberturas', href: '/seguros' },
+  { icon: UserRound, label: 'Perfil', href: '/perfil' },
+] as const;
+const adminTabs = [
+  { icon: ShieldCheck, label: 'Admin', href: '/admin' },
+  { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
+  { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
+  { icon: UserRound, label: 'Perfil', href: '/perfil' },
+] as const;
 
 export const MobileTabBar = memo(function MobileTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { workspaceRole } = useAuth();
 
   const handleNav = useCallback((href: string) => {
     navigate(href, { replace: false });
   }, [navigate]);
+  const tabs = useMemo(() => {
+    if (workspaceRole === 'admin') return adminTabs;
+    if (workspaceRole === 'banco') return financiadorTabs;
+    if (workspaceRole === 'seguradora') return seguradoraTabs;
+    if (workspaceRole === 'comprador') return particularTabs;
+    return tomadorTabs;
+  }, [workspaceRole]);
 
   return (
-    <>
-      <style>{`
-        .tab-bar {
-          position: relative;
-          background: #ffffff;
-          border-top: 1px solid #e5e7eb;
-          box-shadow: 0 -4px 24px rgba(0,0,0,0.08);
-        }
-        .tab-bar::before {
-          content: '';
-          position: absolute;
-          top: 0; left: 0; right: 0;
-          height: 1px;
-          background: linear-gradient(90deg, transparent, #f5a623, transparent);
-          opacity: 0.6;
-        }
-        .tab-btn-active .tab-icon-wrap {
-          background: #f5a623;
-          box-shadow: 0 4px 12px -2px rgba(245,166,35,0.45);
-        }
-        .tab-btn-active .tab-icon-wrap svg {
-          color: #ffffff !important;
-        }
-        .tab-btn-active .tab-label {
-          color: #1c1c28;
-          font-weight: 700;
-        }
-        .tab-btn-inactive .tab-icon-wrap svg {
-          color: #94a3b8;
-        }
-        .tab-btn-inactive .tab-label {
-          color: #64748b;
-        }
-        .tab-btn-inactive:active .tab-icon-wrap svg {
-          color: #1c1c28;
-        }
-      `}</style>
-
-      <nav className="tab-bar" style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50 }}>
-        <div className="flex items-center justify-around h-16 px-1 safe-bottom">
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background safe-bottom" aria-label="Navegação principal">
+        <div className="flex h-16 items-center justify-around px-1">
           {tabs.map((tab) => {
             const isActive = location.pathname === tab.href ||
               (tab.href !== '/dashboard' && location.pathname.startsWith(tab.href));
@@ -77,28 +75,18 @@ export const MobileTabBar = memo(function MobileTabBar() {
                 key={tab.href}
                 type="button"
                 onClick={() => handleNav(tab.href)}
+                aria-current={isActive ? 'page' : undefined}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-1 flex-1 py-1 rounded-lg',
-                  'touch-manipulation select-none transition-all duration-150 active:scale-90',
-                  isActive ? 'tab-btn-active' : 'tab-btn-inactive',
+                  'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted/40 hover:text-foreground',
                 )}
               >
-                <div className={cn(
-                  'tab-icon-wrap flex items-center justify-center w-9 h-7 rounded-xl transition-all duration-200',
-                )}>
-                  <Icon
-                    className="w-[18px] h-[18px] transition-colors duration-200"
-                    strokeWidth={isActive ? 2.5 : 2}
-                  />
-                </div>
-                <span className="tab-label text-[9.5px] leading-tight tracking-wide transition-colors duration-200">
-                  {tab.label}
-                </span>
+                <Icon className="h-4 w-4" strokeWidth={isActive ? 2.25 : 2} aria-hidden="true" />
+                <span className="truncate leading-tight">{tab.label}</span>
               </button>
             );
           })}
         </div>
       </nav>
-    </>
   );
 });

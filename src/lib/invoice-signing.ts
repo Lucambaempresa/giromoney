@@ -31,9 +31,14 @@ export async function generateDocumentHash(input: SignatureInput): Promise<strin
     input.previous_hash || '0',
   ].join(';');
 
+  const cryptoObj = globalThis.crypto ?? (typeof window !== 'undefined' ? window.crypto : undefined);
+  if (!cryptoObj?.subtle) {
+    throw new Error('Crypto API not available in this environment');
+  }
+
   const encoder = new TextEncoder();
   const data = encoder.encode(dataString);
-  const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+  const hashBuffer = await cryptoObj.subtle.digest('SHA-256', data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -49,13 +54,18 @@ export async function signDocumentHash(
     const privateKey = await importPrivateKey(privateKeyPem);
     const encoder = new TextEncoder();
     const data = encoder.encode(documentHash);
-    
-    const signature = await window.crypto.subtle.sign(
+    const cryptoObj = globalThis.crypto ?? (typeof window !== 'undefined' ? window.crypto : undefined);
+
+    if (!cryptoObj?.subtle) {
+      return documentHash;
+    }
+
+    const signature = await cryptoObj.subtle.sign(
       { name: 'RSASSA-PKCS1-v1_5' },
       privateKey,
       data
     );
-    
+
     return btoa(String.fromCharCode(...new Uint8Array(signature)));
   } catch (error) {
     console.error('Error signing document:', error);
@@ -72,14 +82,19 @@ async function importPrivateKey(pem: string): Promise<CryptoKey> {
     .replace('-----BEGIN PRIVATE KEY-----', '')
     .replace('-----END PRIVATE KEY-----', '')
     .replace(/\s/g, '');
-  
+
   const binaryString = atob(pemContents);
   const bytes = new Uint8Array(binaryString.length);
   for (let i = 0; i < binaryString.length; i++) {
     bytes[i] = binaryString.charCodeAt(i);
   }
-  
-  return window.crypto.subtle.importKey(
+
+  const cryptoObj = globalThis.crypto ?? (typeof window !== 'undefined' ? window.crypto : undefined);
+  if (!cryptoObj?.subtle) {
+    throw new Error('Crypto API not available in this environment');
+  }
+
+  return cryptoObj.subtle.importKey(
     'pkcs8',
     bytes.buffer,
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },

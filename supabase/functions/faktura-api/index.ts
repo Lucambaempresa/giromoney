@@ -1,12 +1,11 @@
 // Faktura Public API v1 — invoicing, marketplace commissions, SAF-T, PDF downloads.
 // Auth: header `x-api-key: fkt_live_...`
-// Marketplace impersonation: header `x-on-behalf-of: FK-244-XXXXXX`
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
-    'authorization, x-api-key, x-client-info, apikey, content-type, x-on-behalf-of, x-idempotency-key',
+    'authorization, x-api-key, x-client-info, apikey, content-type, x-idempotency-key',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
@@ -59,7 +58,7 @@ Deno.serve(async (req) => {
   if (!keyRow || !keyRow.is_active || keyRow.revoked_at) {
     return json({ error: 'API key not found or revoked', code: 'unauthorized' }, 401);
   }
-  let userId = keyRow.user_id as string;
+  const userId = keyRow.user_id as string;
   const keyId = keyRow.id as string;
   const t0 = Date.now();
 
@@ -67,29 +66,23 @@ Deno.serve(async (req) => {
   supabase.from('api_keys').update({ last_used_at: new Date().toISOString() })
     .eq('key_hash', keyHash).then(() => {});
 
-  // Optional marketplace impersonation via x-on-behalf-of: FK-244-XXXXXX
-  const onBehalfOf = req.headers.get('x-on-behalf-of');
-  if (onBehalfOf && onBehalfOf.startsWith('FK-244-')) {
-    const { data: target } = await supabase
-      .from('profiles').select('user_id').eq('faktura_id', onBehalfOf).maybeSingle();
-    if (!target) return json({ error: 'on-behalf-of user not found', code: 'not_found' }, 404);
-    userId = target.user_id as string;
+  if (req.headers.has('x-on-behalf-of')) {
+    return json({
+      error: 'This API key is only authorized for its owner.',
+      code: 'forbidden',
+    }, 403);
   }
 
   const response: Response = await (async () => {
     try {
 
-    // ── 4.2 GET /v1/lookup/:fk_id ──────────────────────────────
+    // ── 4.2 GET /v1/lookup/:fk_id (disabled to prevent PII enumeration) ──
     const lookupMatch = path.match(/^\/v1\/lookup\/(FK-244-[0-9]{6})$/);
     if (req.method === 'GET' && lookupMatch) {
-      const fkId = lookupMatch[1];
-      const { data, error } = await supabase.rpc('lookup_profile_by_faktura_id', { _faktura_id: fkId });
-      if (error) throw error;
-      if (!data || (Array.isArray(data) && data.length === 0)) {
-        return json({ error: 'Faktura ID not found', code: 'not_found' }, 404);
-      }
-      const row = Array.isArray(data) ? data[0] : data;
-      return json({ data: { faktura_id: fkId, ...row } });
+      return json({
+        error: 'Public profile lookup is disabled for privacy.',
+        code: 'lookup_disabled',
+      }, 410);
     }
 
     // ── 4.3 Clients ─────────────────────────────────────────
@@ -422,4 +415,3 @@ Deno.serve(async (req) => {
 
   return response;
 });
-

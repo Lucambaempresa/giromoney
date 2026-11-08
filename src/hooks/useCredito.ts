@@ -21,6 +21,7 @@ export interface Empresa {
 export interface SaftUpload {
   id: string;
   file_name: string;
+  file_path: string | null;
   periodo_label: string | null;
   periodo_inicio: string | null;
   periodo_fim: string | null;
@@ -30,6 +31,7 @@ export interface SaftUpload {
   vendas_por_mes: SaftMonth[] | null;
   produtos: SaftProduto[] | null;
   estado: string;
+  pedido_id: string | null;
   created_at: string;
 }
 
@@ -50,6 +52,7 @@ export interface DocumentoAdicional {
   tipo: string;
   file_name: string;
   file_path: string;
+  pedido_id: string | null;
   created_at: string;
 }
 
@@ -118,7 +121,7 @@ export function useDocumentosAdicionais() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('documentos_adicionais')
-        .select('id, tipo, file_name, file_path, created_at')
+        .select('id, tipo, file_name, file_path, pedido_id, created_at')
         .eq('user_id', user!.id)
         .order('created_at', { ascending: false });
       if (error) throw error;

@@ -147,7 +147,7 @@ export function parseSaft(xml: string): SaftParsed {
     vendasPorMes,
     produtos,
     hashesAmostra,
-    hashControl: text(salesRoot ?? header, 'HashControl') || hashesAmostra[0] || '',
+    hashControl: text(salesRoot, 'HashControl'),
   };
 }
 
@@ -156,7 +156,17 @@ export function parseSaft(xml: string): SaftParsed {
 const CERT_RE = /^n?\s*\d+(\.\d+)?\s*\/\s*AGT\s*\d{2}$/i;
 
 export function validateSaft(parsed: SaftParsed, nifEsperado?: string): SaftValidation {
-  const formatoOk = Boolean(parsed.nif && parsed.periodoInicio && parsed.numDocumentos >= 0);
+  const inicioValido = Boolean(parsed.periodoInicio && /^\d{4}-\d{2}-\d{2}$/.test(parsed.periodoInicio));
+  const fimValido = Boolean(parsed.periodoFim && /^\d{4}-\d{2}-\d{2}$/.test(parsed.periodoFim));
+  const formatoOk = Boolean(
+    parsed.nif
+      && parsed.periodoInicio
+      && parsed.periodoFim
+      && inicioValido
+      && fimValido
+      && parsed.periodoFim >= parsed.periodoInicio
+      && parsed.numDocumentos > 0
+  );
   const certificadoOk = CERT_RE.test(parsed.softwareCertNumber.trim());
   const hashControlOk = Boolean(parsed.hashControl) && parsed.hashesAmostra.length > 0;
   const nifOk = nifEsperado ? parsed.nif.replace(/\D/g, '') === nifEsperado.replace(/\D/g, '') : Boolean(parsed.nif);
@@ -174,8 +184,8 @@ export function validateSaft(parsed: SaftParsed, nifEsperado?: string): SaftVali
     nifOk,
     valido: formatoOk && certificadoOk && hashControlOk && nifOk,
     mensagem: falhas.length === 0
-      ? 'Ficheiro válido e aceite para análise de crédito.'
-      : `Ficheiro rejeitado: ${falhas.join('; ')}.`,
+      ? 'Pré-validação local concluída. A autenticidade e a cadeia de hashes ainda não foram verificadas pelo servidor.'
+      : `Pré-validação local rejeitada: ${falhas.join('; ')}.`,
     detalhes: {
       nif: parsed.nif,
       empresa: parsed.empresaNome,

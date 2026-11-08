@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const PRIVACIDADE_VERSION = '2026-10-29-v1';
+export const PRIVACIDADE_VERSION = '2026-11-07-v2';
 
 export const privacidade: LegalSection[] = [
   {
@@ -18,7 +18,7 @@ export const privacidade: LegalSection[] = [
     blocks: [{ kind: 'table', headers: ['Dado', 'Finalidade', 'Fundamento', 'Prazo de conservação'], rows: [
       ['Identificação e contacto: nome, email, telefone, NIF e cargo.', 'Criar e gerir a conta, confirmar identidade e prestar o serviço.', 'Execução do serviço e consentimento quando pedido.', '[A PREENCHER: prazo por categoria].'],
       ['Dados da empresa: denominação, NIF, morada, sector e representantes.', 'Associar o SAF-T e o Dossier à Empresa e verificar correspondência de NIF.', 'Execução do serviço e obrigações legais aplicáveis.', '[A PREENCHER: prazo por categoria].'],
-      ['Dados fiscais e financeiros do SAF-T: facturas, clientes e fornecedores nelas identificados, produtos, impostos e sazonalidade.', 'Validar o ficheiro, analisar a actividade e preparar Score e Dossier.', 'Consentimento expresso para análise e execução do serviço.', '[A PREENCHER: prazo por categoria].'],
+      ['Ficheiro SAF-T original e campos extraídos: NIF, empresa, período, totais, documentos por mês e produtos agregados.', 'Guardar o XML num bucket privado, permitir revisão administrativa e, quando a empresa anexar o ficheiro a um pedido e autorizar, partilhá-lo com o financiador escolhido.', 'Consentimento expresso para análise e armazenamento do SAF-T; consentimento separado para partilha de cada pedido.', '[A PREENCHER: prazo por categoria].'],
       ['Score, Dossier e resultados da análise.', 'Mostrar o resultado ao Utilizador e, mediante autorização separada, ao Banco escolhido.', 'Execução do serviço e consentimento para partilha.', '[A PREENCHER: prazo por categoria].'],
       ['Dados de utilização e técnicos: IP, dispositivo, páginas e cliques.', 'Segurança, funcionamento e, só após consentimento, analítica de utilização.', 'Interesse legítimo para segurança; consentimento para analítica não essencial.', '[A PREENCHER: prazo dos registos técnicos e analíticos].'],
       ['Email da lista de espera.', 'Avisar sobre o lançamento do Giro.', 'Consentimento dado ao subscrever a lista.', 'Até retirar o consentimento ou terminar a finalidade; [CONFIRMAR: prazo máximo].'],
@@ -27,14 +27,14 @@ export const privacidade: LegalSection[] = [
   {
     id: 'dados-terceiros',
     title: 'Dados de clientes e fornecedores no SAF-T',
-    blocks: [{ kind: 'paragraph', text: 'O SAF-T pode incluir dados pessoais de clientes, fornecedores e outros contactos da Empresa. A Empresa é responsável por ter legitimidade para enviar esses dados. O Giro usa-os apenas na análise e validação descritas nesta Política e não os usa para fins próprios incompatíveis.' }],
+    blocks: [{ kind: 'paragraph', text: 'O SAF-T é lido no dispositivo e o XML original é guardado num bucket privado para revisão. Só a empresa e a administração podem aceder por defeito. O financiador escolhido só recebe acesso ao XML e aos dados associados quando a empresa associa o ficheiro a um pedido e autoriza a partilha desse pedido. A pré-validação local e a revisão administrativa não equivalem, por si só, a certificação ou confirmação oficial da AGT.' }],
   },
   {
     id: 'finalidades-fundamentos',
     title: 'Finalidades e fundamentos',
     blocks: [{ kind: 'list', items: [
       'Consentimento: análise do SAF-T, partilha de cada Dossier com o Banco escolhido e cookies não essenciais.',
-      'Execução do serviço: criar a conta, validar os dados e preparar o Score e o Dossier que pediste.',
+      'Execução do serviço: criar a conta e guardar os dados preliminares que pediste para análise posterior.',
       'Obrigações legais: cumprir pedidos que sejam legalmente obrigatórios e manter registos necessários.',
       'Interesse legítimo: proteger contas e sistemas, prevenir abuso e manter registos técnicos essenciais, respeitando os teus direitos.',
     ] }],
@@ -43,7 +43,7 @@ export const privacidade: LegalSection[] = [
     id: 'analise-automatizada',
     title: 'Decisões automatizadas e inteligência artificial',
     blocks: [
-      { kind: 'paragraph', text: 'O Giro usa modelos de análise automatizada, incluindo inteligência artificial, para avaliar volume, consistência, crescimento e conformidade fiscal e gerar um Score de 0 a 1000.' },
+      { kind: 'paragraph', text: 'O simulador pode calcular estimativas no teu dispositivo. Até existir validação segura no servidor, essas estimativas não são scores verificados e não são partilhadas com bancos como avaliação fiscal.' },
       { kind: 'paragraph', text: 'O Score é informativo e não decide se recebes crédito. O Banco parceiro avalia o pedido e toma qualquer decisão de crédito com intervenção humana.' },
       { kind: 'paragraph', text: 'Podes pedir informação ou revisão humana da análise através de geral@faktura.ao. Prazo de resposta: [A PREENCHER: prazo de resposta a pedidos de revisão].' },
     ],

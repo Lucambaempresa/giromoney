@@ -1,6 +1,6 @@
 import type { LegalSection } from './types';
 
-export const TERMOS_VERSION = '2026-10-29-v1';
+export const TERMOS_VERSION = '2026-11-07-v2';
 
 export const termos: LegalSection[] = [
   {
@@ -37,7 +37,7 @@ export const termos: LegalSection[] = [
     id: 'conta-elegibilidade',
     title: 'Conta e elegibilidade',
     blocks: [
-      { kind: 'paragraph', text: 'Para criares uma conta tens de ter pelo menos 18 anos. Se registares uma Empresa, tens de poder representá-la legalmente. O acesso é feito com email ou telefone e palavra-passe.' },
+      { kind: 'paragraph', text: 'Para criares uma conta tens de ter pelo menos 18 anos. Se registares uma Empresa, tens de poder representá-la legalmente. O acesso é feito com o email associado à conta e palavra-passe.' },
       { kind: 'list', items: [
         'Mantém os teus dados verdadeiros, completos e actualizados.',
         'Guarda as tuas credenciais e avisa-nos se suspeitares de acesso não autorizado.',
@@ -49,8 +49,8 @@ export const termos: LegalSection[] = [
     id: 'saft-e-consentimento',
     title: 'Envio do SAF-T e consentimento',
     blocks: [
-      { kind: 'paragraph', text: 'Ao enviares um ficheiro SAF-T (AO), pedimos o teu consentimento expresso para ler e analisar os dados necessários à validação e preparação do Score e do Dossier. O fluxo actual lê o XML no teu dispositivo e envia ao Giro campos extraídos e resultados da validação.' },
-      { kind: 'paragraph', text: '[CONFIRMAR: com a equipa técnica, que dados extraídos são enviados aos servidores e que dados ficam apenas no dispositivo antes de publicar estes Termos.]' },
+      { kind: 'paragraph', text: 'Ao enviares um ficheiro SAF-T (AO), o XML é lido no teu dispositivo e guardado num bucket privado para revisão. A administração pode consultar o ficheiro; o financiador escolhido só o pode consultar se o associares a um pedido e autorizares a partilha desse pedido. Os dados ficam pendentes e não são tratados como verificados nem usados para score ou crédito até revisão administrativa.' },
+      { kind: 'paragraph', text: 'A pré-validação local confirma apenas estrutura e presença de alguns campos. Não confirma criptograficamente a assinatura, a cadeia de hashes nem a autenticidade fiscal do ficheiro.' },
       { kind: 'paragraph', text: 'A autorização para analisar o ficheiro não autoriza a partilha do Dossier. Pedimos uma autorização separada, expressa e identificada para cada Banco parceiro antes de qualquer partilha.' },
       { kind: 'paragraph', text: 'O tratamento de dados de clientes e fornecedores que apareçam no SAF-T depende de teres legitimidade para os enviar. Consulta a Política de Privacidade.' },
     ],
@@ -59,7 +59,7 @@ export const termos: LegalSection[] = [
     id: 'score-dossier',
     title: 'Score e Dossier',
     blocks: [
-      { kind: 'paragraph', text: 'O Giro valida a estrutura do SAF-T, o hash, as assinaturas digitais e a correspondência do NIF segundo as regras aplicáveis da AGT. A análise considera volume, consistência, crescimento e conformidade fiscal.' },
+      { kind: 'paragraph', text: 'Enquanto não existir validação segura no servidor, o Giro não confirma a autenticidade fiscal nem a assinatura ou cadeia de hashes do SAF-T. Os valores calculados localmente são apenas indicativos e não são enviados ao Banco como avaliação verificada.' },
       { kind: 'paragraph', text: 'O Score é gerado de forma automatizada, pode mudar quando os dados mudam e é apenas informativo. Não é uma decisão de crédito nem uma recomendação de aprovação.' },
       { kind: 'paragraph', text: 'Podes pedir a revisão do Score ou dos dados usados escrevendo para geral@faktura.ao. Prazo de resposta: [A PREENCHER: prazo de resposta a pedidos de revisão].' },
     ],

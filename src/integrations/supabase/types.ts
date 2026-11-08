@@ -277,6 +277,53 @@ export type Database = {
         }
         Relationships: []
       }
+      bank_credit_requirements: {
+        Row: {
+          bank_id: string
+          created_at: string
+          description: string
+          id: string
+          is_active: boolean
+          required: boolean
+          sort_order: number
+          template_content: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          bank_id: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          required?: boolean
+          sort_order?: number
+          template_content?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          bank_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          is_active?: boolean
+          required?: boolean
+          sort_order?: number
+          template_content?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bank_credit_requirements_bank_id_fkey"
+            columns: ["bank_id"]
+            isOneToOne: false
+            referencedRelation: "bancos_parceiros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bank_reconciliations: {
         Row: {
           bank_amount: number

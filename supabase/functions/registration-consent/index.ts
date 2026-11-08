@@ -5,8 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const TERMS_VERSION = "2026-10-29-v1";
-const PRIVACY_VERSION = "2026-10-29-v1";
+const TERMS_VERSION = "2026-11-07-v2";
+const PRIVACY_VERSION = "2026-11-07-v2";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json" },

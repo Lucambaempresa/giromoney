@@ -179,7 +179,7 @@ export default function SubscriptionsManager() {
     if (sub.estado === 'cancelada') return <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" />Cancelada</Badge>;
     if (expired) return <Badge variant="outline" className="border-red-400 text-red-600 gap-1"><Clock className="w-3 h-3" />Expirada</Badge>;
     if (inTrial) return <Badge className="bg-amber-500/15 text-amber-600 border-amber-500/30 gap-1"><Crown className="w-3 h-3" />Trial</Badge>;
-    return <Badge className="bg-emerald-500/15 text-emerald-600 border-emerald-500/30 gap-1"><CheckCircle2 className="w-3 h-3" />Ativa</Badge>;
+    return <Badge className="bg-primary/10 text-primary border-primary/30 gap-1"><CheckCircle2 className="w-3 h-3" />Ativa</Badge>;
   };
 
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
@@ -220,7 +220,7 @@ export default function SubscriptionsManager() {
                     <span><Calendar className="w-3 h-3 inline mr-1" />Início: {sub.inicio}</span>
                     <span>Expira: {sub.expira}</span>
                     {sub.trial_ends_at && <span className="text-amber-600">Trial até: {sub.trial_ends_at}</span>}
-                    <span className="text-emerald-600 font-bold">{formatCurrency(sub.plan_preco || 0)}</span>
+                    <span className="text-primary font-bold">{formatCurrency(sub.plan_preco || 0)}</span>
                   </p>
                   {sub.notes && <p className="text-[11px] text-muted-foreground italic mt-1">📝 {sub.notes}</p>}
                 </div>
@@ -228,7 +228,7 @@ export default function SubscriptionsManager() {
                   <Button size="sm" variant="outline" onClick={() => extendSubscription(sub, 30)}>+30 dias</Button>
                   <Button size="sm" variant="outline" onClick={() => extendSubscription(sub, 90)}>+90 dias</Button>
                   {sub.estado === 'cancelada'
-                    ? <Button size="sm" variant="outline" onClick={() => reactivateSubscription(sub)} className="text-emerald-600">Reativar</Button>
+                    ? <Button size="sm" variant="outline" onClick={() => reactivateSubscription(sub)} className="text-primary">Reativar</Button>
                     : <Button size="sm" variant="outline" onClick={() => cancelSubscription(sub)} className="text-destructive">Cancelar</Button>
                   }
                 </div>
@@ -245,7 +245,7 @@ export default function SubscriptionsManager() {
                   <div className="flex items-center gap-2">
                     <p className="font-bold">{p.nome}</p>
                     <Badge variant="outline">{p.periodo}</Badge>
-                    {p.ativo ? <Badge className="bg-emerald-500/15 text-emerald-600">Ativo</Badge> : <Badge variant="secondary">Inativo</Badge>}
+                    {p.ativo ? <Badge className="bg-primary/10 text-primary">Ativo</Badge> : <Badge variant="secondary">Inativo</Badge>}
                   </div>
                   <p className="text-sm text-muted-foreground mt-1">
                     <span className="font-bold text-primary">{formatCurrency(p.preco_mensal)}</span>
