@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Sparkles, UserPlus, ArrowRight } from 'lucide-react';
+import { Sparkles, UserPlus } from 'lucide-react';
 
 interface Props {
   minutesLeft?: number;
@@ -8,25 +8,26 @@ interface Props {
 
 export function GuestCta({ minutesLeft }: Props) {
   return (
-    <div className="rounded-2xl border border-primary/40 bg-primary/5 p-5 md:p-6 flex flex-col md:flex-row md:items-center gap-4">
-      <span className="w-11 h-11 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
+    <div className="flex flex-col gap-4 rounded-3xl border border-border bg-background p-6 md:flex-row md:items-center md:p-8">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
         <Sparkles className="w-5 h-5 text-primary" />
       </span>
       <div className="flex-1">
-        <h3 className="font-bold">Cria uma conta para explorar melhor</h3>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h3 className="font-display font-bold">Cria uma conta para explorar melhor</h3>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Estás em modo visitante: nada é guardado no servidor e os dados desaparecem
           {typeof minutesLeft === 'number' && minutesLeft > 0 ? ` em ${minutesLeft} min` : ' ao fim de 2 horas'}.
           Com conta vês funcionalidades em tempo real, envias o teu SAF-T e podes pedir crédito.
         </p>
       </div>
-      <div className="flex gap-2 shrink-0">
-        <Button asChild variant="outline">
+      <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+        <Button asChild variant="outline" className="rounded-full">
           <Link to="/login">Entrar</Link>
         </Button>
-        <Button asChild className="font-bold">
+        <Button asChild className="rounded-full">
           <Link to="/registar">
-            <UserPlus className="w-4 h-4 mr-2" /> Criar conta <ArrowRight className="w-4 h-4 ml-2" />
+            <UserPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Criar conta
           </Link>
         </Button>
       </div>

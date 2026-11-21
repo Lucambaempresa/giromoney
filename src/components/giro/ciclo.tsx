@@ -69,7 +69,7 @@ export function FluxoDoDinheiro({
   );
 }
 
-type CaminhoCompraValor = 'rede_giro' | 'outro_fornecedor' | 'tomador';
+export type CaminhoCompraValor = 'rede_giro' | 'outro_fornecedor' | 'tomador';
 
 const caminhos: {
   value: CaminhoCompraValor;

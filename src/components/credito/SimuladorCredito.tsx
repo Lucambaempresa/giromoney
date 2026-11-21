@@ -89,26 +89,26 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <Card>
+      <Card className="rounded-3xl border-border shadow-none">
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-base">
             <TrendingUp className="w-4 h-4 text-primary" /> Os teus números
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="space-y-2">
             <Label>Faturação média mensal (AOA)</Label>
-            <Input inputMode="numeric" value={inputs.faturacaoMensal}
+            <Input className="rounded-xl" inputMode="numeric" value={inputs.faturacaoMensal}
                    onChange={num('faturacaoMensal')} />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label>Melhor mês (AOA)</Label>
-              <Input inputMode="numeric" value={inputs.melhorMes} onChange={num('melhorMes')} />
+              <Input className="rounded-xl" inputMode="numeric" value={inputs.melhorMes} onChange={num('melhorMes')} />
             </div>
             <div className="space-y-2">
               <Label>Pior mês (AOA)</Label>
-              <Input inputMode="numeric" value={inputs.piorMes} onChange={num('piorMes')} />
+              <Input className="rounded-xl" inputMode="numeric" value={inputs.piorMes} onChange={num('piorMes')} />
             </div>
           </div>
           <div className="space-y-3">
@@ -137,7 +137,7 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
       </Card>
 
       <div className="space-y-6">
-        <Card className="border-primary/40">
+        <Card className="rounded-3xl border-primary/40 shadow-none">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
               <Gauge className="w-4 h-4 text-primary" /> Score estimado
@@ -171,7 +171,7 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="rounded-3xl border-border shadow-none">
           <CardHeader>
             <CardTitle className="text-base">Como chegámos ao score</CardTitle>
           </CardHeader>

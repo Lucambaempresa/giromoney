@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import {
   Building2, Bell, ShieldCheck, Scale, Loader2, Save, Info, Lock, Landmark, FileText,
   CalendarClock, CheckCircle2, ArrowRight, Mail, Hash, MapPin, Briefcase, Phone,
+  ExternalLink,
 } from 'lucide-react';
 
 /* Tabelas usadas por esta página. Ajusta os nomes se o teu esquema for diferente. */
@@ -53,26 +54,31 @@ const BASE_LEGAL = [
     ref: 'Lei n.º 22/11',
     titulo: 'Protecção de Dados Pessoais',
     texto: 'Regula o tratamento de dados pessoais. O Giro só trata os teus dados com o teu consentimento.',
+    url: 'https://lex.ao/docs/assembleia-nacional/2011/lei-n-o-22-11-de-17-de-junho/',
   },
   {
     ref: 'Decreto Presidencial n.º 71/25',
     titulo: 'Regime Jurídico das Facturas',
     texto: 'Define o SAF-T (AO) e a facturação electrónica validada pela AGT. O ficheiro de contabilidade entrega-se até 10 de Abril de cada ano.',
+    url: 'https://lex.ao/docs/presidente-da-republica/2025/decreto-presidencial-n-o-71-25-de-20-de-marco/',
   },
   {
     ref: 'Lei n.º 14/21',
     titulo: 'Regime Geral das Instituições Financeiras',
     texto: 'Reserva a concessão de crédito às instituições autorizadas pelo BNA. Por isso o Giro não concede crédito: prepara o teu dossier para o apresentares a financiadores autorizados.',
+    url: 'https://lex.ao/docs/assembleia-nacional/2021/lei-n-o-14-21-de-19-de-maio/',
   },
   {
     ref: 'Decreto Presidencial n.º 89/23',
     titulo: 'Microcrédito',
     texto: 'Regula as sociedades e os operadores de microcrédito, que concedem empréstimos de baixo valor a micro e pequenos empreendedores. A actividade depende de autorização do BNA.',
+    url: 'https://lex.ao/docs/presidente-da-republica/2023/decreto-presidencial-n-o-89-23-de-31-de-marco/',
   },
   {
     ref: 'Lei n.º 30/11',
     titulo: 'Lei das MPME',
     texto: 'Classifica as micro, pequenas e médias empresas. O acesso aos apoios exige as obrigações fiscais regularizadas.',
+    url: 'https://lex.ao/docs/assembleia-nacional/2011/lei-n-o-30-11-de-13-de-setembro/',
   },
 ];
 
@@ -423,16 +429,23 @@ export default function Configuracoes() {
                 </div>
                 <div className="space-y-3">
                   {BASE_LEGAL.map(b => (
-                    <div key={b.ref} className="rounded-xl border border-border/60 p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-primary">{b.ref}</p>
-                      <p className="mt-1 text-sm font-semibold">{b.titulo}</p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{b.texto}</p>
+                    <div key={b.ref} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 sm:flex-row sm:items-start sm:justify-between">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-primary">{b.ref}</p>
+                        <p className="mt-1 text-sm font-semibold">{b.titulo}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{b.texto}</p>
+                      </div>
+                      <Button asChild size="sm" variant="outline" className="shrink-0 self-start">
+                        <a href={b.url} target="_blank" rel="noopener noreferrer">
+                          Consultar diploma <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
+                        </a>
+                      </Button>
                     </div>
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground/80">
                   Resumo informativo, sem valor de aconselhamento jurídico. O Giro não é uma instituição financeira: preparamos o
-                  teu dossier para o apresentares a financiadores autorizados. Consulta o texto oficial de cada diploma.
+                  teu dossier para o apresentares a financiadores autorizados. Os links abrem as publicações dos diplomas no Lex.ao.
                 </p>
               </CardContent>
             </Card>

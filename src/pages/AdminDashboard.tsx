@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,6 +24,7 @@ import {
 } from 'recharts';
 import { calcularScore, classeLabel } from '@/lib/credit-score';
 import type { SaftMonth } from '@/lib/saft-parse';
+import type { Database } from '@/integrations/supabase/types';
 
 /* ───────────── Tipos ───────────── */
 
@@ -31,6 +33,7 @@ interface Profile {
   user_id: string;
   nome: string;
   email: string;
+  account_type?: string;
   nif: string | null;
   telefone: string | null;
   approval_status: string;
@@ -75,6 +78,7 @@ interface Pedido {
 interface Financiador {
   id: string;
   nome: string;
+  logo_url?: string | null;
   tipo: string; // 'microcredito' | 'banco' | 'outro'
   licenca_bna: string | null;
   licenca_verificada: boolean;
@@ -97,6 +101,7 @@ interface SeguradoraParceiraAdmin {
 
 interface FornecedorRedeAdmin {
   id: string;
+  logo_url?: string | null;
   nome_comercial: string;
   nif: string;
   categoria: string;
@@ -105,6 +110,42 @@ interface FornecedorRedeAdmin {
   contacto_telefone: string | null;
   estado: string;
   created_at: string;
+}
+
+interface LandingPartner {
+  id: string;
+  partner_type: 'empresa' | 'fornecedor' | 'financiador';
+  source_id: string;
+  display_name: string;
+  logo_url: string;
+  published: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+}
+
+type AdminLandingDatabase = Database & {
+  public: Database['public'] & {
+    Tables: Database['public']['Tables'] & {
+      landing_partners: {
+        Row: LandingPartner;
+        Insert: Omit<LandingPartner, 'id' | 'created_at' | 'updated_at'> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Omit<LandingPartner, 'id'>>;
+        Relationships: [];
+      };
+    };
+  };
+};
+
+interface LandingCandidate {
+  partner_type: LandingPartner['partner_type'];
+  source_id: string;
+  display_name: string;
+  logo_url: string | null;
 }
 
 interface AuditEntry {
@@ -216,6 +257,9 @@ export default function AdminDashboard() {
   const [financiadores, setFinanciadores] = useState<Financiador[]>([]);
   const [seguradoras, setSeguradoras] = useState<SeguradoraParceiraAdmin[]>([]);
   const [fornecedoresRede, setFornecedoresRede] = useState<FornecedorRedeAdmin[]>([]);
+  const [landingPartners, setLandingPartners] = useState<LandingPartner[]>([]);
+  const [landingLogoDrafts, setLandingLogoDrafts] = useState<Record<string, string>>({});
+  const [erroConfiguracaoLanding, setErroConfiguracaoLanding] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -259,6 +303,18 @@ export default function AdminDashboard() {
         seguro<SeguradoraParceiraAdmin>(sb.from('seguradoras_parceiras').select('*').order('created_at', { ascending: false })),
         seguro<FornecedorRedeAdmin>(sb.from('rede_fornecedores').select('*').order('created_at', { ascending: false })),
       ]);
+      const { data: landing, error: landingError } = await (supabase as SupabaseClient<AdminLandingDatabase>)
+        .from('landing_partners')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (landingError) {
+        setErroConfiguracaoLanding(true);
+        console.error('Could not load landing partner settings', landingError);
+        toast.error('A publicação de parceiros ainda não está disponível. Aplica primeiro a migration proposta para a landing.');
+      } else {
+        setErroConfiguracaoLanding(false);
+        setLandingPartners(landing ?? []);
+      }
       setUploads(ups);
       setPedidos(peds);
       setFinanciadores(fins);
@@ -277,6 +333,36 @@ export default function AdminDashboard() {
   /* ── Dados derivados ── */
 
   const nomePorUser = useMemo(() => new Map(users.map(u => [u.user_id, u.nome])), [users]);
+  const candidatosLanding = useMemo<LandingCandidate[]>(() => [
+    ...users
+      .filter(user =>
+        user.approval_status === 'approved' &&
+        !user.is_blocked &&
+        ['mpme', 'empresa'].includes(user.account_type ?? '')
+      )
+      .map(user => ({
+        partner_type: 'empresa' as const,
+        source_id: user.user_id,
+        display_name: user.nome,
+        logo_url: null,
+      })),
+    ...fornecedoresRede
+      .filter(supplier => supplier.estado === 'verificado')
+      .map(supplier => ({
+        partner_type: 'fornecedor' as const,
+        source_id: supplier.id,
+        display_name: supplier.nome_comercial,
+        logo_url: supplier.logo_url ?? null,
+      })),
+    ...financiadores
+      .filter(financiador => financiador.ativo && financiador.licenca_verificada)
+      .map(financiador => ({
+        partner_type: 'financiador' as const,
+        source_id: financiador.id,
+        display_name: financiador.nome,
+        logo_url: financiador.logo_url ?? null,
+      })),
+  ], [users, fornecedoresRede, financiadores]);
 
   const scorePorUser = useMemo(() => {
     const grupos = new Map<string, Upload[]>();
@@ -627,6 +713,55 @@ export default function AdminDashboard() {
     loadData();
   };
 
+  const gerirDestaqueLanding = async (candidato: LandingCandidate, publicar: boolean) => {
+    const chave = `${candidato.partner_type}:${candidato.source_id}`;
+    if (!user?.id) {
+      toast.error('Não foi possível identificar a conta de administração.');
+      return;
+    }
+
+    const logoUrl = (landingLogoDrafts[chave] ??
+      landingPartners.find(parceiro => parceiro.partner_type === candidato.partner_type && parceiro.source_id === candidato.source_id)?.logo_url ??
+      candidato.logo_url ?? '').trim();
+    if (publicar) {
+      try {
+        if (new URL(logoUrl).protocol !== 'https:') throw new Error('Logo URL must use HTTPS');
+      } catch {
+        toast.error(`Indica um endereço HTTPS válido para a logo de ${candidato.display_name}.`);
+        return;
+      }
+    }
+
+    setProcessing(true);
+    const sb = supabase as SupabaseClient<AdminLandingDatabase>;
+    const existente = landingPartners.find(
+      parceiro => parceiro.partner_type === candidato.partner_type && parceiro.source_id === candidato.source_id,
+    );
+    const result = publicar
+      ? await sb.from('landing_partners').upsert({
+        partner_type: candidato.partner_type,
+        source_id: candidato.source_id,
+        display_name: candidato.display_name,
+        logo_url: logoUrl,
+        published: true,
+        created_by: user.id,
+      }, { onConflict: 'partner_type,source_id' })
+      : await sb.from('landing_partners').delete().eq('partner_type', candidato.partner_type).eq('source_id', candidato.source_id);
+    setProcessing(false);
+
+    if (result.error) {
+      toast.error(publicar
+        ? 'Não foi possível mostrar este parceiro na landing. Confirma o endereço da logo e o estado de aprovação.'
+        : 'Não foi possível remover este parceiro da landing.');
+      console.error('Could not update landing partner visibility', result.error);
+      return;
+    }
+
+    await auditar(publicar ? 'parceiro_publicado_landing' : 'parceiro_removido_landing', 'landing_partners', candidato.source_id);
+    toast.success(publicar ? 'Parceiro publicado na landing.' : 'Parceiro removido da landing.');
+    await loadData();
+  };
+
   const abrirSaftOriginal = async (upload: Upload) => {
     if (!upload.file_path) {
       toast.error('Este registo não tem o XML original associado.');
@@ -802,6 +937,7 @@ export default function AdminDashboard() {
           </TabsTrigger>
           <TabsTrigger value="seguradoras" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Seguradoras</TabsTrigger>
           <TabsTrigger value="rede" className="gap-1.5"><Store className="w-3.5 h-3.5" />Rede Giro</TabsTrigger>
+          <TabsTrigger value="landing" className="gap-1.5"><Globe className="w-3.5 h-3.5" />Landing</TabsTrigger>
           <TabsTrigger value="audit" className="gap-1.5"><History className="w-3.5 h-3.5" />Auditoria</TabsTrigger>
         </TabsList>
 
@@ -1346,6 +1482,77 @@ export default function AdminDashboard() {
               ))}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ═══ PARCEIROS NA LANDING ═══ */}
+        <TabsContent value="landing" className="space-y-5">
+          {erroConfiguracaoLanding && (
+            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              A gestão da lista ainda não está disponível. Aplica a migration proposta para criar o catálogo público antes de publicar parceiros.
+            </p>
+          )}
+          <div role="note" className="flex items-start gap-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
+            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <p>
+              Escolhe quem aparece no carrossel público. Só podes publicar empresas aprovadas, fornecedores verificados e financiadores activos com licença verificada. O carrossel mostra apenas o nome e a logo.
+            </p>
+          </div>
+          {(['empresa', 'fornecedor', 'financiador'] as const).map(tipo => {
+            const titulo = tipo === 'empresa'
+              ? 'Empresas aprovadas'
+              : tipo === 'fornecedor'
+                ? 'Fornecedores verificados da Rede Giro'
+                : 'Financiadores activos e verificados';
+            const lista = candidatosLanding.filter(candidato => candidato.partner_type === tipo);
+            return (
+              <Card key={tipo} className="border-border/50">
+                <CardHeader className="pb-3 border-b">
+                  <CardTitle className="text-sm font-bold">{titulo} ({lista.length})</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4">
+                  {lista.length === 0 ? (
+                    <p className="py-4 text-center text-sm text-muted-foreground">Ainda não há entidades elegíveis para publicar.</p>
+                  ) : lista.map(candidato => {
+                    const chave = `${candidato.partner_type}:${candidato.source_id}`;
+                    const destaque = landingPartners.find(parceiro =>
+                      parceiro.partner_type === candidato.partner_type &&
+                      parceiro.source_id === candidato.source_id &&
+                      parceiro.published,
+                    );
+                    const logoValue = landingLogoDrafts[chave] ?? destaque?.logo_url ?? candidato.logo_url ?? '';
+                    return (
+                      <div key={chave} className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">{candidato.display_name}</p>
+                          <div className="mt-2 space-y-1">
+                            <label htmlFor={`landing-logo-${tipo}-${candidato.source_id}`} className="text-xs text-muted-foreground">Endereço HTTPS da logo</label>
+                            <Input
+                              id={`landing-logo-${tipo}-${candidato.source_id}`}
+                              type="url"
+                              inputMode="url"
+                              placeholder="https://..."
+                              value={logoValue}
+                              onChange={event => setLandingLogoDrafts(drafts => ({ ...drafts, [chave]: event.target.value }))}
+                              className="h-9 rounded-xl"
+                            />
+                          </div>
+                        </div>
+                        <label htmlFor={`landing-publicar-${tipo}-${candidato.source_id}`} className="flex shrink-0 items-center gap-2 text-sm font-medium">
+                          <Switch
+                            id={`landing-publicar-${tipo}-${candidato.source_id}`}
+                            checked={Boolean(destaque)}
+                            onCheckedChange={publicar => gerirDestaqueLanding(candidato, publicar)}
+                            disabled={processing || erroConfiguracaoLanding}
+                          />
+                          Mostrar na landing
+                        </label>
+                      </div>
+                    );
+                  })}
+                </CardContent>
+              </Card>
+            );
+          })}
         </TabsContent>
 
         {/* ═══ AUDITORIA ═══ */}

@@ -658,6 +658,7 @@ export type Database = {
           pedido_id: string
           prazo_meses: number | null
           taxa_juro: number | null
+          taxa_juro_periodo: string | null
           valor_aprovado: number | null
         }
         Insert: {
@@ -670,6 +671,7 @@ export type Database = {
           pedido_id: string
           prazo_meses?: number | null
           taxa_juro?: number | null
+          taxa_juro_periodo?: string | null
           valor_aprovado?: number | null
         }
         Update: {
@@ -682,6 +684,7 @@ export type Database = {
           pedido_id?: string
           prazo_meses?: number | null
           taxa_juro?: number | null
+          taxa_juro_periodo?: string | null
           valor_aprovado?: number | null
         }
         Relationships: [
@@ -767,6 +770,100 @@ export type Database = {
             columns: ["pedido_id"]
             isOneToOne: false
             referencedRelation: "pedidos_credito"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reembolso_parcelas: {
+        Row: {
+          created_at: string
+          data_vencimento: string
+          desembolso_id: string
+          estado: string
+          id: string
+          numero_parcela: number
+          valor_capital: number
+          valor_juros: number
+          valor_total: number
+        }
+        Insert: {
+          created_at?: string
+          data_vencimento: string
+          desembolso_id: string
+          estado?: string
+          id?: string
+          numero_parcela: number
+          valor_capital: number
+          valor_juros: number
+          valor_total: number
+        }
+        Update: {
+          created_at?: string
+          data_vencimento?: string
+          desembolso_id?: string
+          estado?: string
+          id?: string
+          numero_parcela?: number
+          valor_capital?: number
+          valor_juros?: number
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reembolso_parcelas_desembolso_id_fkey"
+            columns: ["desembolso_id"]
+            isOneToOne: false
+            referencedRelation: "desembolsos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reembolso_pagamentos: {
+        Row: {
+          comprovativo_path: string
+          estado: string
+          id: string
+          notas_financiador: string | null
+          notas_tomador: string | null
+          parcela_id: string
+          submetido_em: string
+          submetido_por: string
+          validado_em: string | null
+          validado_por: string | null
+          valor: number
+        }
+        Insert: {
+          comprovativo_path: string
+          estado?: string
+          id?: string
+          notas_financiador?: string | null
+          notas_tomador?: string | null
+          parcela_id: string
+          submetido_em?: string
+          submetido_por: string
+          validado_em?: string | null
+          validado_por?: string | null
+          valor: number
+        }
+        Update: {
+          comprovativo_path?: string
+          estado?: string
+          id?: string
+          notas_financiador?: string | null
+          notas_tomador?: string | null
+          parcela_id?: string
+          submetido_em?: string
+          submetido_por?: string
+          validado_em?: string | null
+          validado_por?: string | null
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reembolso_pagamentos_parcela_id_fkey"
+            columns: ["parcela_id"]
+            isOneToOne: false
+            referencedRelation: "reembolso_parcelas"
             referencedColumns: ["id"]
           },
         ]
@@ -2785,6 +2882,18 @@ export type Database = {
         }
         Returns: string
       }
+      decide_giro_credit_request: {
+        Args: {
+          _decisao: string
+          _observacoes: string | null
+          _pedido_id: string
+          _prazo_meses: number | null
+          _taxa_juro: number | null
+          _taxa_juro_periodo: string | null
+          _valor_aprovado: number | null
+        }
+        Returns: string
+      }
       generate_atcud: {
         Args: { _numero: string; _serie: string }
         Returns: string
@@ -2793,6 +2902,32 @@ export type Database = {
       generate_invoice_number: {
         Args: { _serie: string; _user_id: string }
         Returns: string
+      }
+      issue_agt_document: {
+        Args: { _document: Json; _empresa_id: string; _items: Json }
+        Returns: string
+      }
+      registar_cronograma_reembolso: {
+        Args: { _desembolso_id: string; _parcelas: Json }
+        Returns: number
+      }
+      submeter_comprovativo_reembolso: {
+        Args: {
+          _comprovativo_path: string
+          _notas?: string | null
+          _pagamento_id: string
+          _parcela_id: string
+          _valor: number
+        }
+        Returns: string
+      }
+      validar_comprovativo_reembolso: {
+        Args: {
+          _decisao: string
+          _notas?: string | null
+          _pagamento_id: string
+        }
+        Returns: undefined
       }
       generate_payment_link_code: { Args: never; Returns: string }
       generate_referral_code: { Args: never; Returns: string }

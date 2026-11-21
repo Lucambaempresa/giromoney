@@ -9,6 +9,7 @@ import {
   Loader2, AlertCircle, CheckCircle2, Mail, Shield, Lock, LogIn, Home,
 } from 'lucide-react';
 import { Anel } from '@/components/brand/Anel';
+import { APP_URL } from '@/lib/app-url';
 import logoGiroDark from '@/assets/giro-logo-dark.svg';
 import logoGiroLight from '@/assets/giro-logo-light.svg';
 import heroBusiness from '@/assets/hero-business.jpg';
@@ -24,7 +25,7 @@ export default function RecuperarSenha() {
     setError(null);
     setLoading(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/mudar-palavrapasse`,
+      redirectTo: `${APP_URL}/mudar-palavrapasse`,
     });
     if (error) { setError(error.message); setLoading(false); return; }
     setSuccess(true);

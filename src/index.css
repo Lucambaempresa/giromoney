@@ -4,6 +4,35 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes giro-partners-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.giro-partners-track {
+  animation: giro-partners-scroll 36s linear infinite;
+}
+
+.giro-partners-viewport:hover .giro-partners-track,
+.giro-partners-viewport:focus-within .giro-partners-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .giro-partners-track {
+    animation: none;
+  }
+
+  .giro-partners-clone {
+    display: none;
+  }
+
+  .giro-partners-viewport {
+    overflow-x: auto;
+  }
+}
+
 @layer base {
   :root {
     /* Core surfaces */

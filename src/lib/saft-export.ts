@@ -180,8 +180,12 @@ ${taxTable || '      <!-- Sem taxas -->'}
     const itensF = allItens.filter(it => it.fatura_id === f.id);
     const linesXml = itensF.map((it: any, idx: number) => {
       const desc = it.desconto ? Number(it.desconto) : 0;
-      const unitPriceNet = Number(it.preco_unitario || 0) * (1 - desc / 100);
       const taxRate = Number(it.taxa_iva || 0);
+      const unitPrice = Number(it.preco_unitario || 0);
+      const priceWithoutTax = it.produto?.iva_incluido && taxRate > 0
+        ? unitPrice / (1 + taxRate / 100)
+        : unitPrice;
+      const unitPriceNet = priceWithoutTax * (1 - desc / 100);
       const exemptionXml = (taxRate === 0 && it.tax_exemption_code)
         ? `\n          <TaxExemptionReason>${esc(it.tax_exemption_reason || '')}</TaxExemptionReason>\n          <TaxExemptionCode>${esc(it.tax_exemption_code)}</TaxExemptionCode>`
         : '';
@@ -232,7 +236,7 @@ ${taxTable || '      <!-- Sem taxas -->'}
 
     return `      <Invoice>
         <InvoiceNo>${esc(f.numero)}</InvoiceNo>
-        <ATCUD>0</ATCUD>
+        <ATCUD>${esc(`${f.serie || saftType}-${String(f.numero || '').split('/')[2] || ''}`)}</ATCUD>
         <DocumentStatus>
           <InvoiceStatus>${status}</InvoiceStatus>
           <InvoiceStatusDate>${sysEntry}</InvoiceStatusDate>

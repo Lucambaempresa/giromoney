@@ -185,6 +185,12 @@ export default function RedeGiro() {
                         {empresa.contacto_email ? 'Solicitar proforma' : empresa.contacto_telefone ? 'Contactar fornecedor' : 'Preparar pedido'}
                       </a>
                     </Button>
+                    <Button asChild variant="outline" className="mt-2 w-full rounded-full">
+                      <Link to="/credito">
+                        <ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+                        Pedir financiamento desta compra
+                      </Link>
+                    </Button>
                   </CardContent>
                 </Card>
               );

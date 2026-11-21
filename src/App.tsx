@@ -29,7 +29,10 @@ const Sazonalidade = lazy(() => import("./pages/Sazonalidade"));
 const Seguros = lazy(() => import("./pages/Seguros"));
 const MinhaEmpresa = lazy(() => import("./pages/MinhaEmpresa"));
 const PainelBanco = lazy(() => import("./pages/PainelBanco"));
+const FinanciadorPortal = lazy(() => import("./pages/FinanciadorPortal"));
 const Dinheiro = lazy(() => import("./pages/Dinheiro"));
+const Proformas = lazy(() => import("./pages/Proformas"));
+const Faturacao = lazy(() => import("./pages/Faturacao"));
 const RedeGiro = lazy(() => import("./pages/RedeGiro"));
 const Auditoria = lazy(() => import("./pages/Auditoria"));
 const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
@@ -85,6 +88,8 @@ const App = () => (
                     <Route path="/dashboard" element={<PrivatePage allowedRoles={DASHBOARD_ROLES}><Dashboard /></PrivatePage>} />
                     <Route path="/saft" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><EnviarSaft /></PrivatePage>} />
                     <Route path="/documentos" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><DocumentosEmpresa /></PrivatePage>} />
+                    <Route path="/proformas" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><Proformas /></PrivatePage>} />
+                    <Route path="/faturas" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><Faturacao /></PrivatePage>} />
                     <Route path="/credito" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><PedidosCredito /></PrivatePage>} />
                     <Route path="/dinheiro" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><Dinheiro /></PrivatePage>} />
                     <Route path="/rede-giro" element={<PrivatePage allowedRoles={REDE_GIRO_ROLES}><RedeGiro /></PrivatePage>} />
@@ -92,7 +97,15 @@ const App = () => (
                     <Route path="/seguros" element={<PrivatePage allowedRoles={["operador", "contador", "seguradora"]}><Seguros /></PrivatePage>} />
                     <Route path="/empresa" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><MinhaEmpresa /></PrivatePage>} />
                     <Route path="/empresa/membros" element={<PrivatePage allowedRoles={EMPRESA_ROLES}><EmpresaMembros /></PrivatePage>} />
-                    <Route path="/banco" element={<PrivatePage allowedRoles={["banco"]} blockGuest><PainelBanco /></PrivatePage>} />
+                    <Route path="/banco" element={<PainelBanco />} />
+                    <Route path="/financiador/dashboard" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/pedidos" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/pedidos/:id" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/carteira" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/desembolsos" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/cobranca" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/reconciliacao" element={<FinanciadorPortal />} />
+                    <Route path="/financiador/configuracoes" element={<FinanciadorPortal />} />
                     <Route path="/auditoria" element={<PrivatePage allowedRoles={["banco"]} blockGuest><Auditoria /></PrivatePage>} />
                     <Route path="/admin" element={<PrivatePage allowedRoles={["admin"]} blockGuest><AdminDashboard /></PrivatePage>} />
                     <Route path="/configuracoes" element={<PrivatePage><Configuracoes /></PrivatePage>} />

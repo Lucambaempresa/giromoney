@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Link } from 'react-router-dom';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useEmpresa, useSaveEmpresa } from '@/hooks/useCredito';
-import { Building2, Loader2, Save, ShieldCheck, Store } from 'lucide-react';
+import { Building2, Loader2, Save, ShieldCheck, Store, Users } from 'lucide-react';
 
 export default function MinhaEmpresa() {
   const { data: empresa, isLoading } = useEmpresa();
@@ -50,7 +51,7 @@ export default function MinhaEmpresa() {
       maxWidth="xl"
     >
       <div className="space-y-5">
-      <section className="grid gap-4 sm:grid-cols-2" aria-label="Estado da empresa">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Estado da empresa">
         <Card className="rounded-3xl">
           <CardContent className="flex items-start gap-3 p-5">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
@@ -74,6 +75,18 @@ export default function MinhaEmpresa() {
                 A participação é opcional. Podes trabalhar com qualquer fornecedor.
               </p>
             </div>
+          </CardContent>
+        </Card>
+        <Card className="rounded-3xl">
+          <CardContent className="flex h-full flex-col items-start gap-3 p-5">
+            <Users className="h-5 w-5 text-primary" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-semibold">Equipa</p>
+              <p className="mt-1 text-sm text-muted-foreground">Convida colegas e define a função de cada pessoa na empresa.</p>
+            </div>
+            <Button asChild size="sm" variant="outline" className="mt-auto rounded-full">
+              <Link to="/empresa/membros">Gerir membros</Link>
+            </Button>
           </CardContent>
         </Card>
       </section>

@@ -30,8 +30,8 @@ interface Notification {
 }
 
 const typeConfig: Record<string, { icon: typeof Info; label: string; color: string; bg: string }> = {
-  success: { icon: CheckCircle, label: 'Sucesso', color: 'text-emerald-600', bg: 'bg-emerald-500/10 border-emerald-500/20' },
-  warning: { icon: AlertTriangle, label: 'Aviso', color: 'text-amber-600', bg: 'bg-amber-500/10 border-amber-500/20' },
+  success: { icon: CheckCircle, label: 'Sucesso', color: 'text-primary', bg: 'bg-primary/10 border-primary/20' },
+  warning: { icon: AlertTriangle, label: 'Aviso', color: 'text-warning-foreground', bg: 'bg-warning/15 border-warning/30' },
   error: { icon: AlertCircle, label: 'Erro', color: 'text-destructive', bg: 'bg-destructive/10 border-destructive/20' },
   info: { icon: Info, label: 'Info', color: 'text-primary', bg: 'bg-primary/10 border-primary/20' },
 };
@@ -132,7 +132,7 @@ function Notificacoes() {
       title="Notificações"
       description="Avisos sobre os teus SAF-T, o teu score e os teus pedidos."
     >
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="w-full space-y-6">
         {/* Resumo e ações */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">

@@ -5,7 +5,8 @@ import { SimuladorCredito } from '@/components/credito/SimuladorCredito';
 import { GuestCta } from '@/components/guest/GuestCta';
 import { track } from '@/lib/track';
 import logoGiro from '@/assets/giro-logo-light.svg';
-import { ArrowLeft, Info, Plus, Calculator, Upload, FileCheck2, Send } from 'lucide-react';
+import giroSymbol from '@/assets/giro-symbol.svg';
+import { ArrowLeft, Info, Plus, Calculator, Upload, FileCheck2, Send, Mail } from 'lucide-react';
 
 const faq = [
   {
@@ -63,45 +64,49 @@ export default function Simulador() {
         Saltar para o simulador
       </a>
 
-      {/* Navegação flutuante */}
-      <div className="sticky top-3 z-40 px-3">
-        <header className="mx-auto flex h-14 max-w-5xl items-center justify-between rounded-full border border-border/70 bg-background/80 pl-5 pr-2 shadow-lg backdrop-blur-md">
-          <Link to="/" className="flex items-center" aria-label="Giro, página inicial">
-            <img src={logoGiro} alt="Giro" className="h-8 object-contain" />
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+          <Link
+            to="/"
+            className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label="Giro, página inicial"
+          >
+            <img src={logoGiro} alt="Giro" className="h-8 w-auto object-contain sm:h-9" />
           </Link>
-          <nav className="flex items-center gap-1.5" aria-label="Acesso">
-            <Button asChild variant="ghost" size="sm" className="hidden rounded-full sm:inline-flex">
+          <nav aria-label="Navegação principal" className="flex items-center gap-2 sm:gap-4">
+            <Link to="/explorar" onClick={() => click('header_visitante')} className="hidden rounded-full px-4 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex">
+              Modo visitante
+            </Link>
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
               <Link to="/login" onClick={() => click('header_entrar')}>Entrar</Link>
             </Button>
-            <Button asChild variant="ghost" size="sm" className="hidden rounded-full sm:inline-flex">
-              <Link to="/explorar" onClick={() => click('header_visitante')}>Modo visitante</Link>
-            </Button>
-            <Button asChild size="sm" className="rounded-full px-5">
+            <Button asChild size="sm" className="rounded-full">
               <Link to="/registar" onClick={() => click('header_criar_conta')}>Criar conta</Link>
             </Button>
           </nav>
-        </header>
-      </div>
+        </div>
+      </header>
 
-      <main id="simulador" className="mx-auto max-w-6xl space-y-12 px-5 py-10 md:py-14">
-        <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
-          <div>
+      <main id="simulador">
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:py-24">
+          <div className="space-y-6">
             <Link
               to="/"
-              className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="inline-flex items-center gap-2 rounded-full text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Voltar
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Voltar
             </Link>
-            <h1 className="mt-6 font-display text-4xl font-bold leading-[1.05] tracking-tight [text-wrap:balance] md:text-6xl">
+            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Simulador Giro</p>
+            <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
               Vê quanto capital de giro o teu negócio pode pedir.
             </h1>
-            <p className="mt-5 max-w-xl leading-relaxed text-muted-foreground">
-              Introduz os teus números de faturação e vê, em segundos, o score estimado, o limite de capital de giro
-              recomendado e a prestação aproximada.
+            <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
+              Introduz os teus números de faturação e vê uma estimativa do score, do limite de capital de giro e da prestação aproximada.
             </p>
           </div>
 
-          <div className="rounded-3xl bg-foreground p-7 text-background md:p-8">
+          <div className="rounded-3xl border border-border bg-foreground p-6 text-background sm:p-8">
             <p className="font-display text-lg font-bold">Depois da simulação</p>
             <ol className="mt-5 space-y-5">
               {depois.map(({ icon: Icon, t, d }, i) => (
@@ -120,63 +125,91 @@ export default function Simulador() {
               ))}
             </ol>
           </div>
-        </div>
+        </section>
 
-        {/* Aviso de resultado indicativo */}
-        <div
-          role="note"
-          className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground md:p-5"
-        >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>
-            <strong className="text-foreground">Resultado indicativo.</strong> Não é uma oferta nem uma aprovação de
-            crédito. As condições, a decisão e o desembolso são do financiador, e o Giro não é uma instituição
-            financeira.
-          </p>
-        </div>
+        <section className="bg-muted/40 px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-6xl">
+            <div
+              role="note"
+              className="mb-8 flex items-start gap-3 rounded-2xl border border-primary/30 bg-background p-4 text-sm leading-relaxed text-muted-foreground md:p-5"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <p>
+                <strong className="text-foreground">Resultado indicativo.</strong> Não é uma oferta nem uma aprovação de crédito.
+                As condições, a decisão e o desembolso são do financiador, e o Giro não é uma instituição financeira.
+              </p>
+            </div>
 
-        <SimuladorCredito persistGuest />
+            <SimuladorCredito persistGuest />
 
-        <GuestCta />
+            <div className="mt-8">
+              <GuestCta />
+            </div>
+          </div>
+        </section>
 
-        {/* Perguntas frequentes */}
-        <section aria-labelledby="faq-titulo" className="max-w-3xl">
-          <h2 id="faq-titulo" className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-            Perguntas frequentes
-          </h2>
-          <div className="mt-6 divide-y divide-border rounded-3xl border border-border">
-            {faq.map((f) => (
-              <details key={f.pergunta} className="group px-6 py-5" onToggle={() => click(`faq_${f.pergunta}`)}>
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display font-semibold [&::-webkit-details-marker]:hidden">
-                  {f.pergunta}
-                  <Plus
-                    className="h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.resposta}</p>
-                {f.link && (
-                  <a
-                    href={f.link.href}
-                    onClick={() => click('faq_documentos')}
-                    className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
-                  >
-                    {f.link.texto}
-                  </a>
-                )}
-              </details>
-            ))}
+        <section aria-labelledby="faq-titulo" className="px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Sem confusões</p>
+              <h2 id="faq-titulo" className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                Perguntas frequentes
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {faq.map((f) => (
+                <details key={f.pergunta} className="group rounded-2xl border border-border bg-background p-5" onToggle={() => click(`faq_${f.pergunta}`)}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+                    {f.pergunta}
+                    <Plus className="h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.resposta}</p>
+                  {f.link && (
+                    <a href={f.link.href} onClick={() => click('faq_documentos')} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+                      {f.link.texto}
+                    </a>
+                  )}
+                </details>
+              ))}
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-xs text-muted-foreground md:flex-row">
-          <span>© {new Date().getFullYear()} Faktura Angola, (SU) Lda. Todos os direitos reservados.</span>
-          <span className="flex gap-4">
-            <Link to="/termos" className="transition-colors hover:text-foreground">Termos</Link>
-            <Link to="/privacidade" className="transition-colors hover:text-foreground">Privacidade</Link>
-          </span>
+      <footer className="bg-foreground px-4 py-10 text-background sm:px-6 sm:py-14">
+        <div className="mx-auto max-w-6xl">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_0.8fr_1fr] lg:gap-10">
+            <div>
+              <Link to="/" className="inline-flex items-center gap-3 rounded-xl font-display text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-foreground">
+                <img src={giroSymbol} alt="" className="h-10 w-10" aria-hidden="true" />
+                Giro
+              </Link>
+              <p className="mt-4 max-w-xs text-sm font-medium leading-relaxed text-background/90">
+                Dinheiro em movimento com a Giro. O dinheiro gira.
+              </p>
+            </div>
+            <nav aria-label="Explorar a Giro" className="space-y-3">
+              <h2 className="text-sm font-semibold">Explorar</h2>
+              <Link to="/" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Página inicial</Link>
+              <Link to="/explorar" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Explorar</Link>
+              <Link to="/simulador" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Simulador</Link>
+            </nav>
+            <nav aria-label="Informação legal" className="space-y-3">
+              <h2 className="text-sm font-semibold">Informação legal</h2>
+              <Link to="/termos" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Termos de utilização</Link>
+              <Link to="/privacidade" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Política de privacidade</Link>
+            </nav>
+            <div className="space-y-3">
+              <h2 className="text-sm font-semibold">Fala connosco</h2>
+              <a href="mailto:geral@faktura.ao" className="inline-flex items-center gap-2 rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <Mail className="h-4 w-4" aria-hidden="true" />
+                geral@faktura.ao
+              </a>
+            </div>
+          </div>
+          <div className="mt-8 border-t border-background/15 pt-5 text-xs text-background/55">
+            <p>© {new Date().getFullYear()} Giro. Todos os direitos reservados.</p>
+          </div>
         </div>
       </footer>
     </div>

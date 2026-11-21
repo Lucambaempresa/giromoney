@@ -4,9 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import type { Cliente } from './useClientes';
 import type { Produto } from './useProdutos';
-import { generateDocumentHash, signDocumentHash, buildAgtQrPayload } from '@/lib/invoice-signing';
-import { generateAGTHash } from '@/lib/agt-hash';
-import { getPeriodoContabilistico, DOCUMENT_TYPES, type TipoDocumentoAGT } from '@/lib/agt-constants';
+import type { TipoDocumentoAGT } from '@/lib/agt-constants';
 
 export interface ItemFatura {
   id: string;
@@ -20,6 +18,8 @@ export interface ItemFatura {
   subtotal: number;
   valor_iva: number;
   total: number;
+  tax_exemption_code?: string | null;
+  tax_exemption_reason?: string | null;
   created_at: string;
 }
 
@@ -72,6 +72,7 @@ export interface Fatura {
 }
 
 export interface FaturaInput {
+  empresa_id: string;
   tipo: Fatura['tipo'];
   cliente_id: string;
   data_emissao: string;
@@ -166,194 +167,56 @@ export function useCreateFatura() {
 
   return useMutation({
     mutationFn: async (input: FaturaInput) => {
-      // REGRA 2 — Series for all SAF-T document types
-      const docTypeMeta = DOCUMENT_TYPES[input.tipo as TipoDocumentoAGT];
-      const serie = docTypeMeta?.saft || 'FT';
-      const incluirSaft = docTypeMeta?.fiscal !== false; // proforma/orcamento: false
+      if (!user) throw new Error('Inicia sessão para emitir o documento.');
+      const { data: invoiceId, error: issueError } = await supabase.rpc('issue_agt_document', {
+        _empresa_id: input.empresa_id,
+        _document: {
+          tipo: input.tipo,
+          cliente_id: input.cliente_id,
+          data_emissao: input.data_emissao,
+          data_vencimento: input.data_vencimento,
+          observacoes: input.observacoes ?? null,
+          metodo_pagamento: input.metodo_pagamento ?? null,
+          buyer_user_id: input.buyer_user_id ?? null,
+          buyer_faktura_id: input.buyer_faktura_id ?? null,
+          desconto_global: input.desconto_global ?? 0,
+          moeda: input.moeda ?? 'AOA',
+          taxa_cambio: input.taxa_cambio ?? 1,
+          order_reference_id: input.order_reference_id ?? null,
+          order_reference_numero: input.order_reference_numero ?? null,
+          guia_morada_carga: input.guia_morada_carga ?? null,
+          guia_morada_descarga: input.guia_morada_descarga ?? null,
+          guia_matricula_viatura: input.guia_matricula_viatura ?? null,
+          guia_data_transporte: input.guia_data_transporte ?? null,
+          periodo_global_inicio: input.periodo_global_inicio ?? null,
+          periodo_global_fim: input.periodo_global_fim ?? null,
+        },
+        _items: input.itens.map(item => ({
+          produto_id: item.produto_id,
+          quantidade: item.quantidade,
+          desconto: item.desconto,
+          tax_exemption_code: item.tax_exemption_code ?? null,
+          tax_exemption_reason: item.tax_exemption_reason ?? null,
+        })),
+      });
 
-      // REGRA 3 — Validate IVA exemption codes
-      for (const it of input.itens) {
-        if (Number(it.taxa_iva) === 0 && incluirSaft && !it.tax_exemption_code) {
-          throw new Error(
-            'Para itens isentos de IVA (0%), é obrigatório indicar o código de isenção (M00...M38) conforme o CIVA.'
-          );
-        }
-      }
+      if (issueError) throw issueError;
+      if (!invoiceId) throw new Error('O servidor não devolveu a identificação do documento emitido.');
 
-      const { data: numeroData, error: numeroError } = await supabase
-        .rpc('generate_invoice_number', {
-          _user_id: user!.id,
-          _serie: serie,
-        });
-
-      if (numeroError) throw numeroError;
-
-      const numero = numeroData as string;
-      const invoiceSerie = numero.split('/')[0];
-
-      // Calculate totals
-      const subtotal = input.itens.reduce((sum, item) => sum + item.subtotal, 0);
-      const totalIva = input.itens.reduce((sum, item) => sum + item.valor_iva, 0);
-      const total = input.itens.reduce((sum, item) => sum + item.total, 0);
-
-      // Fetch AGT config for NIF and certificate
-      const { data: agtConfig } = await supabase
-        .from('agt_config')
-        .select('nif_produtor, certificate_number, public_key')
-        .eq('user_id', user!.id)
-        .maybeSingle();
-
-      const nifEmitente = agtConfig?.nif_produtor || '000000000';
-      const certificateNumber = agtConfig?.certificate_number || '';
-
-      // Fetch client NIF
-      const { data: clienteData } = await supabase
-        .from('clientes')
-        .select('nif')
-        .eq('id', input.cliente_id)
-        .single();
-      const nifCliente = clienteData?.nif || '999999999';
-
-      // REGRA 5 — Apply global discount
-      const descontoGlobalPct = Number(input.desconto_global || 0);
-      const descontoGlobalValor = subtotal * (descontoGlobalPct / 100);
-
-      // Hash Chain (REGRA 1): fetch previous AGT hash in the same series
-      const { data: previousInvoice } = await supabase
+      const { data: fatura, error: fetchError } = await supabase
         .from('faturas')
-        .select('hash_doc, signature_hash')
-        .eq('user_id', user!.id)
-        .eq('serie', invoiceSerie)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      const previousHash = (previousInvoice as any)?.hash_doc || previousInvoice?.signature_hash || '0';
-
-      // REGRA 1 + 9 — AGT hash with system entry date
-      const systemEntryDate = new Date().toISOString();
-      const agtHashRes = await generateAGTHash({
-        dataEmissao: input.data_emissao,
-        dataHoraSistema: systemEntryDate,
-        numeroDocumento: numero,
-        totalBruto: total,
-        hashAnterior: previousHash,
-      });
-
-      // Legacy invoice-signing (kept for backwards compatibility)
-      const documentHash = await generateDocumentHash({
-        numero,
-        data_emissao: input.data_emissao,
-        tipo: input.tipo,
-        subtotal,
-        total_iva: totalIva,
-        total,
-        nif_emitente: nifEmitente,
-        nif_cliente: nifCliente,
-        previous_hash: previousHash,
-      });
-
-      const signatureHash = documentHash;
-
-      // Generate ATCUD
-      const atcud = `${invoiceSerie}-${numero.split('/')[2] || '000001'}`;
-
-      // Build AGT-compliant QR code (use Base64 4-char extract from AGT hash)
-      const qrData = buildAgtQrPayload({
-        nif_emitente: nifEmitente,
-        nif_cliente: nifCliente,
-        tipo: input.tipo,
-        estado: 'emitida',
-        data_emissao: input.data_emissao,
-        numero,
-        atcud,
-        subtotal,
-        total_iva: totalIva,
-        total,
-        hash_4chars: agtHashRes.extracto4Chars,
-      });
-
-      // Create fatura (with all AGT 312/18 fields)
-      const insertData: Record<string, unknown> = {
-        user_id: user!.id,
-        numero,
-        serie: invoiceSerie,
-        tipo: input.tipo,
-        estado: 'emitida',
-        cliente_id: input.cliente_id,
-        data_emissao: input.data_emissao,
-        data_vencimento: input.data_vencimento,
-        subtotal,
-        total_iva: totalIva,
-        total,
-        observacoes: input.observacoes,
-        metodo_pagamento: input.metodo_pagamento,
-        qr_code: qrData,
-        signature_hash: signatureHash,
-        certificate_number: certificateNumber,
-        is_locked: true,
-        // AGT 312/18
-        hash_doc: agtHashRes.hashCompleto,
-        hash_extracto: agtHashRes.extracto4Chars,
-        hash_anterior: previousHash,
-        periodo_contabilistico: getPeriodoContabilistico(input.data_emissao),
-        system_entry_date: systemEntryDate,
-        desconto_global: descontoGlobalPct,
-        desconto_global_valor: descontoGlobalValor,
-        moeda: input.moeda || 'AOA',
-        taxa_cambio: input.taxa_cambio || 1,
-        order_reference_id: input.order_reference_id,
-        order_reference_numero: input.order_reference_numero,
-        guia_morada_carga: input.guia_morada_carga,
-        guia_morada_descarga: input.guia_morada_descarga,
-        guia_matricula_viatura: input.guia_matricula_viatura,
-        guia_data_transporte: input.guia_data_transporte,
-        periodo_global_inicio: input.periodo_global_inicio,
-        periodo_global_fim: input.periodo_global_fim,
-        incluir_saft: incluirSaft,
-      };
-
-      if (input.buyer_user_id) {
-        insertData.buyer_user_id = input.buyer_user_id;
-        insertData.buyer_faktura_id = input.buyer_faktura_id;
-      }
-
-      const { data: fatura, error: faturaError } = await supabase
-        .from('faturas')
-        .insert(insertData as any)
-        .select()
+        .select('*')
+        .eq('id', invoiceId)
         .single();
-
-      if (faturaError) throw faturaError;
-
-      // Create items (with REGRA 3 — exemption codes & REGRA 4 — 4-decimal precision)
-      const itensToInsert = input.itens.map(item => ({
-        fatura_id: fatura.id,
-        produto_id: item.produto_id,
-        quantidade: item.quantidade,
-        preco_unitario: Number(item.preco_unitario.toFixed(4)),
-        desconto: item.desconto,
-        taxa_iva: item.taxa_iva,
-        subtotal: item.subtotal,
-        valor_iva: item.valor_iva,
-        total: item.total,
-        tax_exemption_code: item.tax_exemption_code || null,
-        tax_exemption_reason: item.tax_exemption_reason || null,
-      }));
-
-      const { error: itensError } = await supabase
-        .from('itens_fatura')
-        .insert(itensToInsert as any);
-
-      if (itensError) throw itensError;
-
-      return fatura;
+      if (fetchError) throw fetchError;
+      return fatura as Fatura;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['faturas'] });
-      toast.success('Fatura criada com sucesso!');
+      toast.success('Documento criado com sucesso.');
     },
     onError: (error: Error) => {
-      toast.error('Erro ao criar fatura: ' + error.message);
+      toast.error('Erro ao criar documento: ' + error.message);
     },
   });
 }

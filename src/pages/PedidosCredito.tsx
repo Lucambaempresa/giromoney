@@ -16,10 +16,11 @@ import { calcularScore } from '@/lib/credit-score';
 import type { SaftMonth } from '@/lib/saft-parse';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Banknote, Landmark, Send, Loader2, Inbox, FileText, Eye } from 'lucide-react';
+import { Banknote, Landmark, Send, Loader2, Inbox, FileText, Eye, Package, ReceiptText, Store } from 'lucide-react';
 import { recordConsent } from '@/lib/legal/consent';
 import { useRequisitosBanco, type RequisitoDocumentoCredito } from '@/hooks/useBanco';
 import { CaminhoCompra, FluxoDoDinheiro, LinhaDoTempo } from '@/components/giro/ciclo';
+import type { CaminhoCompraValor } from '@/components/giro/ciclo';
 
 const BANK_SHARE_VERSION = '2026-10-29-v1';
 
@@ -41,6 +42,11 @@ export default function PedidosCredito() {
   const [shareConsent, setShareConsent] = useState(false);
   const [documentosSeleccionados, setDocumentosSeleccionados] = useState<string[]>([]);
   const [saftSeleccionados, setSaftSeleccionados] = useState<string[]>([]);
+  const [caminhoCompra, setCaminhoCompra] = useState<CaminhoCompraValor>('rede_giro');
+  const [beneficiario, setBeneficiario] = useState('');
+  const [nifBeneficiario, setNifBeneficiario] = useState('');
+  const [referenciaDocumento, setReferenciaDocumento] = useState('');
+  const [produtosPretendidos, setProdutosPretendidos] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewRequirement, setPreviewRequirement] = useState<RequisitoDocumentoCredito | null>(null);
   const { data: requisitos = [] } = useRequisitosBanco(banco || undefined);
@@ -324,10 +330,64 @@ export default function PedidosCredito() {
           <Card className="rounded-3xl">
             <CardHeader>
               <CardTitle className="font-display text-base">Caminho de compra</CardTitle>
-              <p className="text-xs text-muted-foreground">Exemplo ilustrativo · esta escolha ainda não é guardada no pedido.</p>
+              <p className="text-xs text-muted-foreground">Escolhe como o valor aprovado pode ser usado.</p>
             </CardHeader>
-            <CardContent>
-              <CaminhoCompra defaultValue="rede_giro" />
+            <CardContent className="space-y-4">
+              <CaminhoCompra value={caminhoCompra} onChange={setCaminhoCompra} />
+
+              {caminhoCompra !== 'tomador' ? (
+                <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-labelledby="pagamento-fornecedor-titulo">
+                  <div className="flex items-start gap-3">
+                    {caminhoCompra === 'rede_giro'
+                      ? <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                      : <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                    <div>
+                      <h3 id="pagamento-fornecedor-titulo" className="text-sm font-semibold">
+                        Pagar a fatura ou proforma de outra empresa
+                      </h3>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Indica a empresa beneficiária e a referência do documento. Estes dados ajudam a preparar o pedido; o financiador mantém a decisão.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="beneficiario">Empresa beneficiária</Label>
+                      <Input id="beneficiario" value={beneficiario} onChange={evento => setBeneficiario(evento.target.value)} placeholder="Nome da empresa" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="nif-beneficiario">NIF do beneficiário</Label>
+                      <Input id="nif-beneficiario" value={nifBeneficiario} onChange={evento => setNifBeneficiario(evento.target.value)} placeholder="NIF" />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="referencia-documento">Referência da fatura ou proforma</Label>
+                    <Input id="referencia-documento" value={referenciaDocumento} onChange={evento => setReferenciaDocumento(evento.target.value)} placeholder="Ex.: PRO-2026-0042" />
+                  </div>
+                </section>
+              ) : (
+                <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-labelledby="receber-produtos-titulo">
+                  <div className="flex items-start gap-3">
+                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <div>
+                      <h3 id="receber-produtos-titulo" className="text-sm font-semibold">Receber financiamento em produtos</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Só é possível se o financiador autorizar. Lista os produtos ou serviços necessários e anexa a proforma.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="produtos-pretendidos">Produtos ou serviços pretendidos</Label>
+                    <Textarea
+                      id="produtos-pretendidos"
+                      rows={3}
+                      value={produtosPretendidos}
+                      onChange={evento => setProdutosPretendidos(evento.target.value)}
+                      placeholder="Ex.: 100 unidades de matéria-prima, equipamento ou serviço..."
+                    />
+                  </div>
+                </section>
+              )}
             </CardContent>
           </Card>
 

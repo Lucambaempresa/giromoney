@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, ReactNode } fro
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { APP_URL } from '@/lib/app-url';
 
 export type AppRole = 'admin' | 'operador' | 'contador' | 'comprador' | 'banco' | 'seguradora';
 
@@ -144,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         email,
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: APP_URL,
           data: {
             nome,
             account_type: 'particular',

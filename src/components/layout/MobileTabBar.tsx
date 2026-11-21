@@ -4,6 +4,7 @@ import { memo, useCallback, useMemo } from 'react';
 import {
   LayoutDashboard,
   FileText,
+  ReceiptText,
   CreditCard,
   Building2,
   BarChart3,
@@ -18,6 +19,8 @@ import { useAuth } from '@/contexts/AuthContext';
 const tomadorTabs = [
   { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
   { icon: FileText, label: 'SAF-T', href: '/saft' },
+  { icon: ReceiptText, label: 'Proforma', href: '/proformas' },
+  { icon: FileText, label: 'Fatura', href: '/faturas' },
   { icon: CreditCard, label: 'Crédito', href: '/credito' },
   { icon: Store, label: 'Rede Giro', href: '/rede-giro' },
   { icon: Building2, label: 'Empresa', href: '/empresa' },

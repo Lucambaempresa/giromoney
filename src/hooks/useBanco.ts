@@ -83,14 +83,18 @@ export function useDecidirPedido() {
       valorAprovado?: number;
       prazoMeses?: number;
       taxaJuro?: number;
+      taxaJuroPeriodo?: string;
     }) => {
-      const { error } = await (supabase as any).rpc('decide_giro_credit_request', {
+      const { error } = await supabase.rpc('decide_giro_credit_request', {
         _pedido_id: input.pedido.id,
         _decisao: input.decisao,
         _observacoes: input.observacoes || null,
         _valor_aprovado: input.decisao === 'aprovado'
           ? input.valorAprovado ?? input.pedido.valor_solicitado
           : null,
+        _prazo_meses: input.decisao === 'aprovado' ? input.prazoMeses ?? null : null,
+        _taxa_juro: input.decisao === 'aprovado' ? input.taxaJuro ?? null : null,
+        _taxa_juro_periodo: input.decisao === 'aprovado' ? input.taxaJuroPeriodo ?? null : null,
       });
       if (error) throw error;
     },
@@ -116,6 +120,20 @@ export interface Desembolso {
   created_at: string;
 }
 
+export type ReembolsoParcela = Database['public']['Tables']['reembolso_parcelas']['Row'];
+export type ReembolsoPagamento = Database['public']['Tables']['reembolso_pagamentos']['Row'];
+
+export interface DesembolsoComReembolsos extends Desembolso {
+  parcelas: (ReembolsoParcela & { pagamentos: ReembolsoPagamento[] })[];
+}
+
+export interface CondicoesCredito {
+  prazo_meses: number | null;
+  taxa_juro: number | null;
+  taxa_juro_periodo: string | null;
+  valor_aprovado: number | null;
+}
+
 export function useDesembolsosBanco(bancoId?: string) {
   return useQuery({
     queryKey: ['desembolsos_banco', bancoId],
@@ -132,13 +150,158 @@ export function useDesembolsosBanco(bancoId?: string) {
   });
 }
 
+export function useReembolsosBanco(desembolsos: Desembolso[]) {
+  const ids = desembolsos.map(item => item.id);
+  return useQuery({
+    queryKey: ['reembolsos_banco', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data: parcelas, error: parcelasError } = await supabase
+        .from('reembolso_parcelas')
+        .select('*')
+        .in('desembolso_id', ids)
+        .order('numero_parcela');
+      if (parcelasError) throw parcelasError;
+      const parcelaIds = (parcelas ?? []).map(item => item.id);
+      const pagamentos = parcelaIds.length
+        ? await supabase.from('reembolso_pagamentos').select('*').in('parcela_id', parcelaIds)
+        : { data: [], error: null };
+      if (pagamentos.error) throw pagamentos.error;
+      return (parcelas ?? []).map(parcela => ({
+        ...parcela,
+        pagamentos: (pagamentos.data ?? []).filter(item => item.parcela_id === parcela.id),
+      }));
+    },
+  });
+}
+
+export function useMeusDesembolsosComReembolsos() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['meus_desembolsos_reembolsos', user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const { data: desembolsos, error: desembolsosError } = await supabase
+        .from('desembolsos')
+        .select('*')
+        .eq('beneficiario_user_id', user!.id)
+        .order('created_at', { ascending: false });
+      if (desembolsosError) throw desembolsosError;
+      const ids = (desembolsos ?? []).map(item => item.id);
+      const decisaoIds = (desembolsos ?? [])
+        .map(item => item.decisao_id)
+        .filter((id): id is string => !!id);
+      const { data: decisoes, error: decisoesError } = decisaoIds.length
+        ? await supabase
+          .from('credito_decisoes')
+          .select('id,prazo_meses,taxa_juro,taxa_juro_periodo,valor_aprovado')
+          .in('id', decisaoIds)
+        : { data: [], error: null };
+      if (decisoesError) throw decisoesError;
+      const { data: parcelas, error: parcelasError } = ids.length
+        ? await supabase.from('reembolso_parcelas').select('*').in('desembolso_id', ids).order('numero_parcela')
+        : { data: [], error: null };
+      if (parcelasError) throw parcelasError;
+      const parcelaIds = (parcelas ?? []).map(item => item.id);
+      const { data: pagamentos, error: pagamentosError } = parcelaIds.length
+        ? await supabase.from('reembolso_pagamentos').select('*').in('parcela_id', parcelaIds)
+        : { data: [], error: null };
+      if (pagamentosError) throw pagamentosError;
+      return (desembolsos ?? []).map(disbursement => ({
+        ...disbursement,
+        condicoes: decisoes?.find(decisao => decisao.id === disbursement.decisao_id) ?? null,
+        parcelas: (parcelas ?? [])
+          .filter(parcela => parcela.desembolso_id === disbursement.id)
+          .map(parcela => ({
+            ...parcela,
+            pagamentos: (pagamentos ?? []).filter(pagamento => pagamento.parcela_id === parcela.id),
+          })),
+      }));
+    },
+  });
+}
+
+export function useRegistarCronogramaReembolso() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      desembolsoId: string;
+      parcelas: { data_vencimento: string; valor_capital: number; valor_juros: number }[];
+    }) => {
+      const { error } = await supabase.rpc('registar_cronograma_reembolso', {
+        _desembolso_id: input.desembolsoId,
+        _parcelas: input.parcelas,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['reembolsos_banco'] });
+      qc.invalidateQueries({ queryKey: ['meus_desembolsos_reembolsos'] });
+      qc.invalidateQueries({ queryKey: ['papel_eventos'] });
+      toast.success('Calendário contratual registado.');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
+export function useSubmeterComprovativoReembolso() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      parcelaId: string;
+      pagamentoId: string;
+      valor: number;
+      comprovativoPath: string;
+      notas?: string;
+    }) => {
+      const { error } = await supabase.rpc('submeter_comprovativo_reembolso', {
+        _parcela_id: input.parcelaId,
+        _pagamento_id: input.pagamentoId,
+        _valor: input.valor,
+        _comprovativo_path: input.comprovativoPath,
+        _notas: input.notas ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['reembolsos_banco'] });
+      qc.invalidateQueries({ queryKey: ['meus_desembolsos_reembolsos'] });
+      toast.success('Comprovativo enviado para validação do financiador.');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
+export function useValidarComprovativoReembolso() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { pagamentoId: string; decisao: 'confirmado' | 'rejeitado'; notas?: string }) => {
+      const { error } = await supabase.rpc('validar_comprovativo_reembolso', {
+        _pagamento_id: input.pagamentoId,
+        _decisao: input.decisao,
+        _notas: input.notas ?? null,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['reembolsos_banco'] });
+      qc.invalidateQueries({ queryKey: ['meus_desembolsos_reembolsos'] });
+      qc.invalidateQueries({ queryKey: ['papel_eventos'] });
+      toast.success('Comprovativo revisto.');
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+}
+
 export function useActualizarDesembolso() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, estado }: { id: string; estado: string }) => {
       const { error } = await supabase
         .from('desembolsos')
-        .update({ estado, pago_em: estado === 'pago' ? new Date().toISOString() : null })
+        .update(estado === 'pago'
+          ? { estado, pago_em: new Date().toISOString() }
+          : { estado })
         .eq('id', id);
       if (error) throw error;
     },

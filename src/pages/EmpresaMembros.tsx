@@ -31,25 +31,25 @@ interface Membro {
 const ROLE_META = {
   gestor: {
     label: 'Gestor',
-    desc: 'Acesso a tudo, incluindo partilhar o dossier com financiadores',
+    desc: 'Coordena as tarefas da empresa',
     icon: ShieldCheck,
     color: 'text-primary',
   },
   operador: {
     label: 'Operador',
-    desc: 'Envia SAF-T e prepara documentos e pedidos',
+    desc: 'Trata das tarefas e documentos do dia a dia',
     icon: Shield,
     color: 'text-blue-500',
   },
   contador: {
     label: 'Contador',
-    desc: 'Envia SAF-T e vê o score e o dossier',
+    desc: 'Acompanha a faturação e os documentos fiscais',
     icon: Calculator,
     color: 'text-primary',
   },
   visualizador: {
     label: 'Visualizador',
-    desc: 'Apenas leitura',
+    desc: 'Função destinada a consulta; a restrição de alterações não está aplicada',
     icon: Eye,
     color: 'text-muted-foreground',
   },
@@ -169,12 +169,13 @@ export default function EmpresaMembros() {
     >
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Aviso: estes dados são sensíveis */}
-        <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
+        <div role="note" className="space-y-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-          <p>
-            Os membros veem os dados financeiros da empresa: SAF-T, score e pedidos. Dá acesso só a quem precisa e usa
-            a função <strong className="text-foreground">Visualizador</strong> quando bastar consultar.
-          </p>
+          <div className="space-y-2">
+            <p><strong>Função da equipa não é perfil de utilizador Giro.</strong> Aqui escolhes uma função interna da empresa: gestor, operador, contador ou visualizador.</p>
+            <p>Os perfis da plataforma são diferentes: administração, empresa/operador, contador, particular/comprador, financiador/banco e seguradora. São definidos no registo ou pela administração, não nesta lista.</p>
+            <p>Nota: a função fica registada no membro, mas as permissões por função ainda não estão aplicadas individualmente. Não uses “Visualizador” como controlo de acesso a informação confidencial.</p>
+          </div>
         </div>
 
         {!isOwner && (
@@ -219,7 +220,7 @@ export default function EmpresaMembros() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="membro-funcao" className="text-xs">Função</Label>
+                <Label htmlFor="membro-funcao" className="text-xs">Função na empresa</Label>
                 <Select value={role} onValueChange={v => setRole(v as Membro['role'])}>
                   <SelectTrigger id="membro-funcao" className="h-10 text-sm"><SelectValue /></SelectTrigger>
                   <SelectContent>

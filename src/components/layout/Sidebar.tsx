@@ -4,8 +4,8 @@ import { useAuth, type AppRole } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
-  LayoutDashboard, FileText, FolderOpen, Wallet, Network, BarChart3, Umbrella,
-  Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck,
+  LayoutDashboard, FileText, FolderOpen, Wallet, Network, BarChart3, Umbrella, ReceiptText,
+  Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck, Users,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -27,10 +27,13 @@ interface NavItem {
 const NAV: NavItem[] = [
   { icon: LayoutDashboard, label: 'Resumo',             href: '/dashboard',     grupo: 'credito' },
   { icon: FileText,        label: 'Enviar SAF-T',       href: '/saft',          grupo: 'credito' },
-  { icon: CreditCard,      label: 'Pedidos de crédito', href: '/credito',       grupo: 'credito' },
+  { icon: ReceiptText,     label: 'Criar proforma',     href: '/proformas',     grupo: 'credito' },
+  { icon: FileText,        label: 'Emitir fatura',      href: '/faturas',       grupo: 'credito' },
+  { icon: CreditCard,      label: 'Financiamento e compras', href: '/credito',    grupo: 'credito' },
   { icon: FolderOpen,      label: 'Documentos',         href: '/documentos',    grupo: 'credito' },
 
   { icon: Building2,       label: 'Minha empresa',      href: '/empresa',       grupo: 'empresa' },
+  { icon: Users,           label: 'Membros da empresa', href: '/empresa/membros', grupo: 'empresa' },
   { icon: Wallet,          label: 'Dinheiro',           href: '/dinheiro',      grupo: 'empresa' },
   { icon: BarChart3,       label: 'Sazonalidade',       href: '/sazonalidade',  grupo: 'empresa' },
   { icon: Network,         label: 'Rede Giro',          href: '/rede-giro',     grupo: 'empresa' },
@@ -60,7 +63,7 @@ const ROLE_LABELS: Record<AppRole, string> = {
   seguradora: 'Seguradora',
 };
 
-const CAMINHOS_EMPRESA = ['/saft', '/credito', '/documentos', '/dinheiro', '/sazonalidade', '/seguros', '/empresa'];
+const CAMINHOS_EMPRESA = ['/saft', '/proformas', '/faturas', '/credito', '/documentos', '/dinheiro', '/sazonalidade', '/seguros', '/empresa'];
 
 /* Mantém as regras de visibilidade que já tinhas, só organizadas numa função. */
 function visivel(item: NavItem, perfil: AppRole | null | undefined): boolean {
