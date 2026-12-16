@@ -9,9 +9,9 @@ import {
   Loader2, AlertCircle, Eye, EyeOff, LogIn,
   Gauge, ShieldCheck, Banknote,
 } from 'lucide-react';
-import { Anel } from '@/components/brand/Anel';
-import logoGiroDark from '@/assets/giro-logo-dark.svg';
-import logoGiroLight from '@/assets/giro-logo-light.svg';
+import { Elos } from '@/components/brand/Elos';
+import logoAptusDark from '@/assets/aptus-logo-dark.png';
+import logoAptusLight from '@/assets/aptus-logo-light.png';
 import heroBusiness from '@/assets/hero-business.jpg';
 
 export default function Login() {
@@ -59,9 +59,9 @@ export default function Login() {
         <img src={heroBusiness} alt="Empresários angolanos" className="absolute inset-0 w-full h-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/50 to-foreground/30" />
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
-          <Link to="/"><img src={logoGiroDark} alt="Giro" className="h-14 object-contain" /></Link>
+          <Link to="/"><img src={logoAptusDark} alt="Aptus" className="h-14 object-contain" /></Link>
           <div>
-            <div className="mb-6 max-w-[240px]"><Anel /></div>
+            <div className="mb-6 grid h-28 w-28 place-items-center rounded-2xl bg-icon-tile shadow-sm"><Elos size={88} animated /></div>
             <h2 className="mb-4 font-bold leading-[1.05] tracking-tight text-background" style={{ fontSize: 'clamp(2.2rem,3.4vw,3.2rem)' }}>
               Capital de giro<br />
               <span className="text-primary">para a tua empresa.</span>
@@ -92,7 +92,7 @@ export default function Login() {
       <div className="flex-1 flex items-center justify-center p-6 md:p-10">
         <div className="w-full max-w-sm">
           <div className="lg:hidden flex justify-center mb-8">
-            <Link to="/"><img src={logoGiroLight} alt="Giro" className="h-16 object-contain" /></Link>
+            <Link to="/"><img src={logoAptusLight} alt="Aptus" className="h-16 object-contain" /></Link>
           </div>
 
           <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">Entrar no Giro</h1>

@@ -2,7 +2,7 @@ import { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth, AppRole } from '@/contexts/AuthContext';
 import { useGuest } from '@/contexts/GuestContext';
-import { LoadingGiro } from '@/components/brand/LoadingGiro';
+import { LoadingAptus } from '@/components/brand/LoadingAptus';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -17,7 +17,7 @@ export function ProtectedRoute({ children, allowedRoles, blockGuest }: Protected
   const location = useLocation();
 
   if (loading) {
-    return <LoadingGiro label="A verificar a tua sessão" />;
+    return <LoadingAptus label="A verificar a tua sessão" />;
   }
 
   // Modo visitante: entra na plataforma real, sem conta, durante 2 horas.

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { ArrowUp, Menu } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { LoadingGiro } from '@/components/brand/LoadingGiro';
+import { LoadingAptus } from '@/components/brand/LoadingAptus';
 
 
 interface MainLayoutProps {
@@ -149,7 +149,7 @@ export function MainLayout({
 
           <div className={cn('mx-auto', maxWidthClass, paddingClass)}>
             {loading ? (
-              <LoadingGiro compact label="A carregar os teus dados" />
+              <LoadingAptus compact label="A carregar os teus dados" />
             ) : (
               <div className={className}>
                 {children}
