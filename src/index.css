@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,400&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -31,33 +31,44 @@
   .giro-partners-viewport {
     overflow-x: auto;
   }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer base {
   :root {
     /* Core surfaces */
-    --background: 40 20% 98%;
-    --foreground: 30 10% 10%;
+    --background: 44 51% 96%;
+    --foreground: 40 27% 7%;
 
     /* Cards */
     --card: 0 0% 100%;
-    --card-foreground: 30 10% 10%;
+    --card-foreground: 40 27% 7%;
 
     /* Popover */
     --popover: 0 0% 100%;
-    --popover-foreground: 30 10% 10%;
+    --popover-foreground: 40 27% 7%;
 
     /* Primary — Vibrant golden yellow */
-    --primary: 42 92% 50%;
-    --primary-foreground: 30 10% 10%;
+    --primary: 44 100% 48%;
+    --primary-foreground: 40 27% 7%;
+    --primary-hover: 44 100% 44%;
+    --primary-active: 44 100% 40%;
+    --primary-ink: 41 100% 24%;
 
     /* Secondary */
-    --secondary: 40 14% 96%;
-    --secondary-foreground: 30 10% 20%;
+    --secondary: 42 38% 93%;
+    --secondary-foreground: 40 27% 12%;
 
     /* Muted */
-    --muted: 40 14% 96%;
-    --muted-foreground: 30 8% 46%;
+    --muted: 42 38% 91%;
+    --muted-foreground: 41 14% 36%;
 
     /* Accent — Dark for contrast */
     --accent: 30 10% 10%;
@@ -68,42 +79,43 @@
     --success-foreground: 0 0% 100%;
 
     /* Warning */
-    --warning: 38 92% 50%;
-    --warning-foreground: 30 10% 10%;
+    --warning: 20 90% 48%;
+    --warning-foreground: 40 27% 7%;
 
     /* Destructive */
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     /* Borders */
-    --border: 40 13% 91%;
-    --input: 40 13% 91%;
-    --ring: 42 92% 50%;
+    --border: 41 29% 83%;
+    --input: 41 29% 83%;
+    --ring: 41 100% 24%;
 
-    --radius: 0.75rem;
+    --radius: 0.5rem;
 
     /* Sidebar — Dark with golden accents */
-    --sidebar-background: 30 10% 8%;
+    --sidebar-background: 40 27% 7%;
     --sidebar-foreground: 40 20% 85%;
-    --sidebar-primary: 42 92% 55%;
+    --sidebar-primary: 44 100% 48%;
     --sidebar-primary-foreground: 30 10% 10%;
-    --sidebar-accent: 30 12% 14%;
+    --sidebar-accent: 40 22% 12%;
     --sidebar-accent-foreground: 40 20% 90%;
     --sidebar-border: 30 10% 15%;
-    --sidebar-ring: 42 92% 55%;
+    --sidebar-ring: 41 100% 24%;
 
     /* Charts */
-    --chart-1: 42 92% 50%;
-    --chart-2: 30 10% 10%;
-    --chart-3: 152 69% 38%;
-    --chart-4: 38 92% 50%;
-    --chart-5: 262 60% 52%;
+    --chart-1: 44 100% 48%;
+    --chart-2: 40 27% 7%;
+    --chart-3: 41 100% 24%;
+    --chart-4: 42 15% 58%;
+    --chart-5: 152 69% 38%;
 
-    /* Fintech-specific tokens */
-    --fintech-glow: 42 92% 55%;
-    --fintech-navy: 30 10% 10%;
-    --fintech-gradient-start: 42 92% 50%;
-    --fintech-gradient-end: 32 85% 45%;
+    /* @deprecated: remove after legacy utility usages are migrated. */
+    --fintech-glow: 44 100% 48%;
+    --fintech-navy: 40 27% 7%;
+    --fintech-gradient-start: 44 100% 48%;
+    --fintech-gradient-end: 44 100% 48%;
+    --icon-tile: 38 33 24;
   }
 
   .dark {
@@ -116,7 +128,7 @@
     --popover: 30 10% 8%;
     --popover-foreground: 40 20% 92%;
 
-    --primary: 42 92% 55%;
+    --primary: 44 100% 48%;
     --primary-foreground: 30 10% 10%;
 
     --secondary: 30 12% 14%;
@@ -128,27 +140,28 @@
     --accent: 42 92% 55%;
     --accent-foreground: 30 10% 8%;
 
-    --success: 152 69% 42%;
+    --success: 152 69% 38%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 55%;
-    --warning-foreground: 30 10% 8%;
+    --warning: 20 90% 48%;
+    --warning-foreground: 40 27% 7%;
 
-    --destructive: 0 72% 50%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 30 10% 15%;
     --input: 30 10% 15%;
-    --ring: 42 92% 55%;
+    --ring: 41 100% 24%;
 
     --sidebar-background: 30 12% 4%;
     --sidebar-foreground: 40 15% 85%;
-    --sidebar-primary: 42 92% 55%;
+    --sidebar-primary: 44 100% 48%;
     --sidebar-primary-foreground: 30 10% 10%;
-    --sidebar-accent: 30 15% 10%;
+    --sidebar-accent: 40 22% 12%;
     --sidebar-accent-foreground: 40 15% 90%;
     --sidebar-border: 30 12% 10%;
-    --sidebar-ring: 42 92% 55%;
+    --sidebar-ring: 41 100% 24%;
+    --icon-tile: 38 33 24;
   }
 }
 
@@ -159,22 +172,28 @@
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'DM Sans', system-ui, sans-serif;
+    font-family: 'Inter', system-ui, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', 'DM Sans', system-ui, sans-serif;
+    font-family: 'Sora', 'Inter', system-ui, sans-serif;
     @apply font-semibold tracking-tight;
   }
 }
 
 @layer utilities {
+  .font-display {
+    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+  }
+
   .text-balance {
     text-wrap: balance;
   }
 
+  /* @deprecated: keep flat until all legacy usages are removed. */
   .glass-effect {
-    @apply backdrop-blur-xl bg-card/70 border border-border/50;
+    @apply bg-card border border-border;
+    backdrop-filter: none;
   }
 
   .card-shadow {
@@ -189,17 +208,17 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* Fintech gradient utilities */
+  /* @deprecated: flat fallbacks until legacy usages are removed. */
   .gradient-fintech {
-    background: linear-gradient(135deg, hsl(var(--fintech-gradient-start)), hsl(var(--fintech-gradient-end)));
+    background: hsl(var(--primary));
   }
 
   .gradient-fintech-subtle {
-    background: linear-gradient(135deg, hsl(var(--fintech-gradient-start) / 0.08), hsl(var(--fintech-gradient-end) / 0.05));
+    background: hsl(var(--muted));
   }
 
   .glow-fintech {
-    box-shadow: 0 0 20px -4px hsl(var(--fintech-glow) / 0.3), 0 4px 12px -2px hsl(var(--fintech-glow) / 0.2);
+    box-shadow: none;
   }
 
   .font-mono-num {
