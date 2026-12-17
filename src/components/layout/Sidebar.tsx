@@ -165,7 +165,7 @@ export function Sidebar() {
   const itens = NAV.filter(item => {
     if (!canViewPage(perfilAtivo, item.href)) return false;
     const permissionKey = getPagePermissionKey(item.href);
-    if (permissionKey && profile?.page_permissions?.[permissionKey] === false) return false;
+    if (perfilAtivo !== 'admin' && permissionKey && profile?.page_permissions?.[permissionKey] === false) return false;
     if (item.href === '/empresa/membros' && !isCompanyAccountAdmin(activeAccount)) return false;
     return true;
   });

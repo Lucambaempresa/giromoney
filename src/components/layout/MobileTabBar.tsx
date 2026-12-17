@@ -70,7 +70,7 @@ export const MobileTabBar = memo(function MobileTabBar() {
   const visibleTabs = tabs.filter(tab => {
     if (!canViewPage(activeRole, tab.href)) return false;
     const permissionKey = getPagePermissionKey(tab.href);
-    return !permissionKey || profile?.page_permissions?.[permissionKey] !== false;
+    return activeRole === 'admin' || !permissionKey || profile?.page_permissions?.[permissionKey] !== false;
   });
 
   return (

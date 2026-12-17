@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canViewPage, isCompanyAccountAdmin, requiresCompanyAccount } from './access-control';
+import { canViewPage, isCompanyAccountAdmin, requiresCompanyAccount, resolveAppRole } from './access-control';
 import type { CompanyAccount } from '@/contexts/ActiveAccountContext';
 
 describe('page access rules', () => {
@@ -8,8 +8,16 @@ describe('page access rules', () => {
     expect(canViewPage('banco', '/empresa/membros')).toBe(false);
     expect(canViewPage('admin', '/financiador/pedidos/123')).toBe(false);
     expect(canViewPage('admin', '/admin/comunicacoes')).toBe(true);
+    expect(canViewPage('admin', '/dashboard')).toBe(true);
+    expect(canViewPage('admin', '/saft')).toBe(false);
     expect(canViewPage('admin', '/perfil')).toBe(true);
     expect(canViewPage('contador', '/rota-inexistente')).toBe(false);
+  });
+
+  it('prioritizes the platform-admin role when an account has multiple role rows', () => {
+    expect(resolveAppRole(['operador', 'admin'])).toBe('admin');
+    expect(resolveAppRole(['operador', 'contador'])).toBe('operador');
+    expect(resolveAppRole([])).toBeNull();
   });
 
   it('requires an active company account for company workspace routes', () => {

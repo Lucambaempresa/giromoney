@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { APP_URL } from '@/lib/app-url';
+import { resolveAppRole } from '@/lib/access-control';
 
 export type AppRole = 'admin' | 'operador' | 'contador' | 'comprador' | 'banco' | 'seguradora';
 
@@ -56,19 +57,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const fetchProfile = async (userId: string, requestId: number) => {
     try {
-      const [profileResult, roleResult] = await Promise.all([
+      const [profileResult, rolesResult] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', userId).single(),
-        supabase.from('user_roles').select('role').eq('user_id', userId).limit(1).maybeSingle(),
+        supabase.from('user_roles')
+          .select('role')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: true }),
       ]);
       if (requestId !== authRequest.current) return;
-      if (profileResult.error || roleResult.error || !profileResult.data || !roleResult.data) {
-        console.error('Could not resolve authenticated profile and role:', profileResult.error || roleResult.error);
+      const resolvedRole = resolveAppRole((rolesResult.data ?? []).map(({ role }) => role as AppRole));
+      if (profileResult.error || rolesResult.error || !profileResult.data || !resolvedRole) {
+        console.error(
+          'Could not resolve authenticated profile and role:',
+          profileResult.error || rolesResult.error || new Error('No application role is assigned to this user.'),
+        );
         setProfile(null);
         setRole(null);
         return;
       }
       setProfile(profileResult.data);
-      setRole(roleResult.data.role as AppRole);
+      setRole(resolvedRole);
     } catch (error) {
       if (requestId === authRequest.current) {
         console.error('Error in fetchProfile:', error);
@@ -206,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const canAccess = (allowedRoles: AppRole[]): boolean => {
     if (!role) return false;
 
-    return allowedRoles.includes(role);
+    return role === 'admin' || allowedRoles.includes(role);
   };
 
   return (

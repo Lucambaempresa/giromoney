@@ -63,14 +63,18 @@ export function ProtectedRoute({ children, allowedRoles, allowGuest = false, blo
     </AccessMessage>;
   }
 
-  if (!canViewPage(role, location.pathname) || (allowedRoles && (!role || !allowedRoles.includes(role)))) {
+  const isPlatformAdmin = role === 'admin';
+  if (
+    !canViewPage(role, location.pathname) ||
+    (allowedRoles && !isPlatformAdmin && (!role || !allowedRoles.includes(role)))
+  ) {
     return <AccessMessage title="Acesso não autorizado">
       Não tem permissão para aceder a esta página.
     </AccessMessage>;
   }
 
   const permissionKey = getPagePermissionKey(location.pathname);
-  if (permissionKey && profile?.page_permissions?.[permissionKey] === false) {
+  if (!isPlatformAdmin && permissionKey && profile?.page_permissions?.[permissionKey] === false) {
     return <AccessMessage title="Acesso não autorizado">
       A administração retirou o acesso a esta área da conta.
     </AccessMessage>;

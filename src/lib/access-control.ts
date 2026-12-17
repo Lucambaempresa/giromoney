@@ -5,7 +5,7 @@ const companyRoles = ['operador', 'contador'] as const satisfies readonly AppRol
 const allRoles = ['admin', 'operador', 'contador', 'comprador', 'banco', 'seguradora'] as const satisfies readonly AppRole[];
 
 export const PAGE_ACCESS = {
-  '/dashboard': ['operador', 'contador', 'comprador'],
+  '/dashboard': ['admin', 'operador', 'contador', 'comprador'],
   '/saft': companyRoles,
   '/proformas': companyRoles,
   '/faturas': companyRoles,
@@ -28,6 +28,10 @@ export const PAGE_ACCESS = {
   '/admin/landing-analytics': ['admin'],
   '/admin/comunicacoes': ['admin'],
 } as const satisfies Record<string, readonly AppRole[]>;
+
+export function resolveAppRole(roles: readonly AppRole[]): AppRole | null {
+  return roles.includes('admin') ? 'admin' : roles[0] ?? null;
+}
 
 export const COMPANY_ADMIN_ROLES: readonly CompanyRole[] = ['owner', 'gestor'];
 
