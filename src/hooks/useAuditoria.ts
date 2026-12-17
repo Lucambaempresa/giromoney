@@ -18,24 +18,43 @@ interface NameMaps {
   bancos: Record<string, string>;
 }
 
+type PageResponse<T> = { data: T[] | null; error: { message: string } | null };
+const PAGE_SIZE = 500;
+
+async function carregarTodasAsPaginas<T>(
+  carregar: (from: number, to: number) => PromiseLike<PageResponse<T>>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await carregar(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < PAGE_SIZE) return rows;
+  }
+}
+
 async function carregarNomes(userIds: string[], bancoIds: string[]): Promise<NameMaps> {
   const pmes: Record<string, string> = {};
   const bancos: Record<string, string> = {};
 
-  if (userIds.length) {
-    const { data } = await supabase
+  for (let from = 0; from < userIds.length; from += PAGE_SIZE) {
+    const ids = userIds.slice(from, from + PAGE_SIZE);
+    const { data, error } = await supabase
       .from('profiles')
       .select('user_id, nome, instituicao_nome')
-      .in('user_id', userIds);
-    (data ?? []).forEach(p => {
-      pmes[p.user_id] = p.instituicao_nome || p.nome || p.user_id.slice(0, 8);
+      .in('user_id', ids);
+    if (error) throw error;
+    (data ?? []).forEach(profile => {
+      pmes[profile.user_id] = profile.instituicao_nome || profile.nome || profile.user_id.slice(0, 8);
     });
   }
-  if (bancoIds.length) {
-    const { data } = await supabase
+  for (let from = 0; from < bancoIds.length; from += PAGE_SIZE) {
+    const ids = bancoIds.slice(from, from + PAGE_SIZE);
+    const { data, error } = await supabase
       .from('bancos_parceiros')
       .select('id, nome')
-      .in('id', bancoIds);
+      .in('id', ids);
+    if (error) throw error;
     (data ?? []).forEach(b => { bancos[b.id] = b.nome; });
   }
   return { pmes, bancos };
@@ -45,27 +64,44 @@ export function useAuditoria() {
   return useQuery({
     queryKey: ['auditoria'],
     queryFn: async (): Promise<AuditRow[]> => {
-      const [ev, dec, des, ped] = await Promise.all([
-        supabase.from('papel_eventos').select('*').order('created_at', { ascending: false }).limit(500),
-        supabase.from('credito_decisoes').select('*').order('created_at', { ascending: false }).limit(500),
-        supabase.from('desembolsos').select('*').order('created_at', { ascending: false }).limit(500),
-        supabase.from('pedidos_credito').select('id, user_id, valor_solicitado, finalidade').limit(1000),
+      const [eventos, decisoes, desembolsos] = await Promise.all([
+        carregarTodasAsPaginas((from, to) => supabase
+          .from('papel_eventos').select('*').order('created_at', { ascending: false }).order('id').range(from, to)),
+        carregarTodasAsPaginas((from, to) => supabase
+          .from('credito_decisoes').select('*').order('created_at', { ascending: false }).order('id').range(from, to)),
+        carregarTodasAsPaginas((from, to) => supabase
+          .from('desembolsos').select('*').order('created_at', { ascending: false }).order('id').range(from, to)),
       ]);
 
-      const pedidos = new Map((ped.data ?? []).map(p => [p.id, p]));
+      const pedidoIds = [...new Set([
+        ...decisoes.map(decisao => decisao.pedido_id),
+        ...eventos.map(evento => evento.pedido_id),
+        ...desembolsos.map(desembolso => desembolso.pedido_id),
+      ].filter((id): id is string => !!id))];
+      const pedidos: { id: string; user_id: string; valor_solicitado: number; finalidade: string | null }[] = [];
+      for (let from = 0; from < pedidoIds.length; from += PAGE_SIZE) {
+        const ids = pedidoIds.slice(from, from + PAGE_SIZE);
+        const { data, error } = await supabase
+          .from('pedidos_credito')
+          .select('id, user_id, valor_solicitado, finalidade')
+          .in('id', ids);
+        if (error) throw error;
+        pedidos.push(...(data ?? []));
+      }
+      const pedidosPorId = new Map(pedidos.map(pedido => [pedido.id, pedido]));
 
       const userIds = new Set<string>();
       const bancoIds = new Set<string>();
-      (ev.data ?? []).forEach(e => {
+      eventos.forEach(e => {
         if (e.empresa_user_id) userIds.add(e.empresa_user_id);
         if (e.banco_id) bancoIds.add(e.banco_id);
       });
-      (dec.data ?? []).forEach(d => { if (d.banco_id) bancoIds.add(d.banco_id); });
-      (des.data ?? []).forEach(d => {
+      decisoes.forEach(d => { if (d.banco_id) bancoIds.add(d.banco_id); });
+      desembolsos.forEach(d => {
         if (d.beneficiario_user_id) userIds.add(d.beneficiario_user_id);
         if (d.banco_id) bancoIds.add(d.banco_id);
       });
-      (ped.data ?? []).forEach(p => userIds.add(p.user_id));
+      pedidos.forEach(p => userIds.add(p.user_id));
 
       const nomes = await carregarNomes([...userIds], [...bancoIds]);
       const pmeNome = (id?: string | null) => (id ? nomes.pmes[id] ?? id.slice(0, 8) : '—');
@@ -73,7 +109,7 @@ export function useAuditoria() {
 
       const rows: AuditRow[] = [];
 
-      (ev.data ?? []).forEach(e => {
+      eventos.forEach(e => {
         const payload = (e.payload ?? {}) as Record<string, unknown>;
         rows.push({
           id: `ev-${e.id}`,
@@ -89,8 +125,8 @@ export function useAuditoria() {
         });
       });
 
-      (dec.data ?? []).forEach(d => {
-        const p = pedidos.get(d.pedido_id);
+      decisoes.forEach(d => {
+        const p = pedidosPorId.get(d.pedido_id);
         rows.push({
           id: `dec-${d.id}`,
           data: d.created_at,
@@ -105,7 +141,7 @@ export function useAuditoria() {
         });
       });
 
-      (des.data ?? []).forEach(d => {
+      desembolsos.forEach(d => {
         rows.push({
           id: `des-${d.id}`,
           data: d.created_at,

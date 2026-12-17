@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { ArrowRight, Check, FileCheck2, Landmark, Menu, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { WaitlistForm } from '@/components/landing/WaitlistForm';
 import { ReadingProgress } from '@/components/layout/ReadingProgress';
-import { supabase } from '@/integrations/supabase/client';
-import type { Database } from '@/integrations/supabase/types';
 import { track } from '@/lib/track';
 import logoAptus from '@/assets/aptus-logo-light.png';
 import heroBusiness from '@/assets/hero-business.jpg';
@@ -294,106 +290,11 @@ function Principios() {
   );
 }
 
-/* ───────────── Rede Aptus (só aparece se houver parceiros) ───────────── */
-interface ParceiroLanding {
-  id: string;
-  partner_type: 'empresa' | 'fornecedor' | 'financiador';
-  display_name: string;
-  logo_url: string;
-}
-
-type LandingPublicSchema = Database & {
-  public: Database['public'] & {
-    Views: Database['public']['Views'] & {
-      landing_partners_public: { Row: ParceiroLanding; Relationships: [] };
-    };
-  };
-};
-
-const tipoParceiro: Record<ParceiroLanding['partner_type'], string> = {
-  empresa: 'Empresa',
-  fornecedor: 'Fornecedor da Rede Aptus',
-  financiador: 'Financiador',
-};
-
-function CartaoParceiro({ parceiro }: { parceiro: ParceiroLanding }) {
-  const iniciais = parceiro.display_name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
-  return (
-    <div
-      role="listitem"
-      aria-label={`${parceiro.display_name}, ${tipoParceiro[parceiro.partner_type]}`}
-      className="flex w-60 shrink-0 items-center gap-3 rounded-xl border border-border bg-white p-4"
-    >
-      <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted/50 text-sm font-semibold text-primary-ink">
-        <span aria-hidden="true">{iniciais || 'A'}</span>
-        <img
-          src={parceiro.logo_url}
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          className="absolute inset-0 h-full w-full bg-white object-contain p-1"
-          onError={e => { e.currentTarget.hidden = true; }}
-        />
-      </div>
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold">{parceiro.display_name}</p>
-        <p className="truncate text-xs text-muted-foreground">{tipoParceiro[parceiro.partner_type]}</p>
-      </div>
-    </div>
-  );
-}
-
-function RedeAptus() {
-  const { data: parceiros = [] } = useQuery({
-    queryKey: ['parceiros_landing_publica'],
-    queryFn: async () => {
-      const { data, error } = await (supabase as SupabaseClient<LandingPublicSchema>)
-        .from('landing_partners_public')
-        .select('id,partner_type,display_name,logo_url')
-        .order('display_name');
-      if (error) throw error;
-      return (data ?? []) as ParceiroLanding[];
-    },
-  });
-
-  if (parceiros.length === 0) return null;
-
-  return (
-    <section id="rede-aptus" aria-labelledby="parceiros-aptus" className="scroll-mt-20 overflow-hidden border-b border-border py-16 sm:py-20">
-      <div className={CONTENTOR}>
-        <Revelar className="mb-8">
-          <Etiqueta>Rede Aptus</Etiqueta>
-          <h2 id="parceiros-aptus" className="ap-brand mt-4 text-3xl font-semibold">Quem já está connosco</h2>
-        </Revelar>
-        <div
-          role="list"
-          aria-label="Empresas, fornecedores e financiadores"
-          tabIndex={0}
-          className="giro-partners-viewport overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          <div className="giro-partners-track flex w-max py-2">
-            <div className="flex gap-4 pr-4">
-              {parceiros.map(p => <CartaoParceiro key={p.id} parceiro={p} />)}
-            </div>
-            <div className="giro-partners-clone flex gap-4 pr-4" aria-hidden="true">
-              {parceiros.map(p => <CartaoParceiro key={`clone-${p.id}`} parceiro={p} />)}
-            </div>
-          </div>
-        </div>
-        <p className="mt-5 text-xs text-muted-foreground">
-          A presença na rede não representa recomendação nem garantia da Aptus.
-        </p>
-      </div>
-    </section>
-  );
-}
-
 /* ───────────── Perguntas ───────────── */
 const PERGUNTAS = [
   { p: 'A Aptus concede financiamento?', r: 'Não. A Aptus prepara e apresenta a prova. O financiador analisa o pedido, decide e, se aprovar, faz o desembolso.' },
   { p: 'A Aptus compra ou antecipa as minhas facturas?', r: 'Não. A Aptus não compra facturas nem antecipa recebíveis.' },
   { p: 'Quem vê os meus dados?', r: 'Os dados são da tua empresa. Só são partilhados com o financiador que escolheres, com o teu consentimento e para o pedido em causa.' },
-  { p: 'Tenho de comprar a um fornecedor da Rede Aptus?', r: 'Não. A Rede Aptus é opcional. O financiador define o caminho possível para a compra.' },
 ];
 
 function Perguntas() {
@@ -479,7 +380,6 @@ export default function LandingPage() {
         <Principal />
         <ComoFunciona />
         <Principios />
-        <RedeAptus />
         <Perguntas />
         <ChamadaFinal />
       </main>

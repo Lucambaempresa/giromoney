@@ -20,9 +20,11 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resendMessage, setResendMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
 
-  const { signIn, user, role } = useAuth();
+  const { signIn, resendSignupConfirmation, user, role } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
@@ -36,6 +38,7 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setResendMessage(null);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) {
       setError('Indica um endereço de email válido.');
       return;
@@ -46,11 +49,37 @@ export default function Login() {
     try {
       const email = identifier.trim().toLowerCase();
       const { error: signInError } = await signIn(email, password);
-      if (signInError) setError('Dados incorrectos. Tenta novamente.');
+      if (signInError) {
+        const code = 'code' in signInError && typeof signInError.code === 'string' ? signInError.code : null;
+        if (code === 'email_not_confirmed') {
+          setError('Este email ainda não foi confirmado. Podes pedir um novo link abaixo.');
+        } else {
+          setError('Dados incorrectos. Tenta novamente.');
+        }
+      }
     } catch {
       setError('Erro de ligação. Tenta novamente.');
     }
     setLoading(false);
+  };
+
+  const reenviarConfirmacao = async () => {
+    const email = identifier.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Indica um endereço de email válido antes de pedir o reenvio.');
+      return;
+    }
+    setError(null);
+    setResendMessage(null);
+    setResendingConfirmation(true);
+    const { error: resendError } = await resendSignupConfirmation(email);
+    setResendingConfirmation(false);
+    if (resendError) {
+      console.error('Could not request signup confirmation email:', resendError);
+      setResendMessage('Não foi possível solicitar o reenvio agora. Aguarda alguns minutos e tenta novamente.');
+      return;
+    }
+    setResendMessage('Se esta conta ainda estiver por confirmar, será enviado um novo email. Verifica também o spam ou a quarentena da empresa.');
   };
 
   return (
@@ -157,6 +186,21 @@ export default function Login() {
               {loading ? 'A entrar' : 'Entrar'}
             </Button>
           </form>
+
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="text-sm text-muted-foreground">Não recebeste o email de confirmação?</p>
+            <Button
+              type="button"
+              variant="link"
+              className="px-0"
+              onClick={reenviarConfirmacao}
+              disabled={resendingConfirmation || loading}
+            >
+              {resendingConfirmation ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {resendingConfirmation ? 'A solicitar reenvio' : 'Reenviar confirmação'}
+            </Button>
+            {resendMessage && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{resendMessage}</p>}
+          </div>
 
           <p className="text-sm text-muted-foreground text-center mt-8">
             Ainda não tens conta?{' '}

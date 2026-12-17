@@ -31,7 +31,7 @@ function AccessMessage({ title, children }: { title: string; children: ReactNode
 }
 
 export function ProtectedRoute({ children, allowedRoles, allowGuest = false, blockGuest = false }: ProtectedRouteProps) {
-  const { user, role, profile, loading } = useAuth();
+  const { user, role, profile, loading, accessSetupError } = useAuth();
   const { isGuest } = useGuest();
   const { activeAccount, loading: accountLoading, error: accountError } = useActiveAccount();
   const location = useLocation();
@@ -43,6 +43,13 @@ export function ProtectedRoute({ children, allowedRoles, allowGuest = false, blo
   if (!user) {
     if (isGuest && allowGuest && !blockGuest) return <>{children}</>;
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (accessSetupError || !role) {
+    return <AccessMessage title="Acesso da conta por configurar">
+      A tua sessão está confirmada, mas não foi possível determinar o tipo de conta ou carregar o teu perfil.
+      Termina a sessão e entra novamente. Se o problema continuar, contacta a administração para corrigir o perfil e a função de acesso.
+    </AccessMessage>;
   }
 
   if (role !== 'admin' && profile?.is_blocked) {

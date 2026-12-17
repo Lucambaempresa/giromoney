@@ -21,11 +21,13 @@ export interface PedidoBanco {
 export type RequisitoDocumentoCredito =
   Database['public']['Tables']['bank_credit_requirements']['Row'];
 
+const QUERY_PAGE_SIZE = 500;
+
 export function useMeuBanco() {
-  const { user } = useAuth();
+  const { user, role, workspaceRole } = useAuth();
   return useQuery({
     queryKey: ['meu_banco', user?.id],
-    enabled: !!user,
+    enabled: !!user && (role === 'banco' || workspaceRole === 'banco'),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('bancos_parceiros')
@@ -57,19 +59,30 @@ export function useRequisitosBanco(bankId?: string, includeInactive = false) {
   });
 }
 
-export function usePedidosBanco(bancoId?: string) {
+export function usePedidosBanco(bancoId?: string, polling = false) {
   return useQuery({
     queryKey: ['pedidos_banco', bancoId],
     enabled: !!bancoId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('pedidos_credito')
-        .select('*')
-        .eq('banco_id', bancoId!)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as unknown as PedidoBanco[];
+      const pedidos: PedidoBanco[] = [];
+      for (let from = 0; ; from += QUERY_PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('pedidos_credito')
+          .select('*')
+          .eq('banco_id', bancoId!)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + QUERY_PAGE_SIZE - 1);
+        if (error) throw error;
+        const page = (data ?? []) as unknown as PedidoBanco[];
+        pedidos.push(...page);
+        if (page.length < QUERY_PAGE_SIZE) return pedidos;
+      }
     },
+    placeholderData: (previousData, previousQuery) =>
+      previousQuery?.queryKey[1] === bancoId ? previousData : undefined,
+    refetchInterval: polling ? 30_000 : false,
+    refetchIntervalInBackground: false,
   });
 }
 
@@ -85,7 +98,7 @@ export function useDecidirPedido() {
       taxaJuro?: number;
       taxaJuroPeriodo?: string;
     }) => {
-      const { error } = await supabase.rpc('decide_giro_credit_request', {
+      const { error } = await supabase.rpc('decide_giro_credit_request_v2', {
         _pedido_id: input.pedido.id,
         _decisao: input.decisao,
         _observacoes: input.observacoes || null,
@@ -98,13 +111,28 @@ export function useDecidirPedido() {
       });
       if (error) throw error;
     },
-    onSuccess: () => {
+    onMutate: async ({ pedido, decisao }) => {
+      await qc.cancelQueries({ queryKey: ['pedidos_banco'] });
+      const previousPedidos = qc.getQueriesData<PedidoBanco[]>({ queryKey: ['pedidos_banco'] });
+      qc.setQueriesData<PedidoBanco[]>({ queryKey: ['pedidos_banco'] }, current =>
+        current?.map(item => item.id === pedido.id ? { ...item, estado: decisao } : item),
+      );
+      return { previousPedidos };
+    },
+    onError: (error: Error, _input, context) => {
+      context?.previousPedidos.forEach(([queryKey, previous]) => {
+        qc.setQueryData(queryKey, previous);
+      });
+      toast.error(error.message);
+    },
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['pedidos_banco'] });
       qc.invalidateQueries({ queryKey: ['desembolsos_banco'] });
       qc.invalidateQueries({ queryKey: ['papel_eventos'] });
+    },
+    onSuccess: () => {
       toast.success('Decisão registada na Aptus.');
     },
-    onError: (e: Error) => toast.error(e.message),
   });
 }
 
@@ -139,13 +167,20 @@ export function useDesembolsosBanco(bancoId?: string) {
     queryKey: ['desembolsos_banco', bancoId],
     enabled: !!bancoId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('desembolsos')
-        .select('*')
-        .eq('banco_id', bancoId!)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data ?? []) as unknown as Desembolso[];
+      const desembolsos: Desembolso[] = [];
+      for (let from = 0; ; from += QUERY_PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('desembolsos')
+          .select('*')
+          .eq('banco_id', bancoId!)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + QUERY_PAGE_SIZE - 1);
+        if (error) throw error;
+        const page = (data ?? []) as unknown as Desembolso[];
+        desembolsos.push(...page);
+        if (page.length < QUERY_PAGE_SIZE) return desembolsos;
+      }
     },
   });
 }
@@ -156,20 +191,42 @@ export function useReembolsosBanco(desembolsos: Desembolso[]) {
     queryKey: ['reembolsos_banco', ids],
     enabled: ids.length > 0,
     queryFn: async () => {
-      const { data: parcelas, error: parcelasError } = await supabase
-        .from('reembolso_parcelas')
-        .select('*')
-        .in('desembolso_id', ids)
-        .order('numero_parcela');
-      if (parcelasError) throw parcelasError;
-      const parcelaIds = (parcelas ?? []).map(item => item.id);
-      const pagamentos = parcelaIds.length
-        ? await supabase.from('reembolso_pagamentos').select('*').in('parcela_id', parcelaIds)
-        : { data: [], error: null };
-      if (pagamentos.error) throw pagamentos.error;
-      return (parcelas ?? []).map(parcela => ({
+      if (ids.length === 0) return [];
+      const parcelas: ReembolsoParcela[] = [];
+      for (let idFrom = 0; idFrom < ids.length; idFrom += QUERY_PAGE_SIZE) {
+        const desembolsoIds = ids.slice(idFrom, idFrom + QUERY_PAGE_SIZE);
+        for (let from = 0; ; from += QUERY_PAGE_SIZE) {
+          const { data, error } = await supabase
+            .from('reembolso_parcelas')
+            .select('*')
+            .in('desembolso_id', desembolsoIds)
+            .order('numero_parcela')
+            .order('id')
+            .range(from, from + QUERY_PAGE_SIZE - 1);
+          if (error) throw error;
+          parcelas.push(...(data ?? []));
+          if ((data ?? []).length < QUERY_PAGE_SIZE) break;
+        }
+      }
+      const parcelaIds = parcelas.map(item => item.id);
+      const pagamentos: ReembolsoPagamento[] = [];
+      for (let from = 0; from < parcelaIds.length; from += QUERY_PAGE_SIZE) {
+        const batchIds = parcelaIds.slice(from, from + QUERY_PAGE_SIZE);
+        for (let pageFrom = 0; ; pageFrom += QUERY_PAGE_SIZE) {
+          const { data, error } = await supabase
+            .from('reembolso_pagamentos')
+            .select('*')
+            .in('parcela_id', batchIds)
+            .order('id')
+            .range(pageFrom, pageFrom + QUERY_PAGE_SIZE - 1);
+          if (error) throw error;
+          pagamentos.push(...(data ?? []));
+          if ((data ?? []).length < QUERY_PAGE_SIZE) break;
+        }
+      }
+      return parcelas.map(parcela => ({
         ...parcela,
-        pagamentos: (pagamentos.data ?? []).filter(item => item.parcela_id === parcela.id),
+        pagamentos: pagamentos.filter(item => item.parcela_id === parcela.id),
       }));
     },
   });
@@ -319,14 +376,19 @@ export function useGiroEventos(bancoId?: string) {
     queryKey: ['papel_eventos', bancoId],
     enabled: !!bancoId,
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('papel_eventos')
-        .select('*')
-        .eq('banco_id', bancoId!)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return data ?? [];
+      const eventos = [];
+      for (let from = 0; ; from += QUERY_PAGE_SIZE) {
+        const { data, error } = await supabase
+          .from('papel_eventos')
+          .select('*')
+          .eq('banco_id', bancoId!)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, from + QUERY_PAGE_SIZE - 1);
+        if (error) throw error;
+        eventos.push(...(data ?? []));
+        if ((data ?? []).length < QUERY_PAGE_SIZE) return eventos;
+      }
     },
   });
 }

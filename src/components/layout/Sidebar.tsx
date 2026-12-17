@@ -6,7 +6,7 @@ import { canViewPage, getPagePermissionKey, isCompanyAccountAdmin } from '@/lib/
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
-  LayoutDashboard, FileText, FolderOpen, Wallet, Network, BarChart3, Umbrella, ReceiptText,
+  LayoutDashboard, FileText, FolderOpen, Wallet, BarChart3, Umbrella, ReceiptText,
   Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck, Users, MessageSquare,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
@@ -38,16 +38,29 @@ const NAV: NavItem[] = [
   { icon: Users,           label: 'Membros da empresa', href: '/empresa/membros', grupo: 'empresa' },
   { icon: Wallet,          label: 'Dinheiro',           href: '/dinheiro',      grupo: 'empresa' },
   { icon: BarChart3,       label: 'Sazonalidade',       href: '/sazonalidade',  grupo: 'empresa' },
-  { icon: Network,         label: 'Rede Aptus',          href: '/rede-giro',     grupo: 'empresa' },
   { icon: Umbrella,        label: 'Seguros PME',        href: '/seguros',       grupo: 'empresa' },
 
   { icon: Landmark,        label: 'Pedidos recebidos',  href: '/banco',         grupo: 'financiador' },
   { icon: History,         label: 'Acessos',            href: '/auditoria',     grupo: 'financiador' },
 
   { icon: Bell,            label: 'Notificações',       href: '/notificacoes',  grupo: 'sistema', contaAvisos: true },
-  { icon: ShieldCheck,     label: 'Utilizadores e alertas', href: '/admin',     grupo: 'sistema' },
+  { icon: ShieldCheck,     label: 'Administração',      href: '/admin',        grupo: 'sistema' },
+  { icon: Users,           label: 'Aprovações de contas', href: '/admin?section=users&status=pending', grupo: 'sistema' },
+  { icon: Landmark,        label: 'Licenças BNA',       href: '/admin?section=financiadores', grupo: 'sistema' },
+  { icon: ShieldCheck,     label: 'Licenças ARSEG',     href: '/admin?section=seguradoras', grupo: 'sistema' },
   { icon: MessageSquare,   label: 'Comunicações',       href: '/admin/comunicacoes', grupo: 'sistema' },
   { icon: Settings,        label: 'Configurações',      href: '/configuracoes', grupo: 'sistema' },
+];
+
+const FINANCIER_NAV: NavItem[] = [
+  { icon: LayoutDashboard, label: 'Visão geral', href: '/financiador/dashboard', grupo: 'financiador' },
+  { icon: Landmark, label: 'Pedidos', href: '/financiador/pedidos', grupo: 'financiador' },
+  { icon: Wallet, label: 'Carteira', href: '/financiador/carteira', grupo: 'financiador' },
+  { icon: History, label: 'Acessos', href: '/auditoria', grupo: 'financiador' },
+  { icon: FileText, label: 'Critérios da instituição', href: '/financiador/configuracoes', grupo: 'financiador' },
+  { icon: Users, label: 'Equipa', href: '/financiador/equipa', grupo: 'financiador' },
+  { icon: Bell, label: 'Notificações', href: '/notificacoes', grupo: 'sistema', contaAvisos: true },
+  { icon: Settings, label: 'Definições', href: '/configuracoes', grupo: 'sistema' },
 ];
 
 const GRUPOS: { id: Grupo; label: string }[] = [
@@ -130,8 +143,9 @@ function NavLink({
 /* ═══════════════════════════════════════════════════ */
 export function Sidebar() {
   const location = useLocation();
-  const { profile, role, user } = useAuth();
+  const { profile, role, workspaceRole, user } = useAuth();
   const { activeAccount } = useActiveAccount();
+  const activeRole = workspaceRole ?? role;
 
   const [recolhida, setRecolhida] = useState(() => {
     try { return localStorage.getItem(CHAVE_RECOLHIDA) === '1'; } catch { return false; }
@@ -161,17 +175,25 @@ export function Sidebar() {
     return () => { cancelado = true; };
   }, [user?.id, location.pathname]);
 
-  const perfilAtivo = role as AppRole | null | undefined;
-  const itens = NAV.filter(item => {
-    if (!canViewPage(perfilAtivo, item.href)) return false;
+  const perfilAtivo = activeRole as AppRole | null | undefined;
+  const navegacao = perfilAtivo === 'banco' ? FINANCIER_NAV : NAV;
+  const itens = navegacao.filter(item => {
+    if (!canViewPage(perfilAtivo, item.href.split('?')[0])) return false;
     const permissionKey = getPagePermissionKey(item.href);
     if (perfilAtivo !== 'admin' && permissionKey && profile?.page_permissions?.[permissionKey] === false) return false;
     if (item.href === '/empresa/membros' && !isCompanyAccountAdmin(activeAccount)) return false;
     return true;
   });
 
-  const estaAtivo = (href: string) =>
-    location.pathname === href || (href !== '/admin' && location.pathname.startsWith(`${href}/`));
+  const estaAtivo = (href: string) => {
+    const [path, query] = href.split('?');
+    const pathIsActive = location.pathname === path || (path !== '/admin' && location.pathname.startsWith(`${path}/`));
+    if (!pathIsActive) return false;
+    if (!query) return path !== '/admin' || !new URLSearchParams(location.search).has('section');
+    return Array.from(new URLSearchParams(query)).every(([key, value]) =>
+      new URLSearchParams(location.search).get(key) === value
+    );
+  };
 
   const nomeDoPerfil = perfilAtivo ? ROLE_LABELS[perfilAtivo] ?? perfilAtivo : 'Utilizador';
 
@@ -186,8 +208,8 @@ export function Sidebar() {
       {/* Cabeçalho */}
       <div className={cn('flex h-[60px] shrink-0 items-center px-3', recolhida && 'justify-center')}>
         <Link
-          to="/dashboard"
-          aria-label="Aptus, ir para o resumo"
+          to={perfilAtivo === 'banco' ? '/financiador/dashboard' : '/dashboard'}
+          aria-label={perfilAtivo === 'banco' ? 'Aptus, ir para a visão geral' : 'Aptus, ir para o resumo'}
           className="flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">

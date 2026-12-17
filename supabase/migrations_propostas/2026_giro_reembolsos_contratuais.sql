@@ -1,3 +1,8 @@
+-- Proposta: mantém public.decide_giro_credit_request(uuid, text, text, numeric)
+-- intacta, acrescenta uma sobrecarga de compatibilidade de 7 argumentos e
+-- expõe as novas condições contratuais por uma RPC v2.
+-- Executa a migração antes de publicar o cliente que chama a RPC v2.
+
 ALTER TABLE public.credito_decisoes
   ADD COLUMN IF NOT EXISTS taxa_juro_periodo text;
 
@@ -7,16 +12,14 @@ ALTER TABLE public.credito_decisoes
   ADD CONSTRAINT credito_decisoes_taxa_juro_periodo_check
   CHECK (taxa_juro_periodo IS NULL OR taxa_juro_periodo IN ('mensal', 'anual', 'flat', 'outro', 'sem_juros'));
 
-DROP FUNCTION IF EXISTS public.decide_giro_credit_request(uuid, text, text, numeric);
-
-CREATE OR REPLACE FUNCTION public.decide_giro_credit_request(
+CREATE OR REPLACE FUNCTION public.decide_giro_credit_request_v2(
   _pedido_id uuid,
   _decisao text,
-  _observacoes text,
-  _valor_aprovado numeric,
-  _prazo_meses integer,
-  _taxa_juro numeric,
-  _taxa_juro_periodo text
+  _observacoes text DEFAULT NULL,
+  _valor_aprovado numeric DEFAULT NULL,
+  _prazo_meses integer DEFAULT NULL,
+  _taxa_juro numeric DEFAULT NULL,
+  _taxa_juro_periodo text DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -30,6 +33,8 @@ DECLARE
   destination_iban text;
   destination_bank text;
   approved_amount numeric;
+  documentation_complete boolean;
+  generated_reference text;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Sessão autenticada obrigatória.';
@@ -68,6 +73,15 @@ BEGIN
   END IF;
 
   IF _decisao = 'aprovado' THEN
+    IF to_regprocedure('public.financiador_documentacao_completa(uuid)') IS NOT NULL THEN
+      EXECUTE 'SELECT public.financiador_documentacao_completa($1)'
+        INTO documentation_complete
+        USING bank_id;
+      IF NOT COALESCE(documentation_complete, false) THEN
+        RAISE EXCEPTION 'Financiamento bloqueado: a licença e todos os documentos obrigatórios têm de estar aceites e válidos.';
+      END IF;
+    END IF;
+
     approved_amount := COALESCE(_valor_aprovado, request_row.valor_solicitado);
     IF approved_amount <= 0 OR approved_amount > request_row.valor_solicitado THEN
       RAISE EXCEPTION 'O valor aprovado deve ser maior que zero e não pode exceder o valor solicitado.';
@@ -110,13 +124,49 @@ BEGIN
     ) VALUES (
       request_row.id, decision_id, bank_id, request_row.user_id,
       destination_iban, destination_bank, approved_amount, 'pendente'
-    );
+    ) RETURNING id INTO disbursement_id;
+
+    IF to_regprocedure('public.gerar_referencia_financiamento(uuid)') IS NOT NULL THEN
+      EXECUTE 'SELECT public.gerar_referencia_financiamento($1)'
+        INTO generated_reference
+        USING disbursement_id;
+    END IF;
   END IF;
   RETURN decision_id;
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.decide_giro_credit_request(uuid, text, text, numeric, integer, numeric, text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.decide_giro_credit_request_v2(uuid, text, text, numeric, integer, numeric, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.decide_giro_credit_request_v2(uuid, text, text, numeric, integer, numeric, text) TO authenticated;
+
+-- Compatibilidade temporária com versões do cliente que ainda chamam o nome
+-- antigo enviando as sete condições contratuais.
+CREATE OR REPLACE FUNCTION public.decide_giro_credit_request(
+  _pedido_id uuid,
+  _decisao text,
+  _observacoes text,
+  _valor_aprovado numeric,
+  _prazo_meses integer,
+  _taxa_juro numeric,
+  _taxa_juro_periodo text
+)
+RETURNS uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT public.decide_giro_credit_request_v2(
+    _pedido_id,
+    _decisao,
+    _observacoes,
+    _valor_aprovado,
+    _prazo_meses,
+    _taxa_juro,
+    _taxa_juro_periodo
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.decide_giro_credit_request(uuid, text, text, numeric, integer, numeric, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.decide_giro_credit_request(uuid, text, text, numeric, integer, numeric, text) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.log_decisao_evento()

@@ -8,6 +8,7 @@ describe('page access rules', () => {
     expect(canViewPage('banco', '/empresa/membros')).toBe(false);
     expect(canViewPage('admin', '/financiador/pedidos/123')).toBe(false);
     expect(canViewPage('admin', '/admin/comunicacoes')).toBe(true);
+    expect(canViewPage('admin', '/admin?section=financiadores')).toBe(true);
     expect(canViewPage('admin', '/dashboard')).toBe(true);
     expect(canViewPage('admin', '/saft')).toBe(false);
     expect(canViewPage('admin', '/perfil')).toBe(true);
@@ -18,6 +19,12 @@ describe('page access rules', () => {
     expect(resolveAppRole(['operador', 'admin'])).toBe('admin');
     expect(resolveAppRole(['operador', 'contador'])).toBe('operador');
     expect(resolveAppRole([])).toBeNull();
+  });
+
+  it('prefers the account type only when its matching role is already assigned', () => {
+    expect(resolveAppRole(['operador', 'banco'], 'banco')).toBe('banco');
+    expect(resolveAppRole(['operador'], 'banco')).toBe('operador');
+    expect(resolveAppRole(['operador', 'admin'], 'banco')).toBe('admin');
   });
 
   it('requires an active company account for company workspace routes', () => {

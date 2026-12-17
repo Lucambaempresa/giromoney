@@ -245,10 +245,13 @@ export type Database = {
           created_at: string
           email_analista: string | null
           id: string
+          licenca_bna: string | null
+          licenca_verificada: boolean
           logo_url: string | null
           nome: string
           owner_user_id: string | null
           sigla: string | null
+          tipo: string
           updated_at: string
         }
         Insert: {
@@ -257,10 +260,13 @@ export type Database = {
           created_at?: string
           email_analista?: string | null
           id?: string
+          licenca_bna?: string | null
+          licenca_verificada?: boolean
           logo_url?: string | null
           nome: string
           owner_user_id?: string | null
           sigla?: string | null
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -269,10 +275,13 @@ export type Database = {
           created_at?: string
           email_analista?: string | null
           id?: string
+          licenca_bna?: string | null
+          licenca_verificada?: boolean
           logo_url?: string | null
           nome?: string
           owner_user_id?: string | null
           sigla?: string | null
+          tipo?: string
           updated_at?: string
         }
         Relationships: []
@@ -916,6 +925,7 @@ export type Database = {
           id: string
           mime_type: string | null
           notas: string | null
+          pedido_id: string | null
           tipo: string
           updated_at: string
           user_id: string
@@ -929,6 +939,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           notas?: string | null
+          pedido_id?: string | null
           tipo: string
           updated_at?: string
           user_id: string
@@ -942,6 +953,7 @@ export type Database = {
           id?: string
           mime_type?: string | null
           notas?: string | null
+          pedido_id?: string | null
           tipo?: string
           updated_at?: string
           user_id?: string
@@ -954,7 +966,211 @@ export type Database = {
             referencedRelation: "empresas"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "documentos_adicionais_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_credito"
+            referencedColumns: ["id"]
+          },
         ]
+      }
+      communication_campaign_contacts: {
+        Row: {
+          campaign_id: string
+          contact_id: string
+          created_at: string
+        }
+        Insert: {
+          campaign_id: string
+          contact_id: string
+          created_at?: string
+        }
+        Update: {
+          campaign_id?: string
+          contact_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_campaign_contacts_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "communication_campaigns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "communication_campaign_contacts_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "communication_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_campaigns: {
+        Row: {
+          body: string
+          channel: "sms" | "whatsapp"
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          status: "draft"
+          template_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel: "sms" | "whatsapp"
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          status?: "draft"
+          template_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: "sms" | "whatsapp"
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          status?: "draft"
+          template_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "communication_campaigns_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "communication_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      communication_contacts: {
+        Row: {
+          channels: ("sms" | "whatsapp")[]
+          consent_revoked_at: string | null
+          consent_source: string | null
+          consented_at: string | null
+          created_at: string
+          created_by: string
+          id: string
+          marketing_opt_in: boolean
+          name: string
+          phone: string
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          channels?: ("sms" | "whatsapp")[]
+          consent_revoked_at?: string | null
+          consent_source?: string | null
+          consented_at?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          marketing_opt_in?: boolean
+          name: string
+          phone: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          channels?: ("sms" | "whatsapp")[]
+          consent_revoked_at?: string | null
+          consent_source?: string | null
+          consented_at?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          marketing_opt_in?: boolean
+          name?: string
+          phone?: string
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      communication_templates: {
+        Row: {
+          body: string
+          channel: "sms" | "whatsapp"
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          purpose: "marketing" | "transactional"
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          channel: "sms" | "whatsapp"
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          purpose: "marketing" | "transactional"
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          channel?: "sms" | "whatsapp"
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          purpose?: "marketing" | "transactional"
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      consent_events: {
+        Row: {
+          accepted_at: string
+          bank_id: string | null
+          consent_type: string
+          created_at: string
+          document_version: string
+          granted: boolean
+          id: string
+          ip_address: string | null
+          request_id: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          accepted_at?: string
+          bank_id?: string | null
+          consent_type: string
+          created_at?: string
+          document_version: string
+          granted: boolean
+          id?: string
+          ip_address?: string | null
+          request_id?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          bank_id?: string | null
+          consent_type?: string
+          created_at?: string
+          document_version?: string
+          granted?: boolean
+          id?: string
+          ip_address?: string | null
+          request_id?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       empresa_membros: {
         Row: {
@@ -1515,6 +1731,42 @@ export type Database = {
         }
         Relationships: []
       }
+      landing_partners: {
+        Row: {
+          created_at: string
+          created_by: string
+          display_name: string
+          id: string
+          logo_url: string
+          partner_type: "empresa" | "fornecedor" | "financiador"
+          published: boolean
+          source_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          display_name: string
+          id?: string
+          logo_url: string
+          partner_type: "empresa" | "fornecedor" | "financiador"
+          published?: boolean
+          source_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          display_name?: string
+          id?: string
+          logo_url?: string
+          partner_type?: "empresa" | "fornecedor" | "financiador"
+          published?: boolean
+          source_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -1542,6 +1794,99 @@ export type Database = {
           title?: string
           type?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      rede_fornecedores: {
+        Row: {
+          autor_user_id: string
+          categoria: string
+          contacto_email: string | null
+          contacto_telefone: string | null
+          created_at: string
+          descricao: string | null
+          estado: string
+          fornecedor_user_id: string | null
+          hash_conteudo: string | null
+          id: string
+          nif: string
+          nome_comercial: string
+          updated_at: string
+          verificado_em: string | null
+          verificado_por: string | null
+        }
+        Insert: {
+          autor_user_id: string
+          categoria: string
+          contacto_email?: string | null
+          contacto_telefone?: string | null
+          created_at?: string
+          descricao?: string | null
+          estado?: string
+          fornecedor_user_id?: string | null
+          hash_conteudo?: string | null
+          id?: string
+          nif: string
+          nome_comercial: string
+          updated_at?: string
+          verificado_em?: string | null
+          verificado_por?: string | null
+        }
+        Update: {
+          autor_user_id?: string
+          categoria?: string
+          contacto_email?: string | null
+          contacto_telefone?: string | null
+          created_at?: string
+          descricao?: string | null
+          estado?: string
+          fornecedor_user_id?: string | null
+          hash_conteudo?: string | null
+          id?: string
+          nif?: string
+          nome_comercial?: string
+          updated_at?: string
+          verificado_em?: string | null
+          verificado_por?: string | null
+        }
+        Relationships: []
+      }
+      seguradoras_parceiras: {
+        Row: {
+          ativo: boolean
+          created_at: string
+          id: string
+          licenca_arseg: string
+          licenca_verificada: boolean
+          nif: string
+          nome: string
+          owner_user_id: string
+          produtos: string[]
+          updated_at: string
+        }
+        Insert: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          licenca_arseg: string
+          licenca_verificada?: boolean
+          nif: string
+          nome: string
+          owner_user_id: string
+          produtos?: string[]
+          updated_at?: string
+        }
+        Update: {
+          ativo?: boolean
+          created_at?: string
+          id?: string
+          licenca_arseg?: string
+          licenca_verificada?: boolean
+          nif?: string
+          nome?: string
+          owner_user_id?: string
+          produtos?: string[]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1728,6 +2073,50 @@ export type Database = {
           },
         ]
       }
+      pedido_mensagens: {
+        Row: {
+          author_user_id: string
+          body: string | null
+          created_at: string
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          id: string
+          mime_type: string | null
+          pedido_id: string
+        }
+        Insert: {
+          author_user_id: string
+          body?: string | null
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          pedido_id: string
+        }
+        Update: {
+          author_user_id?: string
+          body?: string | null
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          id?: string
+          mime_type?: string | null
+          pedido_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pedido_mensagens_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_credito"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       produtos: {
         Row: {
           barcode: string | null
@@ -1799,12 +2188,16 @@ export type Database = {
           approved_by: string | null
           avatar_url: string | null
           bi_numero: string | null
+          block_reason: string | null
+          blocked_at: string | null
+          blocked_by: string | null
           created_at: string
           data_nascimento: string | null
           email: string
           faktura_id: string | null
           iban_institucional: string | null
           id: string
+          is_blocked: boolean
           id_doc_back_url: string | null
           id_doc_front_url: string | null
           id_doc_nif_url: string | null
@@ -1814,6 +2207,7 @@ export type Database = {
           morada: string | null
           nif: string | null
           nome: string
+          page_permissions: Record<string, boolean>
           produtos_seguro: string[] | null
           referral_code: string | null
           referred_by: string | null
@@ -1835,12 +2229,16 @@ export type Database = {
           approved_by?: string | null
           avatar_url?: string | null
           bi_numero?: string | null
+          block_reason?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
           created_at?: string
           data_nascimento?: string | null
           email: string
           faktura_id?: string | null
           iban_institucional?: string | null
           id?: string
+          is_blocked?: boolean
           id_doc_back_url?: string | null
           id_doc_front_url?: string | null
           id_doc_nif_url?: string | null
@@ -1850,6 +2248,7 @@ export type Database = {
           morada?: string | null
           nif?: string | null
           nome: string
+          page_permissions?: Record<string, boolean>
           produtos_seguro?: string[] | null
           referral_code?: string | null
           referred_by?: string | null
@@ -1871,12 +2270,16 @@ export type Database = {
           approved_by?: string | null
           avatar_url?: string | null
           bi_numero?: string | null
+          block_reason?: string | null
+          blocked_at?: string | null
+          blocked_by?: string | null
           created_at?: string
           data_nascimento?: string | null
           email?: string
           faktura_id?: string | null
           iban_institucional?: string | null
           id?: string
+          is_blocked?: boolean
           id_doc_back_url?: string | null
           id_doc_front_url?: string | null
           id_doc_nif_url?: string | null
@@ -1886,6 +2289,7 @@ export type Database = {
           morada?: string | null
           nif?: string | null
           nome?: string
+          page_permissions?: Record<string, boolean>
           produtos_seguro?: string[] | null
           referral_code?: string | null
           referred_by?: string | null
@@ -2082,13 +2486,17 @@ export type Database = {
           id: string
           nif_ficheiro: string | null
           num_documentos: number
+          pedido_id: string | null
           periodo_fim: string | null
           periodo_inicio: string | null
           periodo_label: string | null
           produtos: Json
+          revisado_em: string | null
+          revisado_por: string | null
           software_cert_number: string | null
           total_vendas: number
           updated_at: string
+          validacao_notas: string | null
           user_id: string
           vendas_por_mes: Json
         }
@@ -2103,13 +2511,17 @@ export type Database = {
           id?: string
           nif_ficheiro?: string | null
           num_documentos?: number
+          pedido_id?: string | null
           periodo_fim?: string | null
           periodo_inicio?: string | null
           periodo_label?: string | null
           produtos?: Json
+          revisado_em?: string | null
+          revisado_por?: string | null
           software_cert_number?: string | null
           total_vendas?: number
           updated_at?: string
+          validacao_notas?: string | null
           user_id: string
           vendas_por_mes?: Json
         }
@@ -2124,13 +2536,17 @@ export type Database = {
           id?: string
           nif_ficheiro?: string | null
           num_documentos?: number
+          pedido_id?: string | null
           periodo_fim?: string | null
           periodo_inicio?: string | null
           periodo_label?: string | null
           produtos?: Json
+          revisado_em?: string | null
+          revisado_por?: string | null
           software_cert_number?: string | null
           total_vendas?: number
           updated_at?: string
+          validacao_notas?: string | null
           user_id?: string
           vendas_por_mes?: Json
         }
@@ -2140,6 +2556,13 @@ export type Database = {
             columns: ["empresa_id"]
             isOneToOne: false
             referencedRelation: "empresas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "saft_uploads_pedido_id_fkey"
+            columns: ["pedido_id"]
+            isOneToOne: false
+            referencedRelation: "pedidos_credito"
             referencedColumns: ["id"]
           },
         ]
@@ -2865,6 +3288,207 @@ export type Database = {
         }
         Relationships: []
       }
+      documentos_acessos: {
+        Row: {
+          actor_user_id: string
+          banco_id: string
+          created_at: string
+          documento_id: string
+          id: string
+        }
+        Insert: {
+          actor_user_id: string
+          banco_id: string
+          created_at?: string
+          documento_id: string
+          id?: string
+        }
+        Update: {
+          actor_user_id?: string
+          banco_id?: string
+          created_at?: string
+          documento_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documentos_acessos_banco_id_fkey"
+            columns: ["banco_id"]
+            isOneToOne: false
+            referencedRelation: "bancos_parceiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documentos_acessos_documento_id_fkey"
+            columns: ["documento_id"]
+            isOneToOne: false
+            referencedRelation: "documentos_financiador"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      documentos_financiador: {
+        Row: {
+          banco_id: string
+          created_at: string
+          emitido_em: string | null
+          estado: string
+          id: string
+          mime: string
+          motivo_recusa: string | null
+          nome_ficheiro: string
+          revisto_em: string | null
+          revisto_por: string | null
+          storage_path: string
+          submetido_por: string
+          tamanho: number
+          tipo_codigo: string
+          valido_ate: string | null
+          versao: number
+        }
+        Insert: {
+          banco_id: string
+          created_at?: string
+          emitido_em?: string | null
+          estado?: string
+          id?: string
+          mime: string
+          motivo_recusa?: string | null
+          nome_ficheiro: string
+          revisto_em?: string | null
+          revisto_por?: string | null
+          storage_path: string
+          submetido_por: string
+          tamanho: number
+          tipo_codigo: string
+          valido_ate?: string | null
+          versao?: number
+        }
+        Update: {
+          banco_id?: string
+          created_at?: string
+          emitido_em?: string | null
+          estado?: string
+          id?: string
+          mime?: string
+          motivo_recusa?: string | null
+          nome_ficheiro?: string
+          revisto_em?: string | null
+          revisto_por?: string | null
+          storage_path?: string
+          submetido_por?: string
+          tamanho?: number
+          tipo_codigo?: string
+          valido_ate?: string | null
+          versao?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "documentos_financiador_banco_id_fkey"
+            columns: ["banco_id"]
+            isOneToOne: false
+            referencedRelation: "bancos_parceiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documentos_financiador_tipo_codigo_fkey"
+            columns: ["tipo_codigo"]
+            isOneToOne: false
+            referencedRelation: "documentos_financiador_tipos"
+            referencedColumns: ["codigo"]
+          },
+        ]
+      }
+      documentos_financiador_tipos: {
+        Row: {
+          aplica_a: string[]
+          categoria: string
+          codigo: string
+          descricao: string
+          nome: string
+          obrigatorio: boolean
+          ordem: number
+          validade_meses: number | null
+        }
+        Insert: {
+          aplica_a: string[]
+          categoria: string
+          codigo: string
+          descricao: string
+          nome: string
+          obrigatorio?: boolean
+          ordem?: number
+          validade_meses?: number | null
+        }
+        Update: {
+          aplica_a?: string[]
+          categoria?: string
+          codigo?: string
+          descricao?: string
+          nome?: string
+          obrigatorio?: boolean
+          ordem?: number
+          validade_meses?: number | null
+        }
+        Relationships: []
+      }
+      financiador_referencia_contadores: {
+        Row: {
+          ano: number
+          ultimo_numero: number
+        }
+        Insert: {
+          ano: number
+          ultimo_numero: number
+        }
+        Update: {
+          ano?: number
+          ultimo_numero?: number
+        }
+        Relationships: []
+      }
+      financiador_referencias: {
+        Row: {
+          ano: number
+          banco_id: string
+          created_at: string
+          desembolso_id: string
+          numero: number
+          referencia: string
+        }
+        Insert: {
+          ano: number
+          banco_id: string
+          created_at?: string
+          desembolso_id: string
+          numero: number
+          referencia: string
+        }
+        Update: {
+          ano?: number
+          banco_id?: string
+          created_at?: string
+          desembolso_id?: string
+          numero?: number
+          referencia?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financiador_referencias_banco_id_fkey"
+            columns: ["banco_id"]
+            isOneToOne: false
+            referencedRelation: "bancos_parceiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "financiador_referencias_desembolso_id_fkey"
+            columns: ["desembolso_id"]
+            isOneToOne: true
+            referencedRelation: "desembolsos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -2882,17 +3506,56 @@ export type Database = {
         }
         Returns: string
       }
+      create_communication_campaign: {
+        Args: {
+          p_body: string
+          p_channel: "sms" | "whatsapp"
+          p_contact_ids: string[]
+          p_name: string
+          p_template_id: string | null
+        }
+        Returns: string
+      }
       decide_giro_credit_request: {
         Args: {
           _decisao: string
-          _observacoes: string | null
+          _observacoes?: string | null
           _pedido_id: string
-          _prazo_meses: number | null
-          _taxa_juro: number | null
-          _taxa_juro_periodo: string | null
-          _valor_aprovado: number | null
+          _valor_aprovado?: number | null
         }
         Returns: string
+      }
+      decide_giro_credit_request_v2: {
+        Args: {
+          _decisao: string
+          _observacoes?: string | null
+          _pedido_id: string
+          _prazo_meses?: number | null
+          _taxa_juro?: number | null
+          _taxa_juro_periodo?: string | null
+          _valor_aprovado?: number | null
+        }
+        Returns: string
+      }
+      financiador_documentacao_estado: {
+        Args: { _banco_id: string }
+        Returns: {
+          categoria: string
+          codigo: string
+          documento_id: string | null
+          descricao: string
+          estado: string
+          motivo_recusa: string | null
+          nome: string
+          obrigatorio: boolean
+          validade_meses: number | null
+          valido_ate: string | null
+          versao: number | null
+        }[]
+      }
+      financiador_pode_financiar: {
+        Args: { _banco_id: string }
+        Returns: boolean
       }
       generate_atcud: {
         Args: { _numero: string; _serie: string }
@@ -2903,6 +3566,10 @@ export type Database = {
         Args: { _serie: string; _user_id: string }
         Returns: string
       }
+      gerar_referencia_financiamento: {
+        Args: { _desembolso_id: string }
+        Returns: string
+      }
       issue_agt_document: {
         Args: { _document: Json; _empresa_id: string; _items: Json }
         Returns: string
@@ -2910,6 +3577,14 @@ export type Database = {
       registar_cronograma_reembolso: {
         Args: { _desembolso_id: string; _parcelas: Json }
         Returns: number
+      }
+      registar_acesso_documento_financiador: {
+        Args: { _documento_id: string }
+        Returns: string
+      }
+      referencia_prestacao: {
+        Args: { _numero_parcela: number; _referencia_base: string }
+        Returns: string
       }
       submeter_comprovativo_reembolso: {
         Args: {

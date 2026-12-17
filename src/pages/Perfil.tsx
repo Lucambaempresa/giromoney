@@ -82,6 +82,7 @@ function CampoPassword({
 
 export default function Perfil() {
   const { profile, role, workspaceRole, setWorkspaceRole, user } = useAuth();
+  const isFinancier = (workspaceRole ?? role) === 'banco';
 
   const [nome, setNome] = useState(profile?.nome || '');
   const [saving, setSaving] = useState(false);
@@ -150,7 +151,12 @@ export default function Perfil() {
   const corForca = forca <= 1 ? 'bg-destructive' : forca === 2 ? 'bg-primary/50' : 'bg-primary';
 
   return (
-    <MainLayout title="O meu perfil" description="Os teus dados de acesso e a segurança da conta.">
+    <MainLayout
+      title="O meu perfil"
+      description={isFinancier
+        ? 'Os teus dados de acesso e a segurança da conta da instituição.'
+        : 'Os teus dados de acesso e a segurança da conta.'}
+    >
       <div className="mx-auto max-w-3xl space-y-6">
 
         {/* Identidade */}
@@ -169,14 +175,20 @@ export default function Perfil() {
               {role && (
                 <Badge variant="secondary" className="mt-2 gap-1">
                   <Shield className="h-3 w-3" aria-hidden="true" />
-                  {ROLE_LABELS[role] || role}
+                  {ROLE_LABELS[(workspaceRole ?? role) as AppRole] || workspaceRole || role}
                 </Badge>
               )}
             </div>
             <div className="flex flex-wrap gap-2 sm:flex-col sm:items-stretch">
-              <Button asChild variant="outline" size="sm">
-                <Link to={ROTA_EMPRESA}><Building2 className="mr-1.5 h-4 w-4" aria-hidden="true" />A minha empresa</Link>
-              </Button>
+              {isFinancier ? (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={ROTA_CONFIGURACOES}><Building2 className="mr-1.5 h-4 w-4" aria-hidden="true" />Definições da instituição</Link>
+                </Button>
+              ) : (
+                <Button asChild variant="outline" size="sm">
+                  <Link to={ROTA_EMPRESA}><Building2 className="mr-1.5 h-4 w-4" aria-hidden="true" />A minha empresa</Link>
+                </Button>
+              )}
               <Button asChild variant="ghost" size="sm">
                 <Link to={ROTA_CONFIGURACOES}><Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />Avisos e privacidade</Link>
               </Button>
@@ -269,7 +281,9 @@ export default function Perfil() {
               <Lock className="h-4 w-4 text-primary-ink" aria-hidden="true" />Segurança
             </CardTitle>
             <CardDescription>
-              Esta conta pode partilhar dossiers com financiadores. Usa uma palavra-passe que não uses noutros sítios.
+              {isFinancier
+                ? 'Protege o acesso aos dados institucionais com uma palavra-passe que não uses noutros sítios.'
+                : 'Esta conta pode partilhar dossiers com financiadores. Usa uma palavra-passe que não uses noutros sítios.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -337,12 +351,21 @@ export default function Perfil() {
 
         <div role="note" className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
-          <p>
-            Quem recebe o teu dossier escolhes tu, e podes retirar o consentimento quando quiseres em{' '}
-            <Link to={ROTA_CONFIGURACOES} className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
-              Avisos e privacidade <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </Link>.
-          </p>
+          {isFinancier ? (
+            <p>
+              A Aptus regista decisões e alterações de estado. A leitura individual de dossier ainda não é registada. Consulta{' '}
+              <Link to="/auditoria" className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
+                Acessos e auditoria <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>.
+            </p>
+          ) : (
+            <p>
+              Quem recebe o teu dossier escolhes tu, e podes retirar o consentimento quando quiseres em{' '}
+              <Link to={ROTA_CONFIGURACOES} className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">
+                Avisos e privacidade <ArrowRight className="h-3 w-3" aria-hidden="true" />
+              </Link>.
+            </p>
+          )}
         </div>
       </div>
     </MainLayout>

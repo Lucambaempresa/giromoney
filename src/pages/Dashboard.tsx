@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
-import { Anel } from '@/components/brand/Anel';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -167,22 +166,6 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         )}
-
-        <Card className="rounded-2xl">
-          <CardContent className="flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center">
-            <Anel ativo={2} compacto />
-            <div className="flex-1 text-center sm:text-left">
-              <p className="text-xs font-medium text-muted-foreground">Exemplo ilustrativo · fase do pedido</p>
-              <h2 className="mt-1 font-display text-xl font-semibold">O teu ciclo</h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                Venda, dossier, pedido, desembolso, compra e reembolso — cada fase ligada à sua prova.
-              </p>
-            </div>
-            <Button asChild variant="outline">
-              <Link to="/dinheiro">Ver fluxo do dinheiro</Link>
-            </Button>
-          </CardContent>
-        </Card>
 
         {temDados && (
           <>

@@ -12,7 +12,6 @@ import {
   ShieldCheck,
   MessageSquare,
   UserRound,
-  Store,
   Calculator,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,29 +23,25 @@ const tomadorTabs = [
   { icon: ReceiptText, label: 'Proforma', href: '/proformas' },
   { icon: FileText, label: 'Fatura', href: '/faturas' },
   { icon: CreditCard, label: 'Crédito', href: '/credito' },
-  { icon: Store, label: 'Rede Aptus', href: '/rede-giro' },
   { icon: Building2, label: 'Empresa', href: '/empresa' },
 ] as const;
 const particularTabs = [
   { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
   { icon: Calculator, label: 'Simulador', href: '/simulador' },
-  { icon: Store, label: 'Rede Aptus', href: '/rede-giro' },
   { icon: UserRound, label: 'Perfil', href: '/perfil' },
 ] as const;
 const financiadorTabs = [
-  { icon: Landmark, label: 'Pedidos', href: '/banco' },
-  { icon: Store, label: 'Rede Aptus', href: '/rede-giro' },
+  { icon: LayoutDashboard, label: 'Visão geral', href: '/financiador/dashboard' },
+  { icon: Landmark, label: 'Pedidos', href: '/financiador/pedidos' },
+  { icon: CreditCard, label: 'Carteira', href: '/financiador/carteira' },
   { icon: ShieldCheck, label: 'Acessos', href: '/auditoria' },
-  { icon: UserRound, label: 'Perfil', href: '/perfil' },
 ] as const;
 const seguradoraTabs = [
-  { icon: Store, label: 'Rede Aptus', href: '/rede-giro' },
   { icon: ShieldCheck, label: 'Coberturas', href: '/seguros' },
   { icon: UserRound, label: 'Perfil', href: '/perfil' },
 ] as const;
 const adminTabs = [
   { icon: MessageSquare, label: 'Comunicações', href: '/admin/comunicacoes' },
-  { icon: Store, label: 'Rede Aptus', href: '/rede-giro' },
   { icon: LayoutDashboard, label: 'Resumo', href: '/dashboard' },
   { icon: UserRound, label: 'Perfil', href: '/perfil' },
 ] as const;
@@ -54,8 +49,8 @@ const adminTabs = [
 export const MobileTabBar = memo(function MobileTabBar() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, role } = useAuth();
-  const activeRole = role;
+  const { profile, role, workspaceRole } = useAuth();
+  const activeRole = workspaceRole ?? role;
 
   const handleNav = useCallback((href: string) => {
     navigate(href, { replace: false });

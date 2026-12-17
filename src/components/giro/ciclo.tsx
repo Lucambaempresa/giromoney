@@ -69,7 +69,7 @@ export function FluxoDoDinheiro({
   );
 }
 
-export type CaminhoCompraValor = 'rede_giro' | 'outro_fornecedor' | 'tomador';
+export type CaminhoCompraValor = 'outro_fornecedor' | 'tomador';
 
 const caminhos: {
   value: CaminhoCompraValor;
@@ -77,12 +77,6 @@ const caminhos: {
   description: string;
   Icon: typeof Store;
 }[] = [
-  {
-    value: 'rede_giro',
-    title: 'Comprar na Rede Aptus',
-    description: 'Fornecedores verificados. É opcional.',
-    Icon: Store,
-  },
   {
     value: 'outro_fornecedor',
     title: 'Comprar a outro fornecedor',

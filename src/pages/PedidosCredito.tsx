@@ -14,13 +14,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useEmpresa, usePedidosCredito, useSaftUploads, useBancos, useDocumentosAdicionais } from '@/hooks/useCredito';
 import { calcularScore } from '@/lib/credit-score';
 import type { SaftMonth } from '@/lib/saft-parse';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Banknote, Landmark, Send, Loader2, Inbox, FileText, Eye, Package, ReceiptText, Store } from 'lucide-react';
+import { Banknote, Landmark, Send, Loader2, Inbox, FileText, Eye, Package, ReceiptText, MessageCircle } from 'lucide-react';
 import { recordConsent } from '@/lib/legal/consent';
 import { useRequisitosBanco, type RequisitoDocumentoCredito } from '@/hooks/useBanco';
-import { CaminhoCompra, FluxoDoDinheiro, LinhaDoTempo } from '@/components/giro/ciclo';
+import { CaminhoCompra } from '@/components/giro/ciclo';
 import type { CaminhoCompraValor } from '@/components/giro/ciclo';
+import { ConversaPedido } from '@/components/credito/ConversaPedido';
 
 const BANK_SHARE_VERSION = '2026-10-29-v1';
 
@@ -29,11 +30,16 @@ const kz = (v: number) =>
 
 export default function PedidosCredito() {
   const { user } = useAuth();
-  const { data: empresa } = useEmpresa();
-  const { data: uploads = [] } = useSaftUploads();
-  const { data: pedidos = [] } = usePedidosCredito();
-  const { data: bancos = [] } = useBancos();
-  const { data: documentos = [] } = useDocumentosAdicionais();
+  const empresaQuery = useEmpresa();
+  const { data: empresa } = empresaQuery;
+  const uploadsQuery = useSaftUploads();
+  const { data: uploads = [] } = uploadsQuery;
+  const pedidosQuery = usePedidosCredito();
+  const { data: pedidos = [] } = pedidosQuery;
+  const bancosQuery = useBancos();
+  const { data: bancos = [] } = bancosQuery;
+  const documentosQuery = useDocumentosAdicionais();
+  const { data: documentos = [] } = documentosQuery;
   const qc = useQueryClient();
 
   const [valor, setValor] = useState('');
@@ -42,14 +48,45 @@ export default function PedidosCredito() {
   const [shareConsent, setShareConsent] = useState(false);
   const [documentosSeleccionados, setDocumentosSeleccionados] = useState<string[]>([]);
   const [saftSeleccionados, setSaftSeleccionados] = useState<string[]>([]);
-  const [caminhoCompra, setCaminhoCompra] = useState<CaminhoCompraValor>('rede_giro');
+  const [caminhoCompra, setCaminhoCompra] = useState<CaminhoCompraValor>('outro_fornecedor');
   const [beneficiario, setBeneficiario] = useState('');
   const [nifBeneficiario, setNifBeneficiario] = useState('');
   const [referenciaDocumento, setReferenciaDocumento] = useState('');
   const [produtosPretendidos, setProdutosPretendidos] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewRequirement, setPreviewRequirement] = useState<RequisitoDocumentoCredito | null>(null);
-  const { data: requisitos = [] } = useRequisitosBanco(banco || undefined);
+  const [conversaAbertaPedido, setConversaAbertaPedido] = useState<string | null>(null);
+  const requisitosQuery = useRequisitosBanco(banco || undefined);
+  const { data: requisitos = [] } = requisitosQuery;
+  const pedidoIdsPartilhados = useMemo(
+    () => pedidos.filter(pedido => pedido.banco_id).map(pedido => pedido.id),
+    [pedidos],
+  );
+  const consentimentosQuery = useQuery({
+    queryKey: ['consentimento_partilha_pedidos', pedidoIdsPartilhados],
+    enabled: !!user && pedidoIdsPartilhados.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('consent_events')
+        .select('id,request_id,bank_id,granted,created_at')
+        .eq('user_id', user!.id)
+        .eq('consent_type', 'bank_share')
+        .in('request_id', pedidoIdsPartilhados)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+  const consentimentoPorPedido = useMemo(() => {
+    const estados = new Map<string, { bankId: string | null; granted: boolean }>();
+    for (const evento of consentimentosQuery.data ?? []) {
+      if (evento.request_id && !estados.has(evento.request_id)) {
+        estados.set(evento.request_id, { bankId: evento.bank_id, granted: evento.granted });
+      }
+    }
+    return estados;
+  }, [consentimentosQuery.data]);
 
   const meses = useMemo<SaftMonth[]>(() => {
     const map = new Map<string, SaftMonth>();
@@ -80,7 +117,13 @@ export default function PedidosCredito() {
       finalidade: finalidade || null,
       score_no_pedido: null,
       estado: 'submetido',
-      dossier: {} as never,
+      dossier: {
+        caminho_compra: caminhoCompra,
+        beneficiario: caminhoCompra === 'tomador' ? null : beneficiario.trim() || null,
+        nif_beneficiario: caminhoCompra === 'tomador' ? null : nifBeneficiario.trim() || null,
+        referencia_documento: caminhoCompra === 'tomador' ? null : referenciaDocumento.trim() || null,
+        produtos_pretendidos: caminhoCompra === 'tomador' ? produtosPretendidos.trim() || null : null,
+      },
     }).select('id').single();
     if (error) {
       setSaving(false);
@@ -90,7 +133,7 @@ export default function PedidosCredito() {
     if (documentosSeleccionados.length > 0) {
       const { error: documentosError } = await supabase
         .from('documentos_adicionais')
-        .update({ pedido_id: pedido.id } as any)
+        .update({ pedido_id: pedido.id })
         .in('id', documentosSeleccionados);
       if (documentosError) {
         setSaving(false);
@@ -103,7 +146,7 @@ export default function PedidosCredito() {
     if (saftSeleccionados.length > 0) {
       const { error: saftError } = await supabase
         .from('saft_uploads')
-        .update({ pedido_id: pedido.id } as any)
+        .update({ pedido_id: pedido.id })
         .in('id', saftSeleccionados);
       if (saftError) {
         setSaving(false);
@@ -139,6 +182,7 @@ export default function PedidosCredito() {
   };
 
   const revogarPartilha = async (pedidoId: string, bancoId: string) => {
+    let consentRevoked = false;
     try {
       await recordConsent({
         consent_type: 'bank_share',
@@ -147,14 +191,17 @@ export default function PedidosCredito() {
         bank_id: bancoId,
         request_id: pedidoId,
       });
+      consentRevoked = true;
+      qc.invalidateQueries({ queryKey: ['consentimento_partilha_pedidos'] });
+      setConversaAbertaPedido(current => current === pedidoId ? null : current);
       const { error: documentosError } = await supabase
         .from('documentos_adicionais')
-        .update({ pedido_id: null } as any)
+        .update({ pedido_id: null })
         .eq('pedido_id', pedidoId);
       if (documentosError) throw documentosError;
       const { error: saftError } = await supabase
         .from('saft_uploads')
-        .update({ pedido_id: null } as any)
+        .update({ pedido_id: null })
         .eq('pedido_id', pedidoId);
       if (saftError) throw saftError;
       qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
@@ -162,7 +209,9 @@ export default function PedidosCredito() {
       qc.invalidateQueries({ queryKey: ['saft_uploads'] });
       toast.success('Consentimento retirado. O banco deixa de ver este pedido.');
     } catch {
-      toast.error('Não foi possível retirar o consentimento. Tenta novamente.');
+      toast.error(consentRevoked
+        ? 'O consentimento foi retirado, mas não foi possível terminar a desvinculação dos documentos. O banco já perdeu o acesso.'
+        : 'Não foi possível retirar o consentimento. Tenta novamente.');
     }
   };
 
@@ -172,6 +221,12 @@ export default function PedidosCredito() {
       description="Prepara o pedido com base nos teus dados e escolhe a quem autorizas a partilha do dossier."
     >
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+        {empresaQuery.isError && (
+          <div className="lg:col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 p-4 text-sm">
+            <p role="alert">Não foi possível carregar os dados da empresa. Tenta novamente antes de submeter o pedido.</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => void empresaQuery.refetch()}>Tentar de novo</Button>
+          </div>
+        )}
         <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
@@ -203,14 +258,24 @@ export default function PedidosCredito() {
 
             <div className="space-y-2">
               <Label>Banco parceiro (opcional)</Label>
-              <Select value={banco} onValueChange={setBanco} disabled={!pronto || bancos.length === 0}>
-                <SelectTrigger><SelectValue placeholder={bancos.length ? 'Escolher banco' : 'Sem bancos disponíveis'} /></SelectTrigger>
+              <Select value={banco} onValueChange={setBanco} disabled={!pronto || bancos.length === 0 || bancosQuery.isLoading || bancosQuery.isError}>
+                <SelectTrigger><SelectValue placeholder={
+                  bancosQuery.isLoading ? 'A carregar instituições'
+                    : bancosQuery.isError ? 'Não foi possível carregar'
+                      : bancos.length ? 'Escolher banco' : 'Sem bancos disponíveis'
+                } /></SelectTrigger>
                 <SelectContent>
                   {bancos.map((b: { id: string; nome: string }) => (
                     <SelectItem key={b.id} value={b.id}>{b.nome}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {bancosQuery.isError && (
+                <div className="flex items-center justify-between gap-3 text-xs text-destructive">
+                  <p role="alert">Não foi possível carregar as instituições financeiras.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void bancosQuery.refetch()}>Tentar de novo</Button>
+                </div>
+              )}
             </div>
 
             {banco && (
@@ -223,7 +288,19 @@ export default function PedidosCredito() {
                     Consulta os requisitos e os modelos antes de autorizar a partilha do pedido.
                   </p>
                 </div>
-                {requisitos.length === 0 ? (
+                {requisitosQuery.isLoading ? (
+                  <div className="space-y-2" role="status" aria-busy="true">
+                    {[1, 2].map(item => <div key={item} className="h-12 animate-pulse rounded-lg bg-muted" />)}
+                    <span className="sr-only">A carregar os requisitos documentais</span>
+                  </div>
+                ) : requisitosQuery.isError ? (
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
+                    <p role="alert">Não foi possível carregar os requisitos documentais do banco.</p>
+                    <Button type="button" size="sm" variant="outline" onClick={() => void requisitosQuery.refetch()}>
+                      Tentar de novo
+                    </Button>
+                  </div>
+                ) : requisitos.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Este banco ainda não publicou documentos necessários.</p>
                 ) : (
                   <ul className="space-y-2">
@@ -273,7 +350,14 @@ export default function PedidosCredito() {
                 <p className="text-xs text-muted-foreground">Só os documentos seleccionados ficam associados a este pedido. O banco escolhido só os vê com a tua autorização.</p>
                 {!banco && <p className="text-xs text-warning-foreground">Escolhe um banco para anexar documentos a este pedido.</p>}
               </div>
-              {documentos.filter(documento => !documento.pedido_id).length === 0 ? (
+              {documentosQuery.isLoading ? (
+                <div className="space-y-2" role="status" aria-busy="true">
+                  {[1, 2].map(item => <div key={item} className="h-10 animate-pulse rounded-lg bg-muted" />)}
+                  <span className="sr-only">A carregar documentos disponíveis</span>
+                </div>
+              ) : documentosQuery.isError ? (
+                <p role="alert" className="text-sm text-destructive">Não foi possível carregar os documentos disponíveis para anexar.</p>
+              ) : documentos.filter(documento => !documento.pedido_id).length === 0 ? (
                 <p className="text-sm text-muted-foreground">Não tens documentos disponíveis para anexar. Carrega-os na área Documentos.</p>
               ) : documentos.filter(documento => !documento.pedido_id).map(documento => (
                 <label key={documento.id} className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 text-sm">
@@ -296,7 +380,14 @@ export default function PedidosCredito() {
                 <p className="text-xs text-muted-foreground">Só SAF-T revistos pela administração podem ser consultados pelo financiador com consentimento activo.</p>
                 {!banco && <p className="text-xs text-warning-foreground">Escolhe um banco para anexar SAF-T a este pedido.</p>}
               </div>
-              {uploads.filter(upload => !upload.pedido_id && upload.file_path).length === 0 ? (
+              {uploadsQuery.isLoading ? (
+                <div className="space-y-2" role="status" aria-busy="true">
+                  {[1, 2].map(item => <div key={item} className="h-10 animate-pulse rounded-lg bg-muted" />)}
+                  <span className="sr-only">A carregar ficheiros SAF-T disponíveis</span>
+                </div>
+              ) : uploadsQuery.isError ? (
+                <p role="alert" className="text-sm text-destructive">Não foi possível carregar os ficheiros SAF-T disponíveis.</p>
+              ) : uploads.filter(upload => !upload.pedido_id && upload.file_path).length === 0 ? (
                 <p className="text-sm text-muted-foreground">Não tens SAF-T disponível para anexar.</p>
               ) : uploads.filter(upload => !upload.pedido_id && upload.file_path).map(upload => (
                 <label key={upload.id} className="flex items-center gap-3 rounded-lg bg-muted/40 p-3 text-sm">
@@ -338,9 +429,7 @@ export default function PedidosCredito() {
               {caminhoCompra !== 'tomador' ? (
                 <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-labelledby="pagamento-fornecedor-titulo">
                   <div className="flex items-start gap-3">
-                    {caminhoCompra === 'rede_giro'
-                      ? <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
-                      : <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />}
+                    <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
                     <div>
                       <h3 id="pagamento-fornecedor-titulo" className="text-sm font-semibold">
                         Pagar a fatura ou proforma de outra empresa
@@ -417,52 +506,82 @@ export default function PedidosCredito() {
           <Card className="rounded-2xl">
             <CardHeader><CardTitle className="text-base">Os meus pedidos</CardTitle></CardHeader>
             <CardContent>
-              {pedidos.length === 0 ? (
+              {pedidosQuery.isError && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
+                  <p role="alert">Não foi possível carregar os teus pedidos de crédito.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void pedidosQuery.refetch()}>
+                    Tentar de novo
+                  </Button>
+                </div>
+              )}
+              {consentimentosQuery.isError && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 p-3 text-sm">
+                  <p role="alert">Não foi possível confirmar os consentimentos de partilha.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => void consentimentosQuery.refetch()}>
+                    Tentar de novo
+                  </Button>
+                </div>
+              )}
+              {pedidosQuery.isError ? null : pedidosQuery.isLoading ? (
+                <div className="space-y-2" role="status" aria-busy="true">
+                  {[1, 2].map(item => <div key={item} className="h-14 animate-pulse rounded-lg bg-muted" />)}
+                  <span className="sr-only">A carregar os teus pedidos</span>
+                </div>
+              ) : pedidos.length === 0 ? (
                 <p className="text-sm text-muted-foreground flex items-center gap-2">
                   <Inbox className="w-4 h-4" /> Sem pedidos submetidos.
                 </p>
               ) : (
                 <div className="divide-y">
-                  {pedidos.map(p => (
-                    <div key={p.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold">{kz(p.valor_solicitado)}</p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {new Date(p.created_at).toLocaleDateString('pt-AO')} · score {p.score_no_pedido}
-                        </p>
+                  {pedidos.map(p => {
+                    const consentimento = consentimentoPorPedido.get(p.id);
+                    const partilhaActiva = consentimento?.granted && consentimento.bankId === p.banco_id;
+                    return (
+                    <div key={p.id} className="space-y-3 border-b py-3 last:border-0">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="font-semibold">{kz(p.valor_solicitado)}</p>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {new Date(p.created_at).toLocaleDateString('pt-AO')} · {p.finalidade || 'Finalidade não indicada'}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="secondary" className="capitalize shrink-0">{p.estado}</Badge>
+                          {p.banco_id && (
+                            <>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!partilhaActiva || consentimentosQuery.isLoading || consentimentosQuery.isError}
+                                onClick={() => setConversaAbertaPedido(current => current === p.id ? null : p.id)}
+                              >
+                                <MessageCircle className="mr-2 h-4 w-4" />
+                                {conversaAbertaPedido === p.id ? 'Fechar conversa' : 'Conversa institucional'}
+                              </Button>
+                              <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={() => revogarPartilha(p.id, p.banco_id!)}>
+                                Retirar consentimento de partilha
+                              </Button>
+                            </>
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="capitalize shrink-0">{p.estado}</Badge>
-                        {p.banco_id && (
-                          <Button type="button" variant="ghost" size="sm" className="text-xs" onClick={() => revogarPartilha(p.id, p.banco_id!)}>
-                            Retirar consentimento de partilha
-                          </Button>
-                        )}
-                      </div>
+                      {p.banco_id && !consentimentosQuery.isLoading && !consentimentosQuery.isError && !partilhaActiva && (
+                        <p className="text-xs text-muted-foreground">A conversa e os documentos só ficam disponíveis enquanto a partilha deste pedido estiver autorizada.</p>
+                      )}
+                      {conversaAbertaPedido === p.id && partilhaActiva && (
+                        <div className="rounded-xl border p-4">
+                          <ConversaPedido pedidoId={p.id} />
+                        </div>
+                      )}
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl">
-            <CardHeader>
-              <CardTitle className="font-display text-base">Fases e comprovativos</CardTitle>
-              <p className="text-xs text-muted-foreground">Exemplo ilustrativo · o estado real depende dos registos do financiador.</p>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <LinhaDoTempo fases={[
-                { id: 'pedido-venda', titulo: 'Venda registada', estado: 'concluida' },
-                { id: 'pedido-dossier', titulo: 'Dossier preparado', estado: 'concluida' },
-                { id: 'pedido-enviado', titulo: 'Pedido enviado', estado: 'atual' },
-                { id: 'pedido-desembolso', titulo: 'Desembolso pelo financiador', estado: 'pendente' },
-                { id: 'pedido-compra', titulo: 'Compra e comprovativo', estado: 'pendente' },
-                { id: 'pedido-reembolso', titulo: 'Reembolso', estado: 'pendente' },
-              ]} />
-              <FluxoDoDinheiro aprovado={2500000} pago={1800000} comprovado={1250000} documentosEmFalta={2} />
-            </CardContent>
-          </Card>
         </div>
       </div>
       <Dialog open={!!previewRequirement} onOpenChange={open => { if (!open) setPreviewRequirement(null); }}>

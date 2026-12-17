@@ -24,8 +24,9 @@ const MAX_SAFT_FILE_SIZE = 25 * 1024 * 1024;
 
 export default function EnviarSaft() {
   const { user } = useAuth();
-  const { data: empresa } = useEmpresa();
-  const { data: uploads = [] } = useSaftUploads();
+  const empresaQuery = useEmpresa();
+  const { data: empresa } = empresaQuery;
+  const { data: uploads = [], isLoading: uploadsLoading, isError: uploadsError, refetch: refetchUploads } = useSaftUploads();
   const qc = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -119,6 +120,12 @@ export default function EnviarSaft() {
       description="Escolhe o ficheiro que o teu software de faturação já gera. A pré-validação é local e não substitui a verificação segura."
     >
       <div className="space-y-6">
+        {empresaQuery.isError && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 p-4 text-sm">
+            <p role="alert">Não foi possível carregar os dados da empresa para comparar o NIF do SAF-T.</p>
+            <Button type="button" variant="outline" onClick={() => void empresaQuery.refetch()}>Tentar de novo</Button>
+          </div>
+        )}
         <section className="rounded-2xl border bg-card p-5" aria-labelledby="saft-validacoes">
           <h2 id="saft-validacoes" className="font-display text-lg font-semibold">O que verificamos</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -228,7 +235,17 @@ export default function EnviarSaft() {
         <Card>
           <CardHeader><CardTitle className="font-display text-base">Histórico de envios</CardTitle></CardHeader>
           <CardContent>
-            {uploads.length === 0 ? (
+            {uploadsError ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 p-4 text-sm">
+                <p role="alert">Não foi possível carregar o histórico de SAF-T.</p>
+                <Button type="button" variant="outline" onClick={() => void refetchUploads()}>Tentar de novo</Button>
+              </div>
+            ) : uploadsLoading ? (
+              <div className="space-y-2" role="status" aria-busy="true">
+                {[1, 2].map(item => <div key={item} className="h-14 animate-pulse rounded-lg bg-muted" />)}
+                <span className="sr-only">A carregar o histórico de SAF-T</span>
+              </div>
+            ) : uploads.length === 0 ? (
               <p className="text-sm text-muted-foreground flex items-center gap-2">
                 <FileX2 className="w-4 h-4" /> Ainda não enviaste nenhum ficheiro.
               </p>

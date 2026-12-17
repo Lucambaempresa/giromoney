@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -10,161 +11,197 @@ import {
 import { useAuditoria, type AuditRow } from '@/hooks/useAuditoria';
 import { exportToCSV } from '@/lib/csv-export';
 import { formatCurrency, formatDate } from '@/lib/format';
-import { Search, Download, Loader2, ScrollText, FileSpreadsheet } from 'lucide-react';
+import { Search, Download, ScrollText, FileSpreadsheet, AlertCircle } from 'lucide-react';
 
 const CATEGORIAS = ['Todas', 'Evento', 'Decisão', 'Desembolso'] as const;
+const PAGE_SIZE = 25;
 
 const badgeVariant = (categoria: AuditRow['categoria']) =>
   categoria === 'Decisão' ? 'default' : categoria === 'Desembolso' ? 'secondary' : 'outline';
 
 export default function Auditoria() {
-  const { data: rows = [], isLoading } = useAuditoria();
+  const { data: rows = [], isLoading, isError, refetch } = useAuditoria();
   const [q, setQ] = useState('');
   const [categoria, setCategoria] = useState<string>('Todas');
-  const [pme, setPme] = useState('Todas');
+  const [empresa, setEmpresa] = useState('Todas');
   const [banco, setBanco] = useState('Todos');
   const [de, setDe] = useState('');
   const [ate, setAte] = useState('');
+  const [pagina, setPagina] = useState(0);
 
-  const pmes = useMemo(() => ['Todas', ...Array.from(new Set(rows.map(r => r.pme))).filter(v => v !== '—').sort()], [rows]);
-  const bancos = useMemo(() => ['Todos', ...Array.from(new Set(rows.map(r => r.banco))).filter(v => v !== '—').sort()], [rows]);
+  useEffect(() => { setPagina(0); }, [q, categoria, empresa, banco, de, ate]);
 
-  const filtered = useMemo(() => rows.filter(r => {
-    if (categoria !== 'Todas' && r.categoria !== categoria) return false;
-    if (pme !== 'Todas' && r.pme !== pme) return false;
-    if (banco !== 'Todos' && r.banco !== banco) return false;
-    if (de && r.data < de) return false;
-    if (ate && r.data > `${ate}T23:59:59`) return false;
+  const empresas = useMemo(() => ['Todas', ...Array.from(new Set(rows.map(row => row.pme))).filter(value => value !== '—').sort()], [rows]);
+  const bancos = useMemo(() => ['Todos', ...Array.from(new Set(rows.map(row => row.banco))).filter(value => value !== '—').sort()], [rows]);
+
+  const filtered = useMemo(() => rows.filter(row => {
+    if (categoria !== 'Todas' && row.categoria !== categoria) return false;
+    if (empresa !== 'Todas' && row.pme !== empresa) return false;
+    if (banco !== 'Todos' && row.banco !== banco) return false;
+    if (de && row.data < de) return false;
+    if (ate && row.data > `${ate}T23:59:59`) return false;
     if (q) {
-      const alvo = `${r.tipo} ${r.pme} ${r.banco} ${r.estado} ${r.detalhe}`.toLowerCase();
-      if (!alvo.includes(q.toLowerCase())) return false;
+      const target = `${row.tipo} ${row.pme} ${row.banco} ${row.estado} ${row.detalhe}`.toLowerCase();
+      if (!target.includes(q.toLowerCase())) return false;
     }
     return true;
-  }), [rows, q, categoria, pme, banco, de, ate]);
+  }), [rows, q, categoria, empresa, banco, de, ate]);
 
   const totalDesembolsado = filtered
-    .filter(r => r.categoria === 'Desembolso' && r.estado === 'pago')
-    .reduce((s, r) => s + (r.valor ?? 0), 0);
+    .filter(row => row.categoria === 'Desembolso' && row.estado === 'pago')
+    .reduce((sum, row) => sum + (row.valor ?? 0), 0);
+  const paginaActual = Math.min(pagina, Math.max(0, Math.ceil(filtered.length / PAGE_SIZE) - 1));
+  const linhasVisiveis = filtered.slice(paginaActual * PAGE_SIZE, (paginaActual + 1) * PAGE_SIZE);
 
   const exportar = () => {
     exportToCSV(
-      filtered.map(r => ({
-        data: formatDate(r.data),
-        categoria: r.categoria,
-        tipo: r.tipo,
-        pme: r.pme,
-        banco: r.banco,
-        valor: r.valor ?? '',
-        estado: r.estado,
-        detalhe: r.detalhe,
+      filtered.map(row => ({
+        data: formatDate(row.data),
+        categoria: row.categoria,
+        tipo: row.tipo,
+        empresa: row.pme,
+        banco: row.banco,
+        valor: row.valor ?? '',
+        estado: row.estado,
+        detalhe: row.detalhe,
       })),
       [
         { key: 'data', label: 'Data' },
         { key: 'categoria', label: 'Categoria' },
         { key: 'tipo', label: 'Tipo' },
-        { key: 'pme', label: 'PME' },
+        { key: 'empresa', label: 'Empresa' },
         { key: 'banco', label: 'Banco' },
-        { key: 'valor', label: 'Valor (AOA)' },
+        { key: 'valor', label: 'Valor (Kz)' },
         { key: 'estado', label: 'Estado' },
         { key: 'detalhe', label: 'Detalhe' },
       ],
-      `giro-auditoria-${new Date().toISOString().slice(0, 10)}`,
+      `aptus-auditoria-${new Date().toISOString().slice(0, 10)}`,
     );
   };
 
   return (
     <MainLayout
-      title="Auditoria"
-      description="Histórico pesquisável de eventos, decisões de crédito e desembolsos, por PME e por banco."
+      title="Acessos e auditoria"
+      description="Consulta os eventos, decisões e desembolsos registados para a vossa instituição. As aberturas individuais de dossier ainda não são registadas."
+      maxWidth="full"
     >
       <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardContent className="p-5">
             <p className="text-xs text-muted-foreground">Registos no filtro</p>
-            <p className="text-2xl font-semibold">{filtered.length}</p>
+            <p className="text-2xl font-semibold tabular-nums">{filtered.length}</p>
           </CardContent></Card>
           <Card><CardContent className="p-5">
             <p className="text-xs text-muted-foreground">Decisões de crédito</p>
-            <p className="text-2xl font-semibold">{filtered.filter(r => r.categoria === 'Decisão').length}</p>
+            <p className="text-2xl font-semibold tabular-nums">{filtered.filter(row => row.categoria === 'Decisão').length}</p>
           </CardContent></Card>
           <Card><CardContent className="p-5">
-            <p className="text-xs text-muted-foreground">Total desembolsado</p>
-            <p className="text-2xl font-semibold">{formatCurrency(totalDesembolsado)}</p>
+            <p className="text-xs text-muted-foreground">Desembolsos pagos</p>
+            <p className="text-2xl font-semibold tabular-nums">{formatCurrency(totalDesembolsado)}</p>
           </CardContent></Card>
         </div>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
-            <CardTitle className="text-base flex items-center gap-2">
-              <ScrollText className="w-4 h-4 text-primary-ink" /> Trilho de auditoria
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ScrollText className="h-4 w-4 text-primary-ink" aria-hidden="true" /> Trilho de auditoria
             </CardTitle>
-            <Button onClick={exportar} disabled={filtered.length === 0} size="sm" className="gap-2">
-              <Download className="w-4 h-4" /> Exportar Excel / CSV
+            <Button onClick={exportar} disabled={filtered.length === 0 || isError} size="sm" className="gap-2">
+              <Download className="h-4 w-4" aria-hidden="true" /> Exportar CSV
             </Button>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
-              <div className="relative lg:col-span-2">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input value={q} onChange={e => setQ(e.target.value)} placeholder="Pesquisar…" className="pl-9" />
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-12">
+              <div className="relative xl:col-span-3">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input value={q} onChange={event => setQ(event.target.value)} placeholder="Pesquisar registos" className="pl-9" aria-label="Pesquisar registos de auditoria" />
               </div>
-              <Select value={categoria} onValueChange={setCategoria}>
-                <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
-                <SelectContent>{CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-              <Select value={pme} onValueChange={setPme}>
-                <SelectTrigger><SelectValue placeholder="PME" /></SelectTrigger>
-                <SelectContent>{pmes.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-              <Select value={banco} onValueChange={setBanco}>
-                <SelectTrigger><SelectValue placeholder="Banco" /></SelectTrigger>
-                <SelectContent>{bancos.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
-              </Select>
-              <div className="grid grid-cols-2 gap-2">
-                <Input type="date" value={de} onChange={e => setDe(e.target.value)} />
-                <Input type="date" value={ate} onChange={e => setAte(e.target.value)} />
+              <div className="space-y-1 xl:col-span-2">
+                <Label className="text-xs">Tipo de evento</Label>
+                <Select value={categoria} onValueChange={setCategoria}>
+                  <SelectTrigger aria-label="Tipo de evento"><SelectValue placeholder="Tipo de evento" /></SelectTrigger>
+                  <SelectContent>{CATEGORIAS.map(value => <SelectItem key={value} value={value}>{value === 'Todas' ? 'Todos os eventos' : value}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1 xl:col-span-2">
+                <Label className="text-xs">Empresa</Label>
+                <Select value={empresa} onValueChange={setEmpresa}>
+                  <SelectTrigger aria-label="Empresa"><SelectValue placeholder="Empresa" /></SelectTrigger>
+                  <SelectContent>{empresas.map(value => <SelectItem key={value} value={value}>{value === 'Todas' ? 'Todas as empresas' : value}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1 xl:col-span-2">
+                <Label className="text-xs">Instituição</Label>
+                <Select value={banco} onValueChange={setBanco}>
+                  <SelectTrigger aria-label="Instituição"><SelectValue placeholder="Instituição" /></SelectTrigger>
+                  <SelectContent>{bancos.map(value => <SelectItem key={value} value={value}>{value === 'Todos' ? 'Todas as instituições' : value}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-2 sm:col-span-2 xl:col-span-3">
+                <label className="space-y-1 text-xs text-muted-foreground">
+                  <span>De</span>
+                  <Input type="date" value={de} onChange={event => setDe(event.target.value)} aria-label="Data inicial" />
+                </label>
+                <label className="space-y-1 text-xs text-muted-foreground">
+                  <span>Até</span>
+                  <Input type="date" value={ate} onChange={event => setAte(event.target.value)} aria-label="Data final" />
+                </label>
               </div>
             </div>
 
-            {isLoading ? (
-              <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary-ink" /></div>
+            {isError ? (
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 p-8 text-center">
+                <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+                <p className="text-sm text-muted-foreground">Não foi possível carregar o trilho de auditoria. Um erro de consulta não é apresentado como ausência de registos.</p>
+                <Button variant="outline" onClick={() => void refetch()}>Tentar de novo</Button>
+              </div>
+            ) : isLoading ? (
+              <div className="space-y-3 py-4" role="status" aria-busy="true">
+                {[1, 2, 3, 4, 5].map(row => <div key={row} className="h-12 animate-pulse rounded-lg bg-muted" />)}
+                <span className="sr-only">A carregar registos de auditoria</span>
+              </div>
             ) : filtered.length === 0 ? (
-              <p className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
-                <FileSpreadsheet className="w-5 h-5" /> Sem registos para os filtros escolhidos.
+              <p className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted-foreground">
+                <FileSpreadsheet className="h-5 w-5" aria-hidden="true" /> Não há registos para os filtros escolhidos.
               </p>
             ) : (
               <div className="overflow-x-auto rounded-lg border">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <table className="w-full min-w-[850px] text-sm">
+                  <thead className="sticky top-16 z-10 bg-muted/80 text-xs text-muted-foreground backdrop-blur">
                     <tr>
-                      <th className="text-left p-3">Data</th>
-                      <th className="text-left p-3">Categoria</th>
-                      <th className="text-left p-3">Tipo</th>
-                      <th className="text-left p-3">PME</th>
-                      <th className="text-left p-3">Banco</th>
-                      <th className="text-right p-3">Valor</th>
-                      <th className="text-left p-3">Estado</th>
+                      <th className="p-3 text-left">Data</th>
+                      <th className="p-3 text-left">Categoria</th>
+                      <th className="p-3 text-left">Tipo</th>
+                      <th className="p-3 text-left">Empresa</th>
+                      <th className="p-3 text-left">Instituição</th>
+                      <th className="p-3 text-right">Valor</th>
+                      <th className="p-3 text-left">Estado</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y">
-                    {filtered.map(r => (
-                      <tr key={r.id} className="hover:bg-muted/30">
-                        <td className="p-3 whitespace-nowrap">{formatDate(r.data)}</td>
-                        <td className="p-3"><Badge variant={badgeVariant(r.categoria)}>{r.categoria}</Badge></td>
-                        <td className="p-3">
-                          <span className="font-medium">{r.tipo}</span>
-                          {r.detalhe && <span className="block text-xs text-muted-foreground">{r.detalhe}</span>}
+                  <tbody className="divide-y divide-border">
+                    {linhasVisiveis.map(row => (
+                      <tr key={row.id} className="hover:bg-muted/30">
+                        <td className="whitespace-nowrap px-3 py-4" title={formatDate(row.data)}>{formatDate(row.data)}</td>
+                        <td className="px-3 py-4"><Badge variant={badgeVariant(row.categoria)}>{row.categoria}</Badge></td>
+                        <td className="px-3 py-4">
+                          <span className="font-medium">{row.tipo}</span>
+                          {row.detalhe && <span className="block text-xs text-muted-foreground">{row.detalhe}</span>}
                         </td>
-                        <td className="p-3">{r.pme}</td>
-                        <td className="p-3">{r.banco}</td>
-                        <td className="p-3 text-right font-semibold whitespace-nowrap">
-                          {r.valor !== null ? formatCurrency(r.valor) : '—'}
-                        </td>
-                        <td className="p-3 capitalize">{r.estado}</td>
+                        <td className="px-3 py-4">{row.pme}</td>
+                        <td className="px-3 py-4">{row.banco}</td>
+                        <td className="whitespace-nowrap px-3 py-4 text-right font-medium tabular-nums">{row.valor !== null ? formatCurrency(row.valor) : '—'}</td>
+                        <td className="px-3 py-4 capitalize">{row.estado}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
+                  <span className="text-muted-foreground">{filtered.length} registos</span>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" disabled={paginaActual === 0} onClick={() => setPagina(paginaActual - 1)}>Anterior</Button>
+                    <Button variant="outline" size="sm" disabled={(paginaActual + 1) * PAGE_SIZE >= filtered.length} onClick={() => setPagina(paginaActual + 1)}>Seguinte</Button>
+                  </div>
+                </div>
               </div>
             )}
           </CardContent>

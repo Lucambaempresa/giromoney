@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ActiveAccountProvider } from "./contexts/ActiveAccountContext";
 import { GuestProvider } from "./contexts/GuestContext";
@@ -38,7 +38,6 @@ const Proformas = lazy(() => import("./pages/Proformas"));
 const RecuperarSenha = lazy(() => import("./pages/RecuperarSenha"));
 const RedefinirSenha = lazy(() => import("./pages/RedefinirSenha"));
 const Registar = lazy(() => import("./pages/Registar"));
-const RedeGiro = lazy(() => import("./pages/RedeGiro"));
 const Sazonalidade = lazy(() => import("./pages/Sazonalidade"));
 const Seguros = lazy(() => import("./pages/Seguros"));
 const Simulador = lazy(() => import("./pages/Simulador"));
@@ -81,7 +80,7 @@ createRoot(document.getElementById("root")!).render(
               <Route path="/empresa" element={<ProtectedRoute><MinhaEmpresa /></ProtectedRoute>} />
               <Route path="/dinheiro" element={<ProtectedRoute><Dinheiro /></ProtectedRoute>} />
               <Route path="/sazonalidade" element={<ProtectedRoute><Sazonalidade /></ProtectedRoute>} />
-              <Route path="/rede-giro" element={<ProtectedRoute allowGuest><RedeGiro /></ProtectedRoute>} />
+              <Route path="/rede-giro" element={<Navigate to="/dashboard" replace />} />
               <Route path="/seguros" element={<ProtectedRoute><Seguros /></ProtectedRoute>} />
               <Route path="/notificacoes" element={<ProtectedRoute><Notificacoes /></ProtectedRoute>} />
               <Route path="/perfil" element={<ProtectedRoute><Perfil /></ProtectedRoute>} />

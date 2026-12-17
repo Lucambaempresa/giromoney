@@ -8,7 +8,7 @@ import { useEmpresa } from '@/hooks/useCredito';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { formatDate } from '@/lib/format';
-import { Check, Download, FolderUp, Loader2, Paperclip, Trash2 } from 'lucide-react';
+import { Check, Download, FolderUp, Loader2, Paperclip, RotateCw, Trash2 } from 'lucide-react';
 
 const TIPOS = [
   { id: 'modelo_7', label: 'Modelo 7', desc: 'Declaração anual de rendimentos (Imposto Industrial).' },
@@ -43,12 +43,13 @@ interface DocRow {
 
 export function DocumentosAdicionais() {
   const { user } = useAuth();
-  const { data: empresa } = useEmpresa();
+  const empresaQuery = useEmpresa();
+  const { data: empresa } = empresaQuery;
   const qc = useQueryClient();
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
-  const { data: docs = [] } = useQuery({
+  const { data: docs = [], isLoading, isError, refetch } = useQuery({
     queryKey: ['documentos_adicionais', user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -57,7 +58,7 @@ export function DocumentosAdicionais() {
         .select('id, tipo, file_name, file_path, pedido_id, created_at')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return (data ?? []) as DocRow[];
+      return data ?? [];
     },
   });
   const tiposComDocumento = TIPOS.filter(tipo => docs.some(doc => doc.tipo === tipo.id)).length;
@@ -140,6 +141,28 @@ export function DocumentosAdicionais() {
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
+        {empresaQuery.isError && (
+          <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning-foreground">
+            <p role="alert">
+              Não foi possível confirmar os dados da empresa. Podes carregar o ficheiro, mas a associação à empresa pode ficar pendente.
+            </p>
+            <Button type="button" size="sm" variant="link" onClick={() => void empresaQuery.refetch()}>Tentar de novo</Button>
+          </div>
+        )}
+        {isLoading ? (
+          <div className="space-y-2" role="status" aria-busy="true">
+            {[1, 2, 3].map(item => <div key={item} className="h-20 animate-pulse rounded-xl bg-muted" />)}
+            <span className="sr-only">A carregar documentos adicionais</span>
+          </div>
+        ) : isError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 p-4 text-sm">
+            <p role="alert">Não foi possível carregar os documentos da empresa.</p>
+            <Button type="button" size="sm" variant="outline" onClick={() => void refetch()}>
+              <RotateCw className="mr-2 h-4 w-4" />Tentar de novo
+            </Button>
+          </div>
+        ) : (
+          <>
         <div className="rounded-2xl bg-muted/40 p-4">
           <div className="flex items-center justify-between gap-3 text-sm">
             <span className="font-medium">Documentos adicionados</span>
@@ -223,6 +246,8 @@ export function DocumentosAdicionais() {
             </div>
           );
         })}
+          </>
+        )}
       </CardContent>
     </Card>
   );

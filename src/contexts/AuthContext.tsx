@@ -30,10 +30,12 @@ interface AuthContextType {
   session: Session | null;
   profile: Profile | null;
   role: AppRole | null;
+  accessSetupError: boolean;
   workspaceRole: AppRole | null;
   setWorkspaceRole: (role: AppRole | null) => void;
   loading: boolean;
   signUp: (email: string, password: string, nome: string, extra?: Record<string, unknown>) => Promise<{ error: Error | null }>;
+  resendSignupConfirmation: (email: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
   hasRole: (requiredRole: AppRole) => boolean;
@@ -47,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [accessSetupError, setAccessSetupError] = useState(false);
   const [workspaceRole, setWorkspaceRoleState] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
   const authRequest = useRef(0);
@@ -65,23 +68,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .order('created_at', { ascending: true }),
       ]);
       if (requestId !== authRequest.current) return;
-      const resolvedRole = resolveAppRole((rolesResult.data ?? []).map(({ role }) => role as AppRole));
-      if (profileResult.error || rolesResult.error || !profileResult.data || !resolvedRole) {
+      if (profileResult.error || !profileResult.data) {
         console.error(
-          'Could not resolve authenticated profile and role:',
-          profileResult.error || rolesResult.error || new Error('No application role is assigned to this user.'),
+          'Could not resolve authenticated profile:',
+          profileResult.error || new Error('No profile is associated with this authenticated user.'),
         );
         setProfile(null);
         setRole(null);
+        setAccessSetupError(true);
         return;
       }
+
+      const resolvedRole = resolveAppRole(
+        (rolesResult.data ?? []).map(({ role }) => role as AppRole),
+        profileResult.data.account_type,
+      );
+      if (rolesResult.error || !resolvedRole) {
+        console.error(
+          'Could not resolve authenticated application role:',
+          rolesResult.error || new Error('No application role is assigned to this user.'),
+        );
+        setProfile(profileResult.data);
+        setRole(null);
+        setAccessSetupError(true);
+        return;
+      }
+
       setProfile(profileResult.data);
       setRole(resolvedRole);
+      setAccessSetupError(false);
     } catch (error) {
       if (requestId === authRequest.current) {
         console.error('Error in fetchProfile:', error);
         setProfile(null);
         setRole(null);
+        setAccessSetupError(true);
       }
     } finally {
       if (requestId === authRequest.current) setLoading(false);
@@ -106,6 +127,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else {
           setProfile(null);
           setRole(null);
+          setAccessSetupError(false);
           setWorkspaceRoleState(null);
           setLoading(false);
         }
@@ -113,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (event === 'SIGNED_OUT') {
           setProfile(null);
           setRole(null);
+          setAccessSetupError(false);
           setWorkspaceRoleState(null);
           setLoading(false);
         }
@@ -174,6 +197,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const resendSignupConfirmation = async (email: string) => {
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: APP_URL },
+      });
+      return { error };
+    } catch (error) {
+      return { error: error instanceof Error ? error : new Error('Não foi possível solicitar o reenvio.') };
+    }
+  };
+
   const signIn = async (email: string, password: string) => {
     try {
       const { error } = await supabase.auth.signInWithPassword({
@@ -198,6 +234,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setProfile(null);
     setRole(null);
+    setAccessSetupError(false);
     setWorkspaceRoleState(null);
     toast.success('Sessão terminada.');
   };
@@ -224,10 +261,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         profile,
         role,
+        accessSetupError,
         workspaceRole: role === 'admin' ? workspaceRole ?? 'admin' : role,
         setWorkspaceRole,
         loading,
         signUp,
+        resendSignupConfirmation,
         signIn,
         signOut,
         hasRole,

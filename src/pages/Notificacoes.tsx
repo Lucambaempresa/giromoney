@@ -50,21 +50,31 @@ const formatDate = (dateStr: string) => {
 };
 
 function Notificacoes() {
-  const { user } = useAuth();
+  const { user, role, workspaceRole } = useAuth();
+  const isFinancier = (workspaceRole ?? role) === 'banco';
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
 
   const fetchNotifications = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setLoadError(false);
     const { data, error } = await supabase
       .from('notifications')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
-    if (error) toast.error('Erro ao carregar as notificações');
-    else if (data) setNotifications(data as Notification[]);
+    if (error) {
+      toast.error('Erro ao carregar as notificações');
+      setNotifications([]);
+      setLoadError(true);
+    } else if (data) setNotifications(data as Notification[]);
     setLoading(false);
   }, [user]);
 
@@ -126,11 +136,14 @@ function Notificacoes() {
       : filter === 'unread'
         ? 'Estás em dia!'
         : 'Nenhuma notificação nesta categoria';
+  const pageDescription = isFinancier
+    ? 'Novos pedidos, informação recebida das empresas e reembolsos em atraso.'
+    : 'Avisos sobre os teus SAF-T, o teu score e os teus pedidos.';
 
   return (
     <MainLayout
       title="Notificações"
-      description="Avisos sobre os teus SAF-T, o teu score e os teus pedidos."
+      description={pageDescription}
     >
       <div className="w-full space-y-6">
         {/* Resumo e ações */}
@@ -158,9 +171,11 @@ function Notificacoes() {
                 Limpar lidas
               </Button>
             )}
-            <Button asChild variant="ghost" size="sm">
-              <Link to={ROTA_CONFIGURACOES}><Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />Gerir avisos</Link>
-            </Button>
+            {!isFinancier && (
+              <Button asChild variant="ghost" size="sm">
+                <Link to={ROTA_CONFIGURACOES}><Settings className="mr-1.5 h-4 w-4" aria-hidden="true" />Gerir avisos</Link>
+              </Button>
+            )}
           </div>
         </div>
 
@@ -202,6 +217,14 @@ function Notificacoes() {
           <div className="flex items-center justify-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary-ink" aria-label="A carregar" />
           </div>
+        ) : loadError ? (
+          <Card>
+            <CardContent className="flex flex-col items-center gap-3 p-10 text-center">
+              <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+              <p className="text-sm text-muted-foreground">Não foi possível carregar as notificações. Tenta novamente.</p>
+              <Button variant="outline" onClick={() => void fetchNotifications()}>Tentar de novo</Button>
+            </CardContent>
+          </Card>
         ) : filtered.length === 0 ? (
           <Card>
             <CardContent className="flex flex-col items-center justify-center py-16 text-center">
@@ -211,7 +234,9 @@ function Notificacoes() {
               <p className="font-medium text-muted-foreground">{vazioTexto}</p>
               {notifications.length === 0 && (
                 <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                  Quando um SAF-T for validado ou um pedido mudar de estado, vais ver aqui um aviso.
+                  {isFinancier
+                    ? 'Quando chegar um pedido, uma empresa enviar informação ou houver uma actualização de reembolso, vais ver aqui um aviso.'
+                    : 'Quando um SAF-T for validado ou um pedido mudar de estado, vais ver aqui um aviso.'}
                 </p>
               )}
             </CardContent>

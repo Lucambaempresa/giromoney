@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
+import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
+import { RevisaoDocumentosFinanciador } from '@/components/admin/RevisaoDocumentosFinanciador';
 import { toast } from 'sonner';
 import {
   Users, FileText, ShieldCheck, ShieldX, Eye, CheckCircle, XCircle, Loader2, Clock,
@@ -24,7 +25,7 @@ import {
 } from 'recharts';
 import { calcularScore, classeLabel } from '@/lib/credit-score';
 import type { SaftMonth } from '@/lib/saft-parse';
-import type { Database } from '@/integrations/supabase/types';
+import type { Database, Json } from '@/integrations/supabase/types';
 
 /* ───────────── Tipos ───────────── */
 
@@ -33,7 +34,10 @@ interface Profile {
   user_id: string;
   nome: string;
   email: string;
+  tipo?: string | null;
   account_type?: string;
+  instituicao_nome?: string | null;
+  licenca_numero?: string | null;
   nif: string | null;
   telefone: string | null;
   approval_status: string;
@@ -63,7 +67,7 @@ interface Upload {
   num_documentos?: number;
   periodo_label?: string | null;
   validacao_notas?: string | null;
-  vendas_por_mes?: SaftMonth[] | null;
+  vendas_por_mes?: Json | null;
 }
 
 interface Pedido {
@@ -78,6 +82,7 @@ interface Pedido {
 interface Financiador {
   id: string;
   nome: string;
+  email_analista?: string | null;
   logo_url?: string | null;
   tipo: string; // 'microcredito' | 'banco' | 'outro'
   licenca_bna: string | null;
@@ -112,34 +117,7 @@ interface FornecedorRedeAdmin {
   created_at: string;
 }
 
-interface LandingPartner {
-  id: string;
-  partner_type: 'empresa' | 'fornecedor' | 'financiador';
-  source_id: string;
-  display_name: string;
-  logo_url: string;
-  published: boolean;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
-
-type AdminLandingDatabase = Database & {
-  public: Database['public'] & {
-    Tables: Database['public']['Tables'] & {
-      landing_partners: {
-        Row: LandingPartner;
-        Insert: Omit<LandingPartner, 'id' | 'created_at' | 'updated_at'> & {
-          id?: string;
-          created_at?: string;
-          updated_at?: string;
-        };
-        Update: Partial<Omit<LandingPartner, 'id'>>;
-        Relationships: [];
-      };
-    };
-  };
-};
+type LandingPartner = Database['public']['Tables']['landing_partners']['Row'];
 
 interface LandingCandidate {
   partner_type: LandingPartner['partner_type'];
@@ -154,6 +132,8 @@ interface AuditEntry {
   action: string;
   entity_type: string;
   entity_id: string | null;
+  old_data: Json | null;
+  new_data: Json | null;
   created_at: string;
 }
 
@@ -184,6 +164,12 @@ const CORES_CLASSE = [
 /* Prazos (em dias) a partir dos quais um alerta aparece. Ajusta ao teu ritmo de trabalho. */
 const PRAZOS = { aprovacaoDias: 3, saftPorReverDias: 2, semSaftDias: 14 } as const;
 
+const ADMIN_SECTIONS = [
+  'overview', 'alertas', 'users', 'saft', 'pedidos', 'financiadores',
+  'seguradoras', 'landing', 'audit',
+] as const;
+type AdminSection = typeof ADMIN_SECTIONS[number];
+
 interface Alerta {
   id: string;
   titulo: string;
@@ -208,23 +194,39 @@ function copiar(text: string) {
   toast.success('Copiado!');
 }
 
-/* Uma tabela que ainda não existe não deve deitar a página abaixo */
-async function seguro<T>(q: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+function mensagemErro(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message;
+  }
+  return 'Erro desconhecido';
+}
+
+async function seguro<T>(
+  q: PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<{ rows: T[]; error: string | null }> {
   try {
     const { data: rows, error } = await q;
-    if (error) return [];
-    return rows ?? [];
-  } catch {
-    return [];
+    return error
+      ? { rows: [], error: mensagemErro(error) }
+      : { rows: rows ?? [], error: null };
+  } catch (error) {
+    return { rows: [], error: mensagemErro(error) };
   }
 }
 
-const TooltipPersonalizado = ({ active, payload, label }: any) => {
+interface TooltipPersonalizadoProps {
+  active?: boolean;
+  payload?: { name?: string | number; value?: string | number | (string | number)[] }[];
+  label?: string | number;
+}
+
+const TooltipPersonalizado = ({ active, payload, label }: TooltipPersonalizadoProps) => {
   if (active && payload?.length) {
     return (
       <div className="bg-popover border border-border rounded-xl shadow-xl p-3 min-w-[140px]">
         <p className="text-xs text-muted-foreground mb-1">{label}</p>
-        {payload.map((e: any, i: number) => (
+        {payload.map((e, i) => (
           <p key={i} className="text-sm font-semibold">{e.name}: {e.value}</p>
         ))}
       </div>
@@ -236,7 +238,7 @@ const TooltipPersonalizado = ({ active, payload, label }: any) => {
 function agregarMeses(uploads: Upload[]): SaftMonth[] {
   const map = new Map<string, SaftMonth>();
   for (const u of uploads.filter(x => x.estado === 'validado')) {
-    for (const m of u.vendas_por_mes ?? []) {
+    for (const m of mesesSaft(u.vendas_por_mes)) {
       const cur = map.get(m.mes) ?? { mes: m.mes, total: 0, documentos: 0 };
       cur.total += m.total;
       cur.documentos += m.documentos;
@@ -246,22 +248,75 @@ function agregarMeses(uploads: Upload[]): SaftMonth[] {
   return Array.from(map.values()).sort((a, b) => a.mes.localeCompare(b.mes));
 }
 
+function mesesSaft(value: Json | null | undefined): SaftMonth[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+    const { mes, total, documentos } = item;
+    if (typeof mes !== 'string' || typeof total !== 'number' || typeof documentos !== 'number') return [];
+    return [{ mes, total, documentos }];
+  });
+}
+
 /* ───────────── Componente principal ───────────── */
 
 export default function AdminDashboard() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sectionParam = searchParams.get('section');
+  const activeSection: AdminSection = ADMIN_SECTIONS.includes(sectionParam as AdminSection)
+    ? sectionParam as AdminSection
+    : 'overview';
+  const statusParam = searchParams.get('status');
+  const [filterStatus, setFilterStatusState] = useState(() =>
+    ['all', 'pending', 'approved', 'rejected', 'blocked'].includes(statusParam ?? '')
+      ? statusParam as string
+      : 'all'
+  );
+  useEffect(() => {
+    setFilterStatusState(
+      ['all', 'pending', 'approved', 'rejected', 'blocked'].includes(statusParam ?? '')
+        ? statusParam as string
+        : 'all'
+    );
+  }, [statusParam]);
+  const actualizarFiltroStatus = useCallback((status: string) => {
+    setFilterStatusState(status);
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      if (status === 'all') next.delete('status');
+      else next.set('status', status);
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+  const abrirSecaoAdmin = useCallback((section: AdminSection, status?: 'pending' | 'approved') => {
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      if (section === 'overview') next.delete('section');
+      else next.set('section', section);
+      if (status) next.set('status', status);
+      else if (section !== 'users') next.delete('status');
+      return next;
+    });
+    if (status) setFilterStatusState(status);
+  }, [setSearchParams]);
 
   const [users, setUsers] = useState<Profile[]>([]);
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [financiadores, setFinanciadores] = useState<Financiador[]>([]);
   const [seguradoras, setSeguradoras] = useState<SeguradoraParceiraAdmin[]>([]);
+  const [buscaLicenca, setBuscaLicenca] = useState('');
+  const [rascunhosLicencas, setRascunhosLicencas] = useState<Record<string, string>>({});
   const [fornecedoresRede, setFornecedoresRede] = useState<FornecedorRedeAdmin[]>([]);
   const [landingPartners, setLandingPartners] = useState<LandingPartner[]>([]);
   const [landingLogoDrafts, setLandingLogoDrafts] = useState<Record<string, string>>({});
   const [erroConfiguracaoLanding, setErroConfiguracaoLanding] = useState(false);
   const [auditLogs, setAuditLogs] = useState<AuditEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [loadErrors, setLoadErrors] = useState<string[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<string | null>(null);
 
   const [selectedUser, setSelectedUser] = useState<Profile | null>(null);
   const [userPermissions, setUserPermissions] = useState<Record<string, boolean>>({});
@@ -279,60 +334,125 @@ export default function AdminDashboard() {
   const [processing, setProcessing] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState('all');
   const [filterUpload, setFilterUpload] = useState('all');
   const [filterPedido, setFilterPedido] = useState('all');
-  const [activeSection, setActiveSection] = useState('overview');
   const [userDetailTab, setUserDetailTab] = useState('info');
 
   /* ── Carregar dados ── */
 
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
+    const issues: string[] = [];
     try {
-      const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
-      if (profiles) setUsers(profiles as unknown as Profile[]);
-
-      const sb = supabase as any;
-      const [ups, peds, fins, segs, rede] = await Promise.all([
-        seguro<Upload>(sb.from(TABELAS.uploads).select('*').order('created_at', { ascending: false })),
-        seguro<Pedido>(sb.from(TABELAS.pedidos).select('*').order('created_at', { ascending: false })),
-        seguro<Financiador>(sb.from(TABELAS.financiadores).select('*').order('created_at', { ascending: false })),
-        seguro<SeguradoraParceiraAdmin>(sb.from('seguradoras_parceiras').select('*').order('created_at', { ascending: false })),
-        seguro<FornecedorRedeAdmin>(sb.from('rede_fornecedores').select('*').order('created_at', { ascending: false })),
+      const [
+        profiles,
+        ups,
+        peds,
+        fins,
+        segs,
+        rede,
+        landing,
+        logs,
+      ] = await Promise.all([
+        seguro<Profile>(supabase.from('profiles').select('*').order('created_at', { ascending: false })),
+        seguro<Upload>(supabase.from('saft_uploads').select('*').order('created_at', { ascending: false })),
+        seguro<Pedido>(supabase.from('pedidos_credito').select('*').order('created_at', { ascending: false })),
+        seguro<Financiador>(supabase.from('bancos_parceiros').select('*').order('created_at', { ascending: false })),
+        seguro<SeguradoraParceiraAdmin>(supabase.from('seguradoras_parceiras').select('*').order('created_at', { ascending: false })),
+        seguro<FornecedorRedeAdmin>(supabase.from('rede_fornecedores').select('*').order('created_at', { ascending: false })),
+        seguro<LandingPartner>(supabase.from('landing_partners').select('*').order('created_at', { ascending: false })),
+        seguro<AuditEntry>(supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100)),
       ]);
-      const { data: landing, error: landingError } = await (supabase as SupabaseClient<AdminLandingDatabase>)
-        .from('landing_partners')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (landingError) {
-        setErroConfiguracaoLanding(true);
-        console.error('Could not load landing partner settings', landingError);
-        toast.error('A publicação de parceiros ainda não está disponível. Aplica primeiro a migration proposta para a landing.');
-      } else {
-        setErroConfiguracaoLanding(false);
-        setLandingPartners(landing ?? []);
-      }
-      setUploads(ups);
-      setPedidos(peds);
-      setFinanciadores(fins);
-      setSeguradoras(segs);
-      setFornecedoresRede(rede);
 
-      const { data: logs } = await supabase.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(100);
-      if (logs) setAuditLogs(logs as unknown as AuditEntry[]);
+      if (profiles.error) issues.push(`Perfis: ${profiles.error}`);
+      else setUsers(profiles.rows as unknown as Profile[]);
+
+      if (ups.error) issues.push(`SAF-T: ${ups.error}`);
+      else setUploads(ups.rows);
+
+      if (peds.error) issues.push(`Pedidos: ${peds.error}`);
+      else setPedidos(peds.rows);
+
+      if (fins.error) issues.push(`Financiadores: ${fins.error}`);
+      else setFinanciadores(fins.rows);
+
+      if (segs.error) issues.push(`Seguradoras: ${segs.error}`);
+      else setSeguradoras(segs.rows);
+
+      if (rede.error) issues.push(`Rede Aptus: ${rede.error}`);
+      else setFornecedoresRede(rede.rows);
+
+      setErroConfiguracaoLanding(Boolean(landing.error));
+      if (landing.error) {
+        console.warn('A gestão de parceiros na landing não está disponível:', landing.error);
+      } else {
+        setLandingPartners(landing.rows);
+      }
+
+      if (logs.error) issues.push(`Auditoria: ${logs.error}`);
+      else setAuditLogs(logs.rows);
     } catch (error) {
       console.error('Erro ao carregar dados de administração:', error);
-      toast.error('Erro ao carregar dados');
+      issues.push(`Painel: ${mensagemErro(error)}`);
+    } finally {
+      setLoadErrors(issues);
+      if (issues.length > 0) {
+        console.error('O painel administrativo carregou dados parcialmente:', issues);
+        const adicionais = issues.length - 1;
+        toast.error(
+          `Dados incompletos — ${issues[0]}${adicionais > 0 ? ` (+${adicionais} erros; consulta a lista no painel)` : ''}`,
+        );
+      } else {
+        setLastUpdated(new Date().toISOString());
+      }
+      setHasLoaded(true);
+      setLoading(false);
     }
-    setLoading(false);
-  };
+  }, []);
+
+  useEffect(() => { void loadData(); }, [loadData]);
 
   /* ── Dados derivados ── */
 
   const nomePorUser = useMemo(() => new Map(users.map(u => [u.user_id, u.nome])), [users]);
+  const emailPorUser = useMemo(() => new Map(users.map(u => [u.user_id, u.email])), [users]);
+  const financiadoresVisiveis = useMemo(() => {
+    const query = buscaLicenca.trim().toLocaleLowerCase();
+    if (!query) return financiadores;
+    return financiadores.filter(f => [
+      f.nome,
+      f.licenca_bna,
+      f.email_analista,
+      f.owner_user_id ? emailPorUser.get(f.owner_user_id) : null,
+    ].some(value => value?.toLocaleLowerCase().includes(query)));
+  }, [buscaLicenca, emailPorUser, financiadores]);
+  const contasFinanciador = useMemo(
+    () => users.filter(profile =>
+      ['banco', 'financiador'].includes((profile.account_type ?? '').trim().toLowerCase()) ||
+      ['banco', 'financiador'].includes((profile.tipo ?? '').trim().toLowerCase())
+    ),
+    [users],
+  );
+  const contasFinanciadorVisiveis = useMemo(() => {
+    const query = buscaLicenca.trim().toLocaleLowerCase();
+    if (!query) return contasFinanciador;
+    return contasFinanciador.filter(profile => [
+      profile.nome,
+      profile.email,
+      profile.nif,
+      profile.instituicao_nome,
+      profile.licenca_numero,
+    ].some(value => value?.toLocaleLowerCase().includes(query)));
+  }, [buscaLicenca, contasFinanciador]);
+  const seguradorasVisiveis = useMemo(() => {
+    const query = buscaLicenca.trim().toLocaleLowerCase();
+    if (!query) return seguradoras;
+    return seguradoras.filter(s => [
+      s.nome,
+      s.licenca_arseg,
+      emailPorUser.get(s.owner_user_id),
+    ].some(value => value?.toLocaleLowerCase().includes(query)));
+  }, [buscaLicenca, emailPorUser, seguradoras]);
   const candidatosLanding = useMemo<LandingCandidate[]>(() => [
     ...users
       .filter(user =>
@@ -441,7 +561,7 @@ export default function AdminDashboard() {
         detalhe: 'Desativa-os e verifica a licença do BNA antes de voltares a ativar.',
         grave: true,
         acao: 'Ver financiadores',
-        abrir: () => setActiveSection('financiadores'),
+        abrir: () => abrirSecaoAdmin('financiadores'),
         itens: inconsistentes.map(f => ({ id: f.id, label: f.nome, nota: TIPOS_FINANCIADOR[f.tipo] || f.tipo })),
       });
     }
@@ -453,7 +573,7 @@ export default function AdminDashboard() {
         titulo: 'Empresas à espera de aprovação',
         detalhe: `Pendentes há ${PRAZOS.aprovacaoDias} dias ou mais.`,
         acao: 'Ver pendentes',
-        abrir: () => { setFilterStatus('pending'); setActiveSection('users'); },
+        abrir: () => abrirSecaoAdmin('users', 'pending'),
         itens: pendentes.map(u => ({ id: u.id, label: u.nome, nota: `há ${dias(u.created_at)} dias` })),
       });
     }
@@ -465,7 +585,7 @@ export default function AdminDashboard() {
         titulo: 'SAF-T por rever',
         detalhe: `Enviados há ${PRAZOS.saftPorReverDias} dias ou mais e ainda sem validação.`,
         acao: 'Ver ficheiros',
-        abrir: () => { setFilterUpload('rever'); setActiveSection('saft'); },
+        abrir: () => { setFilterUpload('rever'); abrirSecaoAdmin('saft'); },
         itens: porRever.map(u => ({ id: u.id, label: nomePorUser.get(u.user_id) || 'Empresa', nota: `há ${dias(u.created_at)} dias` })),
       });
     }
@@ -479,7 +599,7 @@ export default function AdminDashboard() {
         titulo: 'Empresas aprovadas sem SAF-T validado',
         detalhe: `Registadas há ${PRAZOS.semSaftDias} dias ou mais e sem nenhum ficheiro validado.`,
         acao: 'Ver empresas',
-        abrir: () => { setFilterStatus('approved'); setActiveSection('users'); },
+        abrir: () => abrirSecaoAdmin('users', 'approved'),
         itens: semSaft.map(u => ({ id: u.id, label: u.nome, nota: `há ${dias(u.created_at)} dias` })),
       });
     }
@@ -491,26 +611,39 @@ export default function AdminDashboard() {
         titulo: 'Financiadores com licença por verificar',
         detalhe: 'Só ficam disponíveis para as empresas depois de a licença do BNA ser verificada.',
         acao: 'Ver financiadores',
-        abrir: () => setActiveSection('financiadores'),
+        abrir: () => abrirSecaoAdmin('financiadores'),
         itens: porVerificar.map(f => ({ id: f.id, label: f.nome, nota: TIPOS_FINANCIADOR[f.tipo] || f.tipo })),
       });
     }
 
     return lista;
-  }, [users, uploads, financiadores, nomePorUser]);
+  }, [users, uploads, financiadores, nomePorUser, abrirSecaoAdmin]);
 
-  /* Regista no histórico as ações do administrador. Se falhar, não bloqueia a ação. */
-  const auditar = async (action: string, entityType: string, entityId: string | null) => {
-    if (!user?.id) return;
+  const auditar = async (
+    action: string,
+    entityType: string,
+    entityId: string | null,
+    oldData: Json | null = null,
+    newData: Json | null = null,
+  ) => {
+    if (!user?.id) {
+      toast.error('A alteração foi aplicada, mas não foi possível identificar o responsável para a auditoria.');
+      console.error('Admin action could not be audited because the user ID is unavailable.');
+      return;
+    }
     try {
-      await (supabase as any).from('audit_logs').insert({
+      const { error } = await supabase.from('audit_logs').insert({
         user_id: user.id,
         action,
         entity_type: entityType,
         entity_id: entityId,
+        old_data: oldData,
+        new_data: newData,
       });
-    } catch {
-      /* a auditoria nunca deve impedir a ação */
+      if (error) throw error;
+    } catch (error) {
+      console.error('Admin action was applied but could not be written to audit_logs:', error);
+      toast.error('A alteração foi aplicada, mas falhou o registo de auditoria. Actualiza o painel e comunica a ocorrência.');
     }
   };
 
@@ -533,12 +666,14 @@ export default function AdminDashboard() {
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ approval_status: 'approved', approved_at: new Date().toISOString(), approved_by: user?.id } as any)
+      .update({ approval_status: 'approved', approved_at: new Date().toISOString(), approved_by: user?.id ?? null })
       .eq('user_id', u.user_id);
     if (error) toast.error('Erro ao aprovar a empresa');
     else {
       toast.success(`${u.nome} aprovada com sucesso!`);
-      await auditar('empresa_aprovada', 'profiles', u.user_id);
+      await auditar('empresa_aprovada', 'profiles', u.user_id,
+        { approval_status: u.approval_status },
+        { approval_status: 'approved' });
       loadData();
       if (selectedUser?.user_id === u.user_id) setSelectedUser({ ...selectedUser, approval_status: 'approved' });
     }
@@ -550,12 +685,14 @@ export default function AdminDashboard() {
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ approval_status: 'rejected', rejection_reason: rejectionReason, approved_at: new Date().toISOString(), approved_by: user?.id } as any)
+      .update({ approval_status: 'rejected', rejection_reason: rejectionReason, approved_at: new Date().toISOString(), approved_by: user?.id ?? null })
       .eq('user_id', selectedUser.user_id);
     if (error) toast.error('Erro ao rejeitar');
     else {
       toast.success(`${selectedUser.nome} rejeitada.`);
-      await auditar('empresa_rejeitada', 'profiles', selectedUser.user_id);
+      await auditar('empresa_rejeitada', 'profiles', selectedUser.user_id,
+        { approval_status: selectedUser.approval_status },
+        { approval_status: 'rejected' });
       loadData();
       setShowRejectDialog(false);
       setSelectedUser({ ...selectedUser, approval_status: 'rejected', rejection_reason: rejectionReason });
@@ -567,12 +704,14 @@ export default function AdminDashboard() {
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ approval_status: 'pending', rejection_reason: null, approved_at: null, approved_by: null } as any)
+      .update({ approval_status: 'pending', rejection_reason: null, approved_at: null, approved_by: null })
       .eq('user_id', u.user_id);
     if (error) toast.error('Erro ao reativar');
     else {
       toast.success(`${u.nome} voltou para revisão.`);
-      await auditar('empresa_reativada', 'profiles', u.user_id);
+      await auditar('empresa_reativada', 'profiles', u.user_id,
+        { approval_status: u.approval_status },
+        { approval_status: 'pending' });
       loadData();
       if (selectedUser?.user_id === u.user_id) setSelectedUser({ ...selectedUser, approval_status: 'pending', rejection_reason: null });
     }
@@ -584,12 +723,14 @@ export default function AdminDashboard() {
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ is_blocked: block, block_reason: block ? blockReason : null, blocked_at: block ? new Date().toISOString() : null, blocked_by: block ? user?.id : null } as any)
+      .update({ is_blocked: block, block_reason: block ? blockReason : null, blocked_at: block ? new Date().toISOString() : null, blocked_by: block ? user?.id ?? null : null })
       .eq('user_id', u.user_id);
     if (error) toast.error('Erro ao alterar o estado');
     else {
       toast.success(block ? `${u.nome} bloqueada.` : `${u.nome} desbloqueada.`);
-      await auditar(block ? 'empresa_bloqueada' : 'empresa_desbloqueada', 'profiles', u.user_id);
+      await auditar(block ? 'empresa_bloqueada' : 'empresa_desbloqueada', 'profiles', u.user_id,
+        { is_blocked: Boolean(u.is_blocked) },
+        { is_blocked: block });
       setShowBlockDialog(false);
       setBlockReason('');
       loadData();
@@ -603,12 +744,14 @@ export default function AdminDashboard() {
     setProcessing(true);
     const { error } = await supabase
       .from('profiles')
-      .update({ page_permissions: userPermissions } as any)
+      .update({ page_permissions: userPermissions })
       .eq('user_id', selectedUser.user_id);
     if (error) toast.error('Erro ao guardar permissões');
     else {
       toast.success('Permissões atualizadas!');
-      await auditar('permissoes_atualizadas', 'profiles', selectedUser.user_id);
+      await auditar('permissoes_atualizadas', 'profiles', selectedUser.user_id,
+        selectedUser.page_permissions ?? {},
+        userPermissions);
       setShowPermissionsDialog(false);
       loadData();
     }
@@ -630,15 +773,116 @@ export default function AdminDashboard() {
       toast.error('Associa uma conta de financiador antes de activar a instituição.');
       return;
     }
-    const { error } = await (supabase as any).from(TABELAS.financiadores).update(campos).eq('id', f.id);
-    if (error) toast.error('Erro ao atualizar financiador');
-    else {
-      const acao = campos.licenca_verificada !== undefined
-        ? (campos.licenca_verificada ? 'licenca_verificada' : 'licenca_retirada')
-        : (campos.ativo ? 'financiador_ativado' : 'financiador_desativado');
-      await auditar(acao, 'bancos_parceiros', f.id);
-      loadData();
+    setProcessing(true);
+    const { error } = await supabase.from('bancos_parceiros').update(campos).eq('id', f.id);
+    if (error) {
+      toast.error(`Não foi possível actualizar o financiador: ${error.message}`);
+      setProcessing(false);
+      return;
     }
+    const acao = campos.licenca_verificada !== undefined
+      ? (campos.licenca_verificada ? 'licenca_verificada' : 'licenca_retirada')
+      : (campos.ativo ? 'financiador_ativado' : 'financiador_desativado');
+    await auditar(acao, 'bancos_parceiros', f.id,
+      { ativo: f.ativo, licenca_verificada: f.licenca_verificada },
+      {
+        ativo: campos.ativo ?? f.ativo,
+        licenca_verificada: campos.licenca_verificada ?? f.licenca_verificada,
+      });
+    toast.success(campos.licenca_verificada !== undefined
+      ? (campos.licenca_verificada ? 'Licença BNA marcada como verificada.' : 'Verificação da licença BNA retirada.')
+      : (campos.ativo ? 'Financiador activado.' : 'Financiador desactivado.'));
+    await loadData();
+    setProcessing(false);
+  };
+
+  const guardarNumeroLicenca = async (
+    tipo: 'bna' | 'arseg',
+    parceiro: Financiador | SeguradoraParceiraAdmin,
+  ) => {
+    const chave = `${tipo}:${parceiro.id}`;
+    const valorActual = 'licenca_bna' in parceiro ? parceiro.licenca_bna : parceiro.licenca_arseg;
+    const verificada = parceiro.licenca_verificada;
+    const activa = parceiro.ativo;
+    const numero = (rascunhosLicencas[chave] ?? valorActual ?? '').trim();
+    if (!numero || (tipo === 'arseg' && numero === 'por_verificar')) {
+      toast.error(`Indica o número da licença ${tipo === 'bna' ? 'do BNA' : 'da ARSEG'} antes de guardar.`);
+      return;
+    }
+
+    setProcessing(true);
+    const tabela = tipo === 'bna' ? TABELAS.financiadores : 'seguradoras_parceiras';
+    const coluna = tipo === 'bna' ? 'licenca_bna' : 'licenca_arseg';
+    const retirarVerificacao = numero !== valorActual && verificada;
+    const { error } = tipo === 'bna'
+      ? await supabase.from('bancos_parceiros').update({
+        licenca_bna: numero,
+        ...(retirarVerificacao ? { licenca_verificada: false, ativo: false } : {}),
+      }).eq('id', parceiro.id)
+      : await supabase.from('seguradoras_parceiras').update({
+        licenca_arseg: numero,
+        ...(retirarVerificacao ? { licenca_verificada: false, ativo: false } : {}),
+      }).eq('id', parceiro.id);
+    if (error) {
+      toast.error(`Não foi possível guardar o número da licença: ${error.message}`);
+      setProcessing(false);
+      return;
+    }
+
+    await auditar(
+      tipo === 'bna' ? 'licenca_bna_actualizada' : 'licenca_arseg_actualizada',
+      tabela,
+      parceiro.id,
+      { [coluna]: valorActual, licenca_verificada: verificada, ativo: activa },
+      {
+        [coluna]: numero,
+        licenca_verificada: retirarVerificacao ? false : verificada,
+        ativo: retirarVerificacao ? false : activa,
+      },
+    );
+    setRascunhosLicencas(current => {
+      const next = { ...current };
+      delete next[chave];
+      return next;
+    });
+    toast.success(retirarVerificacao
+      ? 'Número actualizado. A licença e a instituição ficaram desactivadas até nova verificação.'
+      : 'Número da licença guardado.');
+    await loadData();
+    setProcessing(false);
+  };
+
+  const associarContaFinanciador = async (profile: Profile) => {
+    if (financiadores.some(partner =>
+      partner.owner_user_id === profile.user_id ||
+      partner.email_analista?.trim().toLowerCase() === profile.email.trim().toLowerCase()
+    )) {
+      toast.error('Já existe um registo institucional para esta conta. Actualiza a lista.');
+      await loadData();
+      return;
+    }
+
+    setProcessing(true);
+    const { error } = await supabase.from('bancos_parceiros').insert({
+      nome: profile.instituicao_nome?.trim() || profile.nome,
+      email_analista: profile.email,
+      contacto_analista: profile.telefone,
+      owner_user_id: profile.user_id,
+      licenca_bna: profile.licenca_numero?.trim() || null,
+    });
+    if (error) {
+      toast.error(`Não foi possível associar a instituição: ${error.message}`);
+      setProcessing(false);
+      return;
+    }
+
+    await auditar('registo_financiador_associado', 'bancos_parceiros', profile.user_id, null, {
+      email: profile.email,
+      nome: profile.instituicao_nome?.trim() || profile.nome,
+    });
+    toast.success('Instituição associada. A licença fica pendente de verificação.');
+    await loadData();
+    setProcessing(false);
   };
 
   const actualizarSeguradora = async (s: SeguradoraParceiraAdmin, campos: Partial<SeguradoraParceiraAdmin>) => {
@@ -650,16 +894,27 @@ export default function AdminDashboard() {
       toast.error('Verifica a autorização ARSEG antes de activar a seguradora.');
       return;
     }
-    const { error } = await (supabase as any)
+    setProcessing(true);
+    const { error } = await supabase
       .from('seguradoras_parceiras')
       .update(campos)
       .eq('id', s.id);
     if (error) {
       toast.error(`Não foi possível actualizar a seguradora: ${error.message}`);
+      setProcessing(false);
       return;
     }
-    await auditar(campos.licenca_verificada ? 'licenca_arseg_verificada' : 'estado_seguradora_actualizado', 'seguradoras_parceiras', s.id);
-    loadData();
+    await auditar(campos.licenca_verificada ? 'licenca_arseg_verificada' : 'estado_seguradora_actualizado', 'seguradoras_parceiras', s.id,
+      { ativo: s.ativo, licenca_verificada: s.licenca_verificada },
+      {
+        ativo: campos.ativo ?? s.ativo,
+        licenca_verificada: campos.licenca_verificada ?? s.licenca_verificada,
+      });
+    toast.success(campos.licenca_verificada !== undefined
+      ? (campos.licenca_verificada ? 'Autorização ARSEG marcada como verificada.' : 'Verificação da autorização ARSEG retirada.')
+      : (campos.ativo ? 'Seguradora activada.' : 'Seguradora desactivada.'));
+    await loadData();
+    setProcessing(false);
   };
 
   const adicionarFornecedorRede = async () => {
@@ -675,10 +930,14 @@ export default function AdminDashboard() {
       toast.error('Indica pelo menos um contacto público.');
       return;
     }
+    if (!user) {
+      toast.error('A sessão expirou. Inicia sessão novamente.');
+      return;
+    }
     setProcessing(true);
-    const { error } = await (supabase as any).from('rede_fornecedores').insert({
+    const { data: created, error } = await supabase.from('rede_fornecedores').insert({
       fornecedor_user_id: null,
-      autor_user_id: user?.id,
+      autor_user_id: user.id,
       nome_comercial: redeForm.nome.trim(),
       nif: redeForm.nif.replace(/\D/g, ''),
       categoria: redeForm.categoria.trim(),
@@ -686,21 +945,23 @@ export default function AdminDashboard() {
       contacto_email: redeForm.email.trim() || null,
       contacto_telefone: redeForm.telefone.trim() || null,
       estado: 'por_verificar',
-    });
+    }).select('id').single();
     setProcessing(false);
     if (error) {
       toast.error(`Não foi possível registar a empresa: ${error.message}`);
       return;
     }
     toast.success('Empresa adicionada à fila de verificação.');
-    await auditar('fornecedor_rede_adicionado', 'rede_fornecedores', null);
+    await auditar('fornecedor_rede_adicionado', 'rede_fornecedores', created.id,
+      null,
+      { estado: 'por_verificar', categoria: redeForm.categoria.trim() });
     setRedeForm({ nome: '', nif: '', categoria: 'Matéria-prima', descricao: '', email: '', telefone: '' });
     setShowRedeForm(false);
     loadData();
   };
 
   const actualizarFornecedorRede = async (fornecedor: FornecedorRedeAdmin, estado: string) => {
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('rede_fornecedores')
       .update({ estado })
       .eq('id', fornecedor.id);
@@ -708,7 +969,9 @@ export default function AdminDashboard() {
       toast.error(`Não foi possível actualizar a empresa: ${error.message}`);
       return;
     }
-    await auditar(`fornecedor_rede_${estado}`, 'rede_fornecedores', fornecedor.id);
+    await auditar(`fornecedor_rede_${estado}`, 'rede_fornecedores', fornecedor.id,
+      { estado: fornecedor.estado },
+      { estado });
     toast.success(estado === 'verificado' ? 'Empresa verificada e publicada na Rede Aptus.' : 'Estado da empresa actualizado.');
     loadData();
   };
@@ -733,12 +996,11 @@ export default function AdminDashboard() {
     }
 
     setProcessing(true);
-    const sb = supabase as SupabaseClient<AdminLandingDatabase>;
     const existente = landingPartners.find(
       parceiro => parceiro.partner_type === candidato.partner_type && parceiro.source_id === candidato.source_id,
     );
     const result = publicar
-      ? await sb.from('landing_partners').upsert({
+      ? await supabase.from('landing_partners').upsert({
         partner_type: candidato.partner_type,
         source_id: candidato.source_id,
         display_name: candidato.display_name,
@@ -746,7 +1008,7 @@ export default function AdminDashboard() {
         published: true,
         created_by: user.id,
       }, { onConflict: 'partner_type,source_id' })
-      : await sb.from('landing_partners').delete().eq('partner_type', candidato.partner_type).eq('source_id', candidato.source_id);
+      : await supabase.from('landing_partners').delete().eq('partner_type', candidato.partner_type).eq('source_id', candidato.source_id);
     setProcessing(false);
 
     if (result.error) {
@@ -757,7 +1019,9 @@ export default function AdminDashboard() {
       return;
     }
 
-    await auditar(publicar ? 'parceiro_publicado_landing' : 'parceiro_removido_landing', 'landing_partners', candidato.source_id);
+    await auditar(publicar ? 'parceiro_publicado_landing' : 'parceiro_removido_landing', 'landing_partners', candidato.source_id,
+      { published: Boolean(existente?.published) },
+      { published: publicar });
     toast.success(publicar ? 'Parceiro publicado na landing.' : 'Parceiro removido da landing.');
     await loadData();
   };
@@ -788,7 +1052,7 @@ export default function AdminDashboard() {
       return;
     }
     setProcessing(true);
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from('saft_uploads')
       .update({
         estado,
@@ -802,7 +1066,9 @@ export default function AdminDashboard() {
       toast.error(`Não foi possível actualizar o estado do SAF-T: ${error.message}`);
       return;
     }
-    await auditar(estado === 'revisao_manual' ? 'saft_revisado_manualmente' : 'saft_rejeitado_manualmente', 'saft_uploads', upload.id);
+    await auditar(estado === 'revisao_manual' ? 'saft_revisado_manualmente' : 'saft_rejeitado_manualmente', 'saft_uploads', upload.id,
+      { estado: upload.estado },
+      { estado });
     toast.success(estado === 'revisao_manual' ? 'Revisão manual registada. O SAF-T continua sem validação fiscal.' : 'SAF-T rejeitado.');
     loadData();
   };
@@ -864,7 +1130,7 @@ export default function AdminDashboard() {
 
   /* ───────────── Render ───────────── */
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
       <MainLayout>
         <div className="flex items-center justify-center h-72">
@@ -901,13 +1167,34 @@ export default function AdminDashboard() {
               </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={loadData} className="gap-2">
-            <RefreshCw className="w-4 h-4" />Atualizar
-          </Button>
+          <div className="flex items-center gap-3">
+            <p className="text-xs text-muted-foreground" aria-live="polite">
+              {loading ? 'A actualizar dados…' : lastUpdated ? `Último carregamento completo: ${dataHora(lastUpdated)}` : 'Ainda sem actualização completa'}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void loadData()} disabled={loading} className="gap-2">
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />{loading ? 'A actualizar' : 'Actualizar'}
+            </Button>
+          </div>
         </div>
       </div>
 
-      <Tabs value={activeSection} onValueChange={setActiveSection} className="space-y-6">
+      {loadErrors.length > 0 && (
+        <div role="alert" className="mb-6 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+            <div className="min-w-0">
+              <p className="font-medium text-destructive">Dados parciais — alguns totais podem estar incompletos.</p>
+              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
+                {loadErrors.map(issue => <li key={issue}>{issue}</li>)}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Tabs value={activeSection} onValueChange={value => {
+        if (ADMIN_SECTIONS.includes(value as AdminSection)) abrirSecaoAdmin(value as AdminSection);
+      }} className="space-y-6">
         <TabsList className="w-full sm:w-auto flex-wrap h-auto">
           <TabsTrigger value="overview" className="gap-1.5"><BarChart3 className="w-3.5 h-3.5" />Visão geral</TabsTrigger>
           <TabsTrigger value="alertas" className="gap-1.5">
@@ -936,7 +1223,6 @@ export default function AdminDashboard() {
             )}
           </TabsTrigger>
           <TabsTrigger value="seguradoras" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Seguradoras</TabsTrigger>
-          <TabsTrigger value="rede" className="gap-1.5"><Store className="w-3.5 h-3.5" />Rede Aptus</TabsTrigger>
           <TabsTrigger value="landing" className="gap-1.5"><Globe className="w-3.5 h-3.5" />Landing</TabsTrigger>
           <TabsTrigger value="audit" className="gap-1.5"><History className="w-3.5 h-3.5" />Auditoria</TabsTrigger>
         </TabsList>
@@ -1068,6 +1354,8 @@ export default function AdminDashboard() {
               {stats.recentes === 0 && <p className="text-center text-sm text-muted-foreground py-6">Nenhum registo nos últimos 7 dias</p>}
             </CardContent>
           </Card>
+
+          <RevisaoDocumentosFinanciador />
         </TabsContent>
 
         <TabsContent value="alertas" className="space-y-4">
@@ -1147,7 +1435,7 @@ export default function AdminDashboard() {
               </div>
             </CardHeader>
             <CardContent>
-              <Tabs value={filterStatus} onValueChange={setFilterStatus}>
+              <Tabs value={filterStatus} onValueChange={actualizarFiltroStatus}>
                 <TabsList className="mb-4 flex-wrap h-auto gap-1">
                   <TabsTrigger value="all">Todas ({users.length})</TabsTrigger>
                   <TabsTrigger value="pending" className="gap-1"><Clock className="w-3.5 h-3.5" />Pendentes ({stats.pendentes})</TabsTrigger>
@@ -1268,7 +1556,7 @@ export default function AdminDashboard() {
                           <div className="min-w-0">
                             <p className="text-sm font-semibold truncate">{nomePorUser.get(u.user_id) || 'Empresa'}</p>
                             <p className="text-xs text-muted-foreground truncate">
-                              {u.file_name} · {(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}
+                              {u.file_name} ·                               {mesesSaft(u.vendas_por_mes).length} meses · {dataHora(u.created_at)}
                             </p>
                             {u.validacao_notas && <p className="text-[11px] text-muted-foreground">{u.validacao_notas}</p>}
                           </div>
@@ -1342,10 +1630,73 @@ export default function AdminDashboard() {
 
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Users className="h-4 w-4 text-primary-ink" />
+                Contas de financiadores ({contasFinanciadorVisiveis.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 pt-4">
+              {contasFinanciador.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  Não foram encontradas contas de financiador nos perfis carregados.
+                </p>
+              ) : contasFinanciadorVisiveis.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  Nenhuma conta corresponde a “{buscaLicenca}”.
+                </p>
+              ) : contasFinanciadorVisiveis.map(profile => {
+                const parceiro = financiadores.find(item =>
+                  item.owner_user_id === profile.user_id ||
+                  item.email_analista?.trim().toLowerCase() === profile.email.trim().toLowerCase()
+                );
+                return (
+                  <div key={profile.user_id} className="flex flex-col gap-3 rounded-xl border border-border/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{profile.instituicao_nome || profile.nome}</p>
+                      <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Licença indicada no perfil: {profile.licenca_numero?.trim() || 'Não indicada'}
+                      </p>
+                    </div>
+                    {parceiro ? (
+                      <Badge variant={parceiro.licenca_verificada ? 'default' : 'outline'}>
+                        {parceiro.licenca_verificada ? 'Licença verificada — gerir abaixo' : 'Registo associado — gerir licença abaixo'}
+                      </Badge>
+                    ) : (
+                      <div className="flex flex-col items-start gap-2 sm:items-end">
+                        <Badge variant="outline">Sem registo institucional</Badge>
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={() => associarContaFinanciador(profile)}
+                          disabled={processing}
+                        >
+                          Associar instituição para rever licença
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+
+          <Card className="border-border/50">
+            <CardHeader className="pb-3 border-b">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                  <Landmark className="w-4 h-4 text-primary-ink" />Financiadores ({financiadores.length})
+                  <Landmark className="w-4 h-4 text-primary-ink" />Financiadores ({financiadoresVisiveis.length})
                 </CardTitle>
+                <div className="relative w-full sm:max-w-sm">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={buscaLicenca}
+                    onChange={event => setBuscaLicenca(event.target.value)}
+                    placeholder="Pesquisar nome, email ou licença"
+                    aria-label="Pesquisar financiadores por nome, email ou licença"
+                    className="pl-9"
+                  />
+                </div>
               </div>
             </CardHeader>
             <CardContent className="pt-4">
@@ -1355,10 +1706,14 @@ export default function AdminDashboard() {
                   <p className="font-medium">Ainda não há financiadores</p>
                   <p className="text-xs mt-1">As instituições aparecem depois de o responsável criar uma conta de financiador.</p>
                 </div>
+              ) : financiadoresVisiveis.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  Nenhum financiador corresponde a “{buscaLicenca}”.
+                </div>
               ) : (
                 <div className="space-y-2">
-                  {financiadores.map(f => (
-                    <div key={f.id} className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl border border-border/50">
+                  {financiadoresVisiveis.map(f => (
+                    <div key={f.id} className="flex flex-col gap-4 rounded-xl border border-border/50 p-4 lg:flex-row lg:items-center lg:justify-between">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
                           {f.tipo === 'banco' ? <Landmark className="w-5 h-5 text-primary-ink" /> : <Building2 className="w-5 h-5 text-primary-ink" />}
@@ -1369,19 +1724,32 @@ export default function AdminDashboard() {
                             {TIPOS_FINANCIADOR[f.tipo] || f.tipo}{f.licenca_bna ? ` · Licença BNA: ${f.licenca_bna}` : ' · Sem nº de licença'}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {f.owner_user_id ? `Conta: ${nomePorUser.get(f.owner_user_id) || 'responsável associado'}` : 'Sem conta de financiador associada'}
+                            {f.owner_user_id ? `Conta: ${nomePorUser.get(f.owner_user_id) || 'responsável associado'} · ${emailPorUser.get(f.owner_user_id) || f.email_analista || 'email não disponível'}` : (f.email_analista || 'Sem conta de financiador associada')}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-5 flex-wrap">
-                        <label className="flex items-center gap-2 text-xs">
-                          <Switch checked={f.licenca_verificada} onCheckedChange={v => atualizarFinanciador(f, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
-                          Licença verificada
-                        </label>
-                        <label className="flex items-center gap-2 text-xs">
-                          <Switch checked={f.ativo} onCheckedChange={v => atualizarFinanciador(f, { ativo: v })} />
-                          Ativo
-                        </label>
+                      <div className="grid gap-3 lg:min-w-[460px]">
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                          <Input
+                            value={rascunhosLicencas[`bna:${f.id}`] ?? f.licenca_bna ?? ''}
+                            onChange={event => setRascunhosLicencas(current => ({ ...current, [`bna:${f.id}`]: event.target.value }))}
+                            aria-label={`Número da licença BNA de ${f.nome}`}
+                            placeholder="Número da licença BNA"
+                          />
+                          <Button type="button" variant="outline" onClick={() => guardarNumeroLicenca('bna', f)} disabled={processing}>
+                            Guardar licença
+                          </Button>
+                        </div>
+                        <div className="flex items-center gap-5 flex-wrap">
+                          <label className="flex items-center gap-2 text-xs">
+                            <Switch checked={f.licenca_verificada} disabled={processing} onCheckedChange={v => atualizarFinanciador(f, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
+                            Licença verificada
+                          </label>
+                          <label className="flex items-center gap-2 text-xs">
+                            <Switch checked={f.ativo} disabled={processing} onCheckedChange={v => atualizarFinanciador(f, { ativo: v })} />
+                            Ativo
+                          </label>
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -1399,30 +1767,61 @@ export default function AdminDashboard() {
           </div>
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary-ink" />Seguradoras registadas ({seguradoras.length})
-              </CardTitle>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-primary-ink" />Seguradoras registadas ({seguradorasVisiveis.length})
+                </CardTitle>
+                <div className="relative w-full sm:max-w-sm">
+                  <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={buscaLicenca}
+                    onChange={event => setBuscaLicenca(event.target.value)}
+                    placeholder="Pesquisar nome, email ou licença"
+                    aria-label="Pesquisar seguradoras por nome, email ou licença"
+                    className="pl-9"
+                  />
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="space-y-2 pt-4">
               {seguradoras.length === 0 ? (
                 <div className="py-10 text-center text-sm text-muted-foreground">Ainda não há contas de seguradora registadas.</div>
-              ) : seguradoras.map(seguradora => (
+              ) : seguradorasVisiveis.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  Nenhuma seguradora corresponde a “{buscaLicenca}”.
+                </div>
+              ) : seguradorasVisiveis.map(seguradora => (
                 <div key={seguradora.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold">{seguradora.nome}</p>
                     <p className="text-xs text-muted-foreground">NIF {seguradora.nif} · ARSEG: {seguradora.licenca_arseg}</p>
                     <p className="mt-1 text-xs text-muted-foreground">Produtos: {seguradora.produtos.join(', ') || 'Não indicados'}</p>
-                    <p className="text-xs text-muted-foreground">Conta: {nomePorUser.get(seguradora.owner_user_id) || 'responsável associado'}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Conta: {nomePorUser.get(seguradora.owner_user_id) || 'responsável associado'} · {emailPorUser.get(seguradora.owner_user_id) || 'email não disponível'}
+                    </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-5">
-                    <label className="flex items-center gap-2 text-xs">
-                      <Switch checked={seguradora.licenca_verificada} onCheckedChange={v => actualizarSeguradora(seguradora, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
-                      Autorização verificada
-                    </label>
-                    <label className="flex items-center gap-2 text-xs">
-                      <Switch checked={seguradora.ativo} onCheckedChange={v => actualizarSeguradora(seguradora, { ativo: v })} />
-                      Activa
-                    </label>
+                  <div className="grid gap-3 md:min-w-[460px]">
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Input
+                        value={rascunhosLicencas[`arseg:${seguradora.id}`] ?? seguradora.licenca_arseg}
+                        onChange={event => setRascunhosLicencas(current => ({ ...current, [`arseg:${seguradora.id}`]: event.target.value }))}
+                        aria-label={`Número da autorização ARSEG de ${seguradora.nome}`}
+                        placeholder="Número da autorização ARSEG"
+                      />
+                      <Button type="button" variant="outline" onClick={() => guardarNumeroLicenca('arseg', seguradora)} disabled={processing}>
+                        Guardar licença
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-5">
+                      <label className="flex items-center gap-2 text-xs">
+                        <Switch checked={seguradora.licenca_verificada} disabled={processing} onCheckedChange={v => actualizarSeguradora(seguradora, { licenca_verificada: v, ...(v ? {} : { ativo: false }) })} />
+                        Autorização verificada
+                      </label>
+                      <label className="flex items-center gap-2 text-xs">
+                        <Switch checked={seguradora.ativo} disabled={processing} onCheckedChange={v => actualizarSeguradora(seguradora, { ativo: v })} />
+                        Activa
+                      </label>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -1565,16 +1964,30 @@ export default function AdminDashboard() {
               </div>
             </CardHeader>
             <CardContent className="pt-4">
-              {auditLogs.length === 0 ? (
+              {loadErrors.some(issue => issue.startsWith('Auditoria:')) ? (
+                <div role="alert" className="py-8 text-center text-sm text-destructive">
+                  Não foi possível confirmar se existem registos de auditoria. Actualiza o painel para tentar novamente.
+                </div>
+              ) : auditLogs.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground"><History className="w-10 h-10 mx-auto mb-3 opacity-30" /><p className="font-medium">Nenhum registo de auditoria</p></div>
               ) : (
                 <div className="space-y-2">
                   {auditLogs.map(log => (
-                    <div key={log.id} className="flex items-center gap-4 p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
+                    <div key={log.id} className="flex items-start gap-4 p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
                       <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0"><Activity className="w-4 h-4 text-muted-foreground" /></div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">{log.action} — <span className="text-muted-foreground">{log.entity_type}</span></p>
-                        <p className="text-[11px] text-muted-foreground">{dataHora(log.created_at)}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                          {nomePorUser.get(log.user_id) ?? `Conta ${log.user_id.slice(0, 8)}`} · {dataHora(log.created_at)}
+                        </p>
+                        {(log.old_data || log.new_data) && (
+                          <details className="mt-2 text-xs">
+                            <summary className="cursor-pointer text-primary-ink">Ver dados registados</summary>
+                            <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-muted/50 p-3 text-[11px] leading-relaxed">
+                              {JSON.stringify({ anterior: log.old_data, novo: log.new_data }, null, 2)}
+                            </pre>
+                          </details>
+                        )}
                       </div>
                       {log.entity_id && (
                         <div className="flex items-center gap-1">
@@ -1586,6 +1999,7 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               )}
+              <p className="mt-4 text-xs text-muted-foreground">A lista apresenta até 100 registos mais recentes. Os registos são apenas de leitura.</p>
             </CardContent>
           </Card>
         </TabsContent>
@@ -1705,7 +2119,7 @@ export default function AdminDashboard() {
                           <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
                             <div>
                               <p className="text-sm font-semibold">{u.file_name || 'SAF-T (AO)'}</p>
-                              <p className="text-xs text-muted-foreground">{(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}</p>
+                              <p className="text-xs text-muted-foreground">{mesesSaft(u.vendas_por_mes).length} meses · {dataHora(u.created_at)}</p>
                             </div>
                             {uploadBadge(u.estado)}
                           </div>

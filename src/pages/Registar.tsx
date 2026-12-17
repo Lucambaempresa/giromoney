@@ -67,9 +67,11 @@ export default function Registar() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [resendingConfirmation, setResendingConfirmation] = useState(false);
+  const [confirmationMessage, setConfirmationMessage] = useState<string | null>(null);
   const [legalAccepted, setLegalAccepted] = useState(false);
 
-  const { signUp, user } = useAuth();
+  const { signUp, resendSignupConfirmation, user } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => { if (user) navigate('/dashboard', { replace: true }); }, [user, navigate]);
@@ -169,6 +171,19 @@ export default function Registar() {
     setSent(true);
   };
 
+  const reenviarConfirmacao = async () => {
+    setResendingConfirmation(true);
+    setConfirmationMessage(null);
+    const { error: resendError } = await resendSignupConfirmation(f.email || '');
+    setResendingConfirmation(false);
+    if (resendError) {
+      console.error('Could not request signup confirmation email:', resendError);
+      setConfirmationMessage('Não foi possível solicitar o reenvio agora. Aguarda alguns minutos e tenta novamente.');
+      return;
+    }
+    setConfirmationMessage('Se esta conta ainda estiver por confirmar, será enviado um novo email. Verifica também o spam ou a quarentena da empresa.');
+  };
+
   if (sent) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6 bg-background">
@@ -179,9 +194,14 @@ export default function Registar() {
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">Confirma o teu email</h1>
             <p className="text-muted-foreground leading-relaxed">
-              Enviámos um link de confirmação para <strong className="text-foreground">{f.email}</strong>.
-              Depois de confirmares, entras na Aptus.
+              Solicitámos o envio de um link para <strong className="text-foreground">{f.email}</strong>.
+              Depois de confirmares, podes entrar na Aptus. Verifica também o spam ou a quarentena do email corporativo.
             </p>
+            <Button type="button" variant="outline" className="w-full h-11" onClick={reenviarConfirmacao} disabled={resendingConfirmation}>
+              {resendingConfirmation ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {resendingConfirmation ? 'A solicitar reenvio' : 'Reenviar email de confirmação'}
+            </Button>
+            {confirmationMessage && <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{confirmationMessage}</p>}
             <Button asChild className="w-full h-11"><Link to="/login">Voltar ao login</Link></Button>
           </div>
         </Fade>

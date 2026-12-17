@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { Bell, Check, Loader2, MessageSquare, Pencil, Plus, Send, Trash2, Users } from 'lucide-react';
 import { MainLayout } from '@/components/layout/MainLayout';
 import { Badge } from '@/components/ui/badge';
@@ -17,103 +16,13 @@ import { toast } from 'sonner';
 type Channel = 'sms' | 'whatsapp';
 type Purpose = 'marketing' | 'transactional';
 
-interface Contact {
-  id: string;
-  name: string;
-  phone: string;
-  channels: Channel[];
-  tags: string[];
-  marketing_opt_in: boolean;
-  consent_source: string | null;
-  consented_at: string | null;
-  consent_revoked_at: string | null;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface Template {
-  id: string;
-  name: string;
-  channel: Channel;
-  purpose: Purpose;
-  body: string;
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
-
-interface Campaign {
-  id: string;
-  name: string;
-  channel: Channel;
-  template_id: string | null;
-  body: string;
-  status: 'draft';
-  created_by: string;
-  created_at: string;
-  updated_at: string;
-}
+type Contact = Database['public']['Tables']['communication_contacts']['Row'];
+type Template = Database['public']['Tables']['communication_templates']['Row'];
+type Campaign = Database['public']['Tables']['communication_campaigns']['Row'];
 
 type CampaignWithCount = Campaign & { recipient_count: number };
 
-interface CampaignContact {
-  campaign_id: string;
-  contact_id: string;
-  created_at: string;
-}
-
-type CommunicationTable<Row, Insert, Update> = {
-  Row: Row;
-  Insert: Insert;
-  Update: Update;
-  Relationships: [];
-};
-
-type CommunicationDatabase = Database & {
-  public: Database['public'] & {
-    Tables: Database['public']['Tables'] & {
-      communication_contacts: CommunicationTable<
-        Contact,
-        Omit<Contact, 'id' | 'created_at' | 'updated_at'> & { id?: string; created_at?: string; updated_at?: string },
-        Partial<Omit<Contact, 'id' | 'created_at' | 'created_by'>>
-      >;
-      communication_templates: CommunicationTable<
-        Template,
-        Omit<Template, 'id' | 'created_at' | 'updated_at'> & { id?: string; created_at?: string; updated_at?: string },
-        Partial<Omit<Template, 'id' | 'created_at' | 'created_by'>>
-      >;
-      communication_campaigns: CommunicationTable<
-        Campaign,
-        Omit<Campaign, 'id' | 'created_at' | 'updated_at'> & {
-          id?: string;
-          created_at?: string;
-          updated_at?: string;
-        },
-        Partial<Omit<Campaign, 'id' | 'created_at' | 'created_by'>>
-      >;
-      communication_campaign_contacts: CommunicationTable<
-        CampaignContact,
-        Omit<CampaignContact, 'created_at'> & { created_at?: string },
-        Partial<CampaignContact>
-      >;
-    };
-    Functions: Database['public']['Functions'] & {
-      create_communication_campaign: {
-        Args: {
-          p_name: string;
-          p_channel: Channel;
-          p_body: string;
-          p_template_id: string | null;
-          p_contact_ids: string[];
-        };
-        Returns: string;
-      };
-    };
-  };
-};
-
-const communicationDb = supabase as SupabaseClient<CommunicationDatabase>;
+const communicationDb = supabase;
 
 const initialContactForm = () => ({
   name: '',

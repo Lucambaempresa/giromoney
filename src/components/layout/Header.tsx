@@ -15,6 +15,9 @@ import {
   Package,
   UserPlus,
   Clock,
+  Landmark,
+  Search,
+  Loader2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -32,7 +35,17 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import { AccountSwitcher } from '@/components/account/AccountSwitcher';
+import { useMeuBanco } from '@/hooks/useBanco';
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 
 interface Notification {
   id: string;
@@ -44,22 +57,51 @@ interface Notification {
 }
 
 export function Header() {
-  const { user, profile, role, signOut } = useAuth();
+  const { user, profile, role, workspaceRole, signOut } = useAuth();
   const navigate = useNavigate();
-  
+  const activeRole = workspaceRole ?? role;
+  const isFinancier = activeRole === 'banco';
+  const { data: bank } = useMeuBanco();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isFinancier) return;
+    const handleShortcut = (event: KeyboardEvent) => {
+      const target = event.target;
+      const isTyping = target instanceof HTMLElement &&
+        (target.isContentEditable || target.matches('input, textarea, select, [role="combobox"]'));
+      if ((event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) ||
+        (event.key === '/' && !isTyping)) {
+        event.preventDefault();
+        setSearchOpen(true);
+      }
+    };
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [isFinancier]);
 
   const fetchNotifications = useCallback(async () => {
-    if (!user) return;
-    const { data } = await supabase
+    if (!user) {
+      setNotificationsLoading(false);
+      return;
+    }
+    setNotificationsLoading(true);
+    setNotificationsError(false);
+    const { data, error } = await supabase
       .from('notifications')
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(20);
-    
-    if (data) {
-      setNotifications(data.map((n: any) => ({
+    if (error) {
+      console.error('Could not load header notifications', error);
+      setNotifications([]);
+      setNotificationsError(true);
+    } else {
+      setNotifications((data ?? []).map(n => ({
         id: n.id,
         type: n.type as Notification['type'],
         title: n.title,
@@ -68,6 +110,7 @@ export function Header() {
         read: n.read,
       })));
     }
+    setNotificationsLoading(false);
   }, [user]);
 
   useEffect(() => {
@@ -105,6 +148,12 @@ export function Header() {
 
   const getRoleConfig = (role: string) => {
     switch (role) {
+      case 'banco':
+        return {
+          label: 'Financiador',
+          variant: 'secondary' as const,
+          className: 'border-border bg-muted text-foreground',
+        };
       case 'admin':
         return {
           label: 'Administrador',
@@ -176,7 +225,11 @@ export function Header() {
         notif.id === id ? { ...notif, read: true } : notif
       )
     );
-    await supabase.from('notifications').update({ read: true }).eq('id', id);
+    const { error } = await supabase.from('notifications').update({ read: true }).eq('id', id);
+    if (error) {
+      toast.error('Não foi possível marcar a notificação como lida.');
+      await fetchNotifications();
+    }
   };
 
   const markAllAsRead = async () => {
@@ -184,26 +237,74 @@ export function Header() {
       prev.map(notif => ({ ...notif, read: true }))
     );
     if (user) {
-      await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false);
+      const { error } = await supabase.from('notifications').update({ read: true }).eq('user_id', user.id).eq('read', false);
+      if (error) {
+        toast.error('Não foi possível marcar as notificações como lidas.');
+        await fetchNotifications();
+      }
     }
   };
 
   const clearNotification = async (id: string) => {
     setNotifications(prev => prev.filter(notif => notif.id !== id));
-    await supabase.from('notifications').delete().eq('id', id);
+    const { error } = await supabase.from('notifications').delete().eq('id', id);
+    if (error) {
+      toast.error('Não foi possível apagar a notificação.');
+      await fetchNotifications();
+    }
   };
 
   const unreadCount = notifications.filter(n => !n.read).length;
-  const roleConfig = getRoleConfig(role || '');
+  const roleConfig = getRoleConfig(activeRole || '');
+  const bankNavigation = [
+    { label: 'Visão geral', href: '/financiador/dashboard', keywords: 'dashboard resumo' },
+    { label: 'Pedidos', href: '/financiador/pedidos', keywords: 'dossiers candidaturas análise' },
+    { label: 'Carteira', href: '/financiador/carteira', keywords: 'desembolsos reembolsos' },
+    { label: 'Acessos', href: '/auditoria', keywords: 'auditoria eventos' },
+    { label: 'Critérios da instituição', href: '/financiador/configuracoes', keywords: 'documentos requisitos' },
+    { label: 'Equipa', href: '/financiador/equipa', keywords: 'membros utilizadores' },
+    { label: 'Notificações', href: '/notificacoes', keywords: 'avisos' },
+    { label: 'Definições', href: '/configuracoes', keywords: 'preferências conta' },
+  ];
 
   return (
     <header className="sticky top-0 z-40 h-16 border-b border-border bg-background">
       <div className="flex items-center justify-between h-full px-4 lg:px-6">
-        <div className="flex-1" aria-hidden="true" />
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {isFinancier && (
+            <div className="flex min-w-0 items-center gap-2 text-sm font-medium">
+              <Landmark className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              <span className="truncate">{bank?.nome || 'Instituição financeira'}</span>
+            </div>
+          )}
+          {isFinancier && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto hidden w-full max-w-xs justify-between text-muted-foreground sm:flex"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Pesquisar na plataforma"
+            >
+              <span className="flex items-center gap-2"><Search className="h-4 w-4" />Pesquisar</span>
+              <kbd className="pointer-events-none rounded border bg-muted px-1.5 py-0.5 text-[10px]">/</kbd>
+            </Button>
+          )}
+          {isFinancier && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="sm:hidden"
+              onClick={() => setSearchOpen(true)}
+              aria-label="Pesquisar secções"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
 
         {/* Right side */}
         <div className="flex items-center gap-2 ml-4">
-          <AccountSwitcher />
+          {!isFinancier && <AccountSwitcher />}
 
           {/* Notifications */}
           <DropdownMenu>
@@ -231,7 +332,7 @@ export function Header() {
                   <p className="text-xs text-muted-foreground mt-0.5">
                     {unreadCount > 0 
                       ? `${unreadCount} não ${unreadCount === 1 ? 'lida' : 'lidas'}`
-                      : 'Todas as notificações lidas'}
+                      : isFinancier ? 'A instituição está em dia' : 'Todas as notificações lidas'}
                   </p>
                 </div>
                 {unreadCount > 0 && (
@@ -247,16 +348,28 @@ export function Header() {
               </div>
               
               <div className="max-h-[400px] overflow-y-auto">
-                {notifications.length === 0 ? (
+                {notificationsLoading ? (
+                  <div className="flex items-center justify-center py-12" role="status" aria-busy="true">
+                    <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-label="A carregar notificações" />
+                  </div>
+                ) : notificationsError ? (
+                  <div className="flex flex-col items-center gap-3 py-10 text-center">
+                    <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />
+                    <p className="px-4 text-sm text-muted-foreground">Não foi possível carregar as notificações.</p>
+                    <Button size="sm" variant="outline" onClick={() => void fetchNotifications()}>Tentar de novo</Button>
+                  </div>
+                ) : notifications.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-12 text-center">
                     <div className="p-3 rounded-full bg-muted mb-3">
                       <Bell className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
                     </div>
                     <p className="text-sm font-medium text-muted-foreground">
-                      Ainda não tens notificações
+                      {isFinancier ? 'Ainda não há notificações para a instituição' : 'Ainda não tens notificações'}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Quando houver novidades, vais encontrá-las aqui.
+                      {isFinancier
+                        ? 'Novos pedidos, informação das empresas e reembolsos actualizados aparecem aqui.'
+                        : 'Quando houver novidades, vais encontrá-las aqui.'}
                     </p>
                   </div>
                 ) : (
@@ -386,24 +499,28 @@ export function Header() {
                 onClick={() => navigate('/configuracoes')}
               >
                 <Settings className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Definições</span>
-              </DropdownMenuItem>
-              
-              <DropdownMenuItem 
-                className="cursor-pointer py-2.5 rounded-xl"
-                onClick={() => navigate('/empresa')}
-              >
-                <Building2 className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Dados da empresa</span>
+                <span className="font-medium">{isFinancier ? 'Definições da instituição' : 'Definições'}</span>
               </DropdownMenuItem>
 
-              <DropdownMenuItem
-                className="cursor-pointer py-2.5 rounded-xl"
-                onClick={() => navigate('/empresa/membros')}
-              >
-                <UserPlus className="w-4 h-4 mr-3 text-muted-foreground" />
-                <span className="font-medium">Membros da equipa</span>
-              </DropdownMenuItem>
+              {!isFinancier && (
+                <>
+                  <DropdownMenuItem
+                    className="cursor-pointer py-2.5 rounded-xl"
+                    onClick={() => navigate('/empresa')}
+                  >
+                    <Building2 className="w-4 h-4 mr-3 text-muted-foreground" />
+                    <span className="font-medium">Dados da empresa</span>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    className="cursor-pointer py-2.5 rounded-xl"
+                    onClick={() => navigate('/empresa/membros')}
+                  >
+                    <UserPlus className="w-4 h-4 mr-3 text-muted-foreground" />
+                    <span className="font-medium">Membros da equipa</span>
+                  </DropdownMenuItem>
+                </>
+              )}
               
               <Separator className="my-2" />
               
@@ -418,6 +535,28 @@ export function Header() {
           </DropdownMenu>
         </div>
       </div>
+      {isFinancier && (
+        <CommandDialog open={searchOpen} onOpenChange={setSearchOpen}>
+          <CommandInput placeholder="Pesquisar secções..." />
+          <CommandList>
+            <CommandEmpty>Nenhuma secção encontrada.</CommandEmpty>
+            <CommandGroup heading="Navegação">
+              {bankNavigation.map(item => (
+                <CommandItem
+                  key={item.href}
+                  value={`${item.label} ${item.keywords}`}
+                  onSelect={() => {
+                    navigate(item.href);
+                    setSearchOpen(false);
+                  }}
+                >
+                  {item.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </CommandDialog>
+      )}
     </header>
   );
 }

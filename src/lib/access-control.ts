@@ -29,8 +29,24 @@ export const PAGE_ACCESS = {
   '/admin/comunicacoes': ['admin'],
 } as const satisfies Record<string, readonly AppRole[]>;
 
-export function resolveAppRole(roles: readonly AppRole[]): AppRole | null {
-  return roles.includes('admin') ? 'admin' : roles[0] ?? null;
+export function resolveAppRole(roles: readonly AppRole[], accountType?: string | null): AppRole | null {
+  if (roles.includes('admin')) return 'admin';
+
+  const accountRole: Partial<Record<string, AppRole>> = {
+    mpme: 'operador',
+    empresa: 'operador',
+    vendedor: 'operador',
+    particular: 'comprador',
+    comprador: 'comprador',
+    banco: 'banco',
+    financiador: 'banco',
+    seguradora: 'seguradora',
+    contador: 'contador',
+  };
+  const preferredRole = accountType ? accountRole[accountType.trim().toLowerCase()] : undefined;
+  if (preferredRole && roles.includes(preferredRole)) return preferredRole;
+
+  return roles[0] ?? null;
 }
 
 export const COMPANY_ADMIN_ROLES: readonly CompanyRole[] = ['owner', 'gestor'];
@@ -55,7 +71,8 @@ const PAGE_PERMISSION_PATHS: Record<string, string> = {
 };
 
 function normalizePath(path: string): string {
-  const normalized = path.replace(/\/+$/, '');
+  const pathname = path.split(/[?#]/, 1)[0];
+  const normalized = pathname.replace(/\/+$/, '');
   return normalized || '/';
 }
 

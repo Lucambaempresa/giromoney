@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { useEmpresa, useSaveEmpresa } from '@/hooks/useCredito';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
 import { isCompanyAccountAdmin } from '@/lib/access-control';
-import { Building2, Loader2, Save, ShieldCheck, Store, Users } from 'lucide-react';
+import { Building2, Loader2, Save, ShieldCheck, Users } from 'lucide-react';
 
 export default function MinhaEmpresa() {
   const { data: empresa, isLoading } = useEmpresa();
@@ -54,7 +54,7 @@ export default function MinhaEmpresa() {
       maxWidth="xl"
     >
       <div className="space-y-5">
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Estado da empresa">
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Estado da empresa">
         <Card className="rounded-2xl">
           <CardContent className="flex items-start gap-3 p-5">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
@@ -65,17 +65,6 @@ export default function MinhaEmpresa() {
               </p>
               <p className="mt-2 text-xs text-muted-foreground">
                 O estado de verificação do NIF ainda não é apresentado nesta página.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="rounded-2xl">
-          <CardContent className="flex items-start gap-3 p-5">
-            <Store className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
-            <div>
-              <p className="text-sm font-semibold">Rede Aptus</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                A participação é opcional. Podes trabalhar com qualquer fornecedor.
               </p>
             </div>
           </CardContent>

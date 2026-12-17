@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   AlertCircle, BadgeCheck, Building2, FileText, Loader2, Mail, Package,
   Phone, Search, ShieldCheck, Store,
@@ -23,29 +24,34 @@ interface EmpresaRede {
 }
 
 export default function RedeGiro() {
+  const { role, workspaceRole } = useAuth();
+  const isFinancier = (workspaceRole ?? role) === 'banco';
   const [empresas, setEmpresas] = useState<EmpresaRede[]>([]);
   const [pesquisa, setPesquisa] = useState('');
   const [categoriaActiva, setCategoriaActiva] = useState('Todas');
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
 
-  useEffect(() => {
-    let activa = true;
-    const carregar = async () => {
-      const { data, error } = await (supabase as any)
-        .from('rede_fornecedores')
-        .select('id,nome_comercial,nif,categoria,descricao,contacto_email,contacto_telefone,estado')
-        .eq('estado', 'verificado')
-        .order('nome_comercial');
+  const carregarEmpresas = useCallback(async () => {
+    setLoading(true);
+    setErro(false);
+    setEmpresas([]);
+    const { data, error } = await (supabase as any)
+      .from('rede_fornecedores')
+      .select('id,nome_comercial,nif,categoria,descricao,contacto_email,contacto_telefone,estado')
+      .eq('estado', 'verificado')
+      .order('nome_comercial');
 
-      if (!activa) return;
-      setEmpresas((data ?? []) as EmpresaRede[]);
-      setErro(Boolean(error));
+    if (error) {
+      setErro(true);
       setLoading(false);
-    };
-    carregar();
-    return () => { activa = false; };
+      return;
+    }
+    setEmpresas((data ?? []) as EmpresaRede[]);
+    setLoading(false);
   }, []);
+
+  useEffect(() => { void carregarEmpresas(); }, [carregarEmpresas]);
 
   const categorias = useMemo(
     () => ['Todas', ...new Set(empresas.map(empresa => empresa.categoria).filter(Boolean))],
@@ -63,8 +69,10 @@ export default function RedeGiro() {
 
   return (
     <MainLayout
-      title="Rede Aptus"
-      description="Encontra fornecedores verificados de matéria-prima, produtos e serviços para o teu negócio."
+      title={isFinancier ? 'Rede de fornecedores' : 'Rede Aptus'}
+      description={isFinancier
+        ? 'Consulta fornecedores verificados que podem surgir nos dossiers partilhados com a vossa instituição.'
+        : 'Encontra fornecedores verificados de matéria-prima, produtos e serviços para o teu negócio.'}
       maxWidth="xl"
     >
       <div className="space-y-6">
@@ -77,15 +85,21 @@ export default function RedeGiro() {
               <div className="flex items-center gap-2 text-sm font-semibold text-primary-ink">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Fornecedores verificados
               </div>
-              <h2 className="mt-1 font-display text-xl font-semibold">Compra com mais contexto e prova</h2>
+              <h2 className="mt-1 font-display text-xl font-semibold">
+                {isFinancier ? 'Fornecedores relevantes para os dossiers' : 'Compra com mais contexto e prova'}
+              </h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-                Contacta a empresa para pedir uma proforma de matéria-prima, stock, equipamento ou serviços.
-                A compra na rede é opcional e a decisão de financiamento continua a ser do financiador.
+                {isFinancier
+                  ? 'Consulta os dados públicos dos fornecedores verificados da rede. A presença de um fornecedor não representa recomendação, garantia ou decisão de financiamento.'
+                  : 'Contacta a empresa para pedir uma proforma de matéria-prima, stock, equipamento ou serviços. A compra na rede é opcional e a decisão de financiamento continua a ser do financiador.'}
               </p>
             </div>
           </div>
           <Button asChild variant="outline" className="rounded-full">
-            <Link to="/credito"><FileText className="mr-2 h-4 w-4" aria-hidden="true" />Ver pedidos de crédito</Link>
+            <Link to={isFinancier ? '/financiador/pedidos' : '/credito'}>
+              <FileText className="mr-2 h-4 w-4" aria-hidden="true" />
+              {isFinancier ? 'Consultar pedidos' : 'Ver pedidos de crédito'}
+            </Link>
           </Button>
         </section>
 
@@ -122,27 +136,32 @@ export default function RedeGiro() {
 
         {loading ? (
           <div className="flex min-h-40 items-center justify-center text-muted-foreground" role="status">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> A carregar empresas
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> A carregar fornecedores
           </div>
         ) : erro ? (
           <Card className="rounded-2xl border-warning/40">
-            <CardContent className="flex gap-3 p-5 text-sm text-muted-foreground">
+            <CardContent className="flex flex-col gap-3 p-5 text-sm text-muted-foreground sm:flex-row sm:items-center">
               <AlertCircle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />
-              <p>A lista da Rede Aptus ainda não está disponível. A configuração da rede precisa de ser activada pela administração.</p>
+              <p className="flex-1">Não foi possível carregar os fornecedores da Rede Aptus. Tenta novamente.</p>
+              <Button variant="outline" onClick={() => void carregarEmpresas()}>Tentar de novo</Button>
             </CardContent>
           </Card>
         ) : filtradas.length === 0 ? (
           <div className="rounded-2xl border border-dashed p-8 text-center">
             <Package className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden="true" />
             <h2 className="mt-3 font-display text-lg font-semibold">
-              {empresas.length ? 'Não encontrámos empresas com esses filtros' : 'A rede está a crescer'}
+              {empresas.length
+                ? (isFinancier ? 'Não encontrámos fornecedores com esses filtros' : 'Não encontrámos empresas com esses filtros')
+                : 'Ainda não há fornecedores verificados para mostrar'}
             </h2>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
               {empresas.length
                 ? 'Experimenta outra pesquisa ou escolhe uma actividade diferente.'
-                : 'Ainda não há fornecedores verificados para mostrar. Podes pedir crédito e comprar a qualquer outro fornecedor.'}
+                : isFinancier
+                  ? 'Não há fornecedores verificados disponíveis na rede neste momento.'
+                  : 'Ainda não há fornecedores verificados para mostrar. Podes pedir crédito e comprar a qualquer outro fornecedor.'}
             </p>
-            {!empresas.length && <Button asChild className="mt-4 rounded-full"><Link to="/credito">Preparar pedido de crédito</Link></Button>}
+            {!empresas.length && !isFinancier && <Button asChild className="mt-4 rounded-full"><Link to="/credito">Preparar pedido de crédito</Link></Button>}
           </div>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -185,12 +204,14 @@ export default function RedeGiro() {
                         {empresa.contacto_email ? 'Solicitar proforma' : empresa.contacto_telefone ? 'Contactar fornecedor' : 'Preparar pedido'}
                       </a>
                     </Button>
-                    <Button asChild variant="outline" className="mt-2 w-full rounded-full">
-                      <Link to="/credito">
-                        <ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Pedir financiamento desta compra
-                      </Link>
-                    </Button>
+                    {!isFinancier && (
+                      <Button asChild variant="outline" className="mt-2 w-full rounded-full">
+                        <Link to="/credito">
+                          <ShieldCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+                          Pedir financiamento desta compra
+                        </Link>
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               );
@@ -199,8 +220,9 @@ export default function RedeGiro() {
         )}
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          A proforma é emitida pelo fornecedor e não é uma factura fiscal. A Aptus não garante a entrega, não movimenta dinheiro
-          e não obriga a comprar na rede. Anexa a proforma ao teu pedido para o financiador a analisar.
+          {isFinancier
+            ? 'A proforma é emitida pelo fornecedor e não é uma factura fiscal. A Aptus não garante a entrega nem movimenta dinheiro; a decisão de financiamento pertence à instituição.'
+            : 'A proforma é emitida pelo fornecedor e não é uma factura fiscal. A Aptus não garante a entrega, não movimenta dinheiro e não obriga a comprar na rede. Anexa a proforma ao teu pedido para o financiador a analisar.'}
         </p>
       </div>
     </MainLayout>

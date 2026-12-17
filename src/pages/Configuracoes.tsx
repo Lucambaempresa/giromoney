@@ -4,6 +4,7 @@ import { MainLayout } from '@/components/layout/MainLayout';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEmpresa } from '@/hooks/useCredito';
+import { useMeuBanco, useRequisitosBanco } from '@/hooks/useBanco';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -99,8 +100,13 @@ const TIPOS: Record<string, string> = {
 const data = (d: string) => new Date(d).toLocaleDateString('pt-AO');
 
 /* Lê o primeiro campo preenchido, para tolerar nomes de colunas diferentes */
-const pick = (o: any, keys: string[]) => {
-  for (const k of keys) if (o?.[k]) return String(o[k]);
+const pick = (o: object | null | undefined, keys: string[]) => {
+  if (!o) return '';
+  const record = o as Record<string, unknown>;
+  for (const key of keys) {
+    const value = record[key];
+    if (value) return String(value);
+  }
   return '';
 };
 
@@ -117,10 +123,93 @@ function Linha({ icon: Icon, label, valor }: { icon: React.ElementType; label: s
   );
 }
 
-export default function Configuracoes() {
+function ConfiguracoesFinanciador() {
+  const bankQuery = useMeuBanco();
+  const banco = bankQuery.data?.ativo ? bankQuery.data : null;
+  const requisitosQuery = useRequisitosBanco(banco?.id);
+
+  return (
+    <MainLayout
+      title="Definições da instituição"
+      description="Consulta os dados institucionais e os documentos necessários configurados para a vossa instituição."
+    >
+      <div className="space-y-6">
+        {bankQuery.isLoading ? (
+          <div className="space-y-3" role="status" aria-busy="true">
+            {[1, 2, 3].map(item => <div key={item} className="h-20 animate-pulse rounded-xl bg-muted" />)}
+            <span className="sr-only">A carregar as definições da instituição</span>
+          </div>
+        ) : bankQuery.isError ? (
+          <Card className="border-destructive/30">
+            <CardContent className="flex flex-col items-start gap-3 p-6">
+              <p className="text-sm text-muted-foreground">Não foi possível carregar os dados da instituição.</p>
+              <Button variant="outline" onClick={() => void bankQuery.refetch()}>Tentar de novo</Button>
+            </CardContent>
+          </Card>
+        ) : !banco ? (
+          <Card>
+            <CardContent className="space-y-3 p-6">
+              <h2 className="font-semibold">A vossa conta ainda não está associada a uma instituição activa</h2>
+              <p className="text-sm text-muted-foreground">Contacta a Aptus para confirmar o estado do registo institucional.</p>
+              <Button asChild><a href="mailto:geral@faktura.ao?subject=Defini%C3%A7%C3%B5es%20da%20institui%C3%A7%C3%A3o">Contactar a Aptus</a></Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <>
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <h2 className="text-base font-semibold">Identificação institucional</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Linha icon={Landmark} label="Instituição" valor={banco.nome} />
+                  <Linha icon={ShieldCheck} label="Tipo" valor={banco.tipo === 'banco' ? 'Banco' : banco.tipo === 'microcredito' ? 'Sociedade de microcrédito' : 'Outro financiador'} />
+                  <Linha icon={CheckCircle2} label="Estado" valor={banco.ativo ? 'Activa' : 'Inactiva'} />
+                  <Linha icon={Mail} label="Contacto institucional" valor={banco.email_analista || banco.contacto_analista || ''} />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <div>
+                  <h2 className="text-base font-semibold">Documentos necessários</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Requisitos documentais actualmente guardados pela instituição.</p>
+                </div>
+                {requisitosQuery.isError ? (
+                  <div className="space-y-3">
+                    <p className="text-sm text-destructive">Não foi possível carregar os documentos configurados.</p>
+                    <Button variant="outline" size="sm" onClick={() => void requisitosQuery.refetch()}>Tentar de novo</Button>
+                  </div>
+                ) : requisitosQuery.isLoading ? (
+                  <div className="h-16 animate-pulse rounded-lg bg-muted" role="status" aria-label="A carregar documentos necessários" />
+                ) : requisitosQuery.data?.length ? requisitosQuery.data.map(requisito => (
+                  <div key={requisito.id} className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
+                    <div>
+                      <p className="text-sm font-medium">{requisito.title}</p>
+                      <p className="text-xs text-muted-foreground">{requisito.description || 'Sem instruções adicionais.'}</p>
+                    </div>
+                    <Badge variant="outline">{requisito.required ? 'Obrigatório' : 'Opcional'}</Badge>
+                  </div>
+                )) : <p className="text-sm text-muted-foreground">Ainda não há documentos necessários configurados.</p>}
+                <Button asChild variant="outline"><Link to="/financiador/configuracoes">Ver critérios</Link></Button>
+              </CardContent>
+            </Card>
+
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline"><Link to="/financiador/equipa">Gestão da equipa</Link></Button>
+              <Button asChild variant="outline"><Link to="/auditoria">Acessos e auditoria</Link></Button>
+              <Button asChild variant="outline"><Link to="/perfil">O meu perfil</Link></Button>
+            </div>
+          </>
+        )}
+      </div>
+    </MainLayout>
+  );
+}
+
+function ConfiguracoesEmpresa() {
   const { user } = useAuth();
   const { data: empresaRaw, isLoading } = useEmpresa();
-  const empresa = empresaRaw as any;
+  const empresa = empresaRaw;
 
   const [avisos, setAvisos] = useState<Avisos>(AVISOS_POR_DEFEITO);
   const [guardados, setGuardados] = useState<Avisos>(AVISOS_POR_DEFEITO);
@@ -454,4 +543,11 @@ export default function Configuracoes() {
       </div>
     </MainLayout>
   );
+}
+
+export default function Configuracoes() {
+  const { role, workspaceRole } = useAuth();
+  return (workspaceRole ?? role) === 'banco'
+    ? <ConfiguracoesFinanciador />
+    : <ConfiguracoesEmpresa />;
 }

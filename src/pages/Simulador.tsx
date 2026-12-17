@@ -26,11 +26,6 @@ const faq = [
       'Não. A Aptus prepara o teu dossier para o apresentares a financiadores autorizados, como sociedades de microcrédito e bancos. O financiador avalia, decide e desembolsa. A Aptus não guarda nem movimenta dinheiro.',
   },
   {
-    pergunta: 'Sou obrigado a comprar dentro da Rede Aptus?',
-    resposta:
-      'Não. A escolha é tua. Cada financiador define o que aceita para cada caminho de compra.',
-  },
-  {
     pergunta: 'Que documentos vou precisar além do SAF-T?',
     resposta:
       'O financiador pode pedir também documentos da empresa, como certidões fiscais e de registo comercial, e as proformas do que vais comprar. Temos uma lista de referência na página inicial.',
