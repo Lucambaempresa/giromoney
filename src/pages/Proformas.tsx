@@ -242,7 +242,7 @@ export default function Proformas() {
         </p>
 
         {!empresa && (
-          <Card className="rounded-3xl print:hidden">
+          <Card className="rounded-2xl print:hidden">
             <CardContent className="flex items-start gap-3 p-5">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />
               <div>
@@ -256,10 +256,10 @@ export default function Proformas() {
           </Card>
         )}
 
-        <Card className="rounded-3xl print:hidden">
+        <Card className="rounded-2xl print:hidden">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 font-display text-lg">
-              <ReceiptText className="h-5 w-5 text-primary" aria-hidden="true" /> Nova proforma
+              <ReceiptText className="h-5 w-5 text-primary-ink" aria-hidden="true" /> Nova proforma
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -377,7 +377,7 @@ export default function Proformas() {
               <dl className="ml-auto grid max-w-sm grid-cols-2 gap-2 text-sm">
                 <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right font-medium">{formatCurrency(valores.subtotal)}</dd>
                 <dt className="text-muted-foreground">IVA indicado</dt><dd className="text-right font-medium">{formatCurrency(valores.iva)}</dd>
-                <dt className="font-semibold">Total da proposta</dt><dd className="text-right font-bold">{formatCurrency(valores.total)}</dd>
+                <dt className="font-semibold">Total da proposta</dt><dd className="text-right font-semibold">{formatCurrency(valores.total)}</dd>
               </dl>
             </div>
 
@@ -397,14 +397,14 @@ export default function Proformas() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl print:hidden">
+        <Card className="rounded-2xl print:hidden">
           <CardHeader>
             <CardTitle className="font-display text-lg">Proformas guardadas</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {faturasQuery.isError && <p role="alert" className="text-sm text-destructive print:hidden">Não foi possível carregar as proformas guardadas.</p>}
             {faturasQuery.isLoading ? (
-              <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="A carregar proformas" /></div>
+              <div className="flex justify-center py-6"><Loader2 className="h-5 w-5 animate-spin text-primary-ink" aria-label="A carregar proformas" /></div>
             ) : proformas.length === 0 ? (
               <p className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">Ainda não guardaste proformas. Cria uma para preparar uma compra ou um pedido de financiamento.</p>
             ) : proformas.map(proforma => (
@@ -428,11 +428,11 @@ export default function Proformas() {
           <p role="alert" className="text-sm text-destructive print:hidden">Não foi possível abrir esta proforma. Actualiza a página e tenta novamente.</p>
         )}
         {detalhe && (
-          <section id="proforma-print" className="space-y-5 rounded-3xl border border-border bg-background p-6 print:rounded-none print:border-0 print:p-8">
+          <section id="proforma-print" className="space-y-5 rounded-2xl border border-border bg-background p-6 print:rounded-none print:border-0 print:p-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Giro · documento comercial</p>
-                <h2 className="mt-1 font-display text-2xl font-bold">Proforma {detalhe.numero}</h2>
+                <p className="text-xs font-medium text-muted-foreground">Aptus · documento comercial</p>
+                <h2 className="mt-1 font-display text-2xl font-semibold">Proforma {detalhe.numero}</h2>
               </div>
               <Button type="button" variant="outline" className="rounded-full print:hidden" disabled={detalheQuery.isLoading} onClick={() => window.print()}>
                 <Printer className="mr-2 h-4 w-4" aria-hidden="true" /> Imprimir ou guardar PDF
@@ -485,7 +485,7 @@ export default function Proformas() {
             <dl className="ml-auto grid max-w-sm grid-cols-2 gap-2 text-sm">
               <dt className="text-muted-foreground">Subtotal</dt><dd className="text-right">{formatCurrency(Number(detalhe.subtotal))}</dd>
               <dt className="text-muted-foreground">IVA indicado</dt><dd className="text-right">{formatCurrency(Number(detalhe.total_iva))}</dd>
-              <dt className="font-semibold">Total da proposta</dt><dd className="text-right font-bold">{formatCurrency(Number(detalhe.total))}</dd>
+              <dt className="font-semibold">Total da proposta</dt><dd className="text-right font-semibold">{formatCurrency(Number(detalhe.total))}</dd>
             </dl>
 
             {detalhe.observacoes && <p className="whitespace-pre-wrap text-sm">{detalhe.observacoes}</p>}
@@ -494,7 +494,7 @@ export default function Proformas() {
             </p>
             <p className="text-xs text-muted-foreground print:hidden">
               Para anexar ao pedido, guarda esta página em PDF e carrega o ficheiro em{' '}
-              <Link to="/credito" className="font-medium text-primary underline-offset-4 hover:underline">Financiamento e compras</Link>.
+              <Link to="/credito" className="font-medium text-primary-ink underline-offset-4 hover:underline">Financiamento e compras</Link>.
               A associação automática da proforma ao pedido ainda não está disponível.
             </p>
             <div className="flex flex-wrap gap-3 print:hidden">
@@ -509,7 +509,7 @@ export default function Proformas() {
                   Gerar fatura fiscal
                 </Button>
               ) : (
-                <p className="flex items-center rounded-full bg-primary/10 px-4 py-2 text-sm text-primary">
+                <p className="flex items-center rounded-full bg-primary/10 px-4 py-2 text-sm text-primary-ink">
                   Proforma convertida em {conversao.fatura_id.slice(0, 8)}.
                 </p>
               )}

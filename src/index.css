@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -31,164 +31,99 @@
   .giro-partners-viewport {
     overflow-x: auto;
   }
-
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-@keyframes elos-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes aptus-loader-breathe {
-  0%, 100% {
-    opacity: 0.84;
-    transform: scale(0.98);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .elos-draw {
-    animation: elos-draw 900ms ease-out forwards;
-  }
-
-  .aptus-loader-mark {
-    animation: aptus-loader-breathe 1800ms ease-in-out infinite;
-  }
 }
 
 @layer base {
   :root {
-    /* Core surfaces */
-    --background: 44 51% 96%;
-    --foreground: 40 27% 7%;
-
-    /* Cards */
+    --background: 0 0% 100%;
+    --foreground: 40 29% 6%;
     --card: 0 0% 100%;
-    --card-foreground: 40 27% 7%;
-
-    /* Popover */
+    --card-foreground: 40 29% 6%;
     --popover: 0 0% 100%;
-    --popover-foreground: 40 27% 7%;
+    --popover-foreground: 40 29% 6%;
 
-    /* Primary — Vibrant golden yellow */
     --primary: 44 100% 48%;
-    --primary-foreground: 40 27% 7%;
-    --primary-hover: 44 100% 44%;
-    --primary-active: 44 100% 40%;
-    --primary-ink: 41 100% 24%;
+    --primary-foreground: 40 29% 6%;
+    --primary-hover: 44 100% 43%;
+    --primary-active: 44 100% 39%;
+    --primary-ink: 42 100% 24%;
 
-    /* Secondary */
-    --secondary: 42 38% 93%;
-    --secondary-foreground: 40 27% 12%;
+    --secondary: 45 45% 96%;
+    --secondary-foreground: 40 29% 6%;
+    --muted: 45 45% 96%;
+    --muted-foreground: 40 10% 40%;
+    --accent: 45 45% 94%;
+    --accent-foreground: 40 29% 6%;
+    --icon-tile: 40 29% 12%;
 
-    /* Muted */
-    --muted: 42 38% 91%;
-    --muted-foreground: 41 14% 36%;
-
-    /* Accent — Dark for contrast */
-    --accent: 30 10% 10%;
-    --accent-foreground: 0 0% 100%;
-
-    /* Success */
-    --success: 152 69% 38%;
+    --success: 152 62% 31%;
     --success-foreground: 0 0% 100%;
-
-    /* Warning */
-    --warning: 20 90% 48%;
-    --warning-foreground: 40 27% 7%;
-
-    /* Destructive */
-    --destructive: 0 72% 45%;
+    --warning: 44 100% 92%;
+    --warning-foreground: 40 29% 6%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-
-    /* Borders */
-    --border: 41 29% 83%;
-    --input: 41 29% 83%;
-    --ring: 41 100% 24%;
-
+    --border: 40 12% 89%;
+    --input: 40 12% 86%;
+    --ring: 44 100% 38%;
     --radius: 0.5rem;
 
-    /* Sidebar — Dark with golden accents */
-    --sidebar-background: 40 27% 7%;
-    --sidebar-foreground: 40 20% 85%;
+    --sidebar-background: 40 29% 8%;
+    --sidebar-foreground: 45 45% 96%;
     --sidebar-primary: 44 100% 48%;
-    --sidebar-primary-foreground: 30 10% 10%;
-    --sidebar-accent: 40 22% 12%;
-    --sidebar-accent-foreground: 40 20% 90%;
-    --sidebar-border: 30 10% 15%;
-    --sidebar-ring: 41 100% 24%;
+    --sidebar-primary-foreground: 40 29% 6%;
+    --sidebar-accent: 40 20% 15%;
+    --sidebar-accent-foreground: 45 45% 96%;
+    --sidebar-border: 40 15% 18%;
+    --sidebar-ring: 44 100% 58%;
 
-    /* Charts */
     --chart-1: 44 100% 48%;
-    --chart-2: 40 27% 7%;
-    --chart-3: 41 100% 24%;
-    --chart-4: 42 15% 58%;
-    --chart-5: 152 69% 38%;
+    --chart-2: 40 29% 18%;
+    --chart-3: 152 62% 31%;
+    --chart-4: 40 10% 55%;
+    --chart-5: 40 8% 52%;
 
-    /* @deprecated: remove after legacy utility usages are migrated. */
-    --fintech-glow: 44 100% 48%;
-    --fintech-navy: 40 27% 7%;
-    --fintech-gradient-start: 44 100% 48%;
-    --fintech-gradient-end: 44 100% 48%;
-    --icon-tile: 38 33 24;
   }
 
   .dark {
-    --background: 30 10% 5%;
-    --foreground: 40 20% 92%;
+    --background: 40 29% 6%;
+    --foreground: 45 45% 96%;
+    --card: 40 24% 9%;
+    --card-foreground: 45 45% 96%;
+    --popover: 40 24% 9%;
+    --popover-foreground: 45 45% 96%;
 
-    --card: 30 10% 8%;
-    --card-foreground: 40 20% 92%;
+    --primary: 44 100% 52%;
+    --primary-foreground: 40 29% 6%;
+    --primary-hover: 44 100% 58%;
+    --primary-active: 44 100% 46%;
+    --primary-ink: 44 100% 62%;
 
-    --popover: 30 10% 8%;
-    --popover-foreground: 40 20% 92%;
+    --secondary: 40 20% 15%;
+    --secondary-foreground: 45 45% 96%;
+    --muted: 40 20% 15%;
+    --muted-foreground: 40 12% 68%;
+    --accent: 40 20% 17%;
+    --accent-foreground: 45 45% 96%;
+    --icon-tile: 40 20% 17%;
 
-    --primary: 44 100% 48%;
-    --primary-foreground: 30 10% 10%;
-
-    --secondary: 30 12% 14%;
-    --secondary-foreground: 40 20% 90%;
-
-    --muted: 30 12% 14%;
-    --muted-foreground: 30 8% 50%;
-
-    --accent: 42 92% 55%;
-    --accent-foreground: 30 10% 8%;
-
-    --success: 152 69% 38%;
+    --success: 152 55% 42%;
     --success-foreground: 0 0% 100%;
-
-    --warning: 20 90% 48%;
-    --warning-foreground: 40 27% 7%;
-
-    --destructive: 0 72% 45%;
+    --warning: 44 50% 20%;
+    --warning-foreground: 45 45% 96%;
+    --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
+    --border: 40 15% 18%;
+    --input: 40 15% 20%;
+    --ring: 44 100% 58%;
 
-    --border: 30 10% 15%;
-    --input: 30 10% 15%;
-    --ring: 41 100% 24%;
-
-    --sidebar-background: 30 12% 4%;
-    --sidebar-foreground: 40 15% 85%;
-    --sidebar-primary: 44 100% 48%;
-    --sidebar-primary-foreground: 30 10% 10%;
-    --sidebar-accent: 40 22% 12%;
-    --sidebar-accent-foreground: 40 15% 90%;
-    --sidebar-border: 30 12% 10%;
-    --sidebar-ring: 41 100% 24%;
-    --icon-tile: 38 33 24;
+    --sidebar-background: 40 29% 5%;
+    --sidebar-foreground: 45 45% 96%;
+    --sidebar-primary: 44 100% 52%;
+    --sidebar-primary-foreground: 40 29% 6%;
+    --sidebar-accent: 40 20% 12%;
+    --sidebar-accent-foreground: 45 45% 96%;
+    --sidebar-border: 40 15% 13%;
+    --sidebar-ring: 44 100% 58%;
   }
 }
 
@@ -198,29 +133,34 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    @apply bg-background text-foreground font-sans antialiased leading-relaxed;
+    font-family: 'Jost', Futura, system-ui, sans-serif;
+    font-weight: 400;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  strong,
+  b {
+    font-weight: 600;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+    font-family: 'Jost', Futura, system-ui, sans-serif;
     @apply font-semibold tracking-tight;
   }
 }
 
 @layer utilities {
   .font-display {
-    font-family: 'Sora', 'Inter', system-ui, sans-serif;
+    font-family: 'Jost', Futura, system-ui, sans-serif;
   }
 
   .text-balance {
     text-wrap: balance;
   }
 
-  /* @deprecated: keep flat until all legacy usages are removed. */
   .glass-effect {
-    @apply bg-card border border-border;
-    backdrop-filter: none;
+    @apply backdrop-blur-xl bg-card/70 border border-border/50;
   }
 
   .card-shadow {
@@ -235,26 +175,27 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* @deprecated: flat fallbacks until legacy usages are removed. */
-  .gradient-fintech {
-    background: hsl(var(--primary));
-  }
-
-  .gradient-fintech-subtle {
-    background: hsl(var(--muted));
-  }
-
-  .glow-fintech {
-    box-shadow: none;
-  }
-
   .font-mono-num {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: 'Jost', Futura, system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
   }
 }
 
-@keyframes scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

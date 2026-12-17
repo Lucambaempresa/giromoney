@@ -102,7 +102,7 @@ export function useDecidirPedido() {
       qc.invalidateQueries({ queryKey: ['pedidos_banco'] });
       qc.invalidateQueries({ queryKey: ['desembolsos_banco'] });
       qc.invalidateQueries({ queryKey: ['papel_eventos'] });
-      toast.success('Decisão registada no Giro.');
+      toast.success('Decisão registada na Aptus.');
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -308,7 +308,7 @@ export function useActualizarDesembolso() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['desembolsos_banco'] });
       qc.invalidateQueries({ queryKey: ['papel_eventos'] });
-      toast.success('Estado actualizado e registado no Giro.');
+      toast.success('Estado actualizado e registado na Aptus.');
     },
     onError: (e: Error) => toast.error(e.message),
   });

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth, type AppRole } from '@/contexts/AuthContext';
+import { useActiveAccount } from '@/contexts/ActiveAccountContext';
+import { canViewPage, getPagePermissionKey, isCompanyAccountAdmin } from '@/lib/access-control';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import {
   LayoutDashboard, FileText, FolderOpen, Wallet, Network, BarChart3, Umbrella, ReceiptText,
-  Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck, Users,
+  Building2, CreditCard, Landmark, History, Bell, Settings, ShieldCheck, Users, MessageSquare,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import logoGiroSymbol from '@/assets/giro-symbol.svg';
+import logoAptusSymbol from '@/assets/aptus-symbol.png';
 
 /* ─── Tipos e configuração ─────────────────────────── */
 type Grupo = 'credito' | 'empresa' | 'financiador' | 'sistema';
@@ -36,7 +38,7 @@ const NAV: NavItem[] = [
   { icon: Users,           label: 'Membros da empresa', href: '/empresa/membros', grupo: 'empresa' },
   { icon: Wallet,          label: 'Dinheiro',           href: '/dinheiro',      grupo: 'empresa' },
   { icon: BarChart3,       label: 'Sazonalidade',       href: '/sazonalidade',  grupo: 'empresa' },
-  { icon: Network,         label: 'Rede Giro',          href: '/rede-giro',     grupo: 'empresa' },
+  { icon: Network,         label: 'Rede Aptus',          href: '/rede-giro',     grupo: 'empresa' },
   { icon: Umbrella,        label: 'Seguros PME',        href: '/seguros',       grupo: 'empresa' },
 
   { icon: Landmark,        label: 'Pedidos recebidos',  href: '/banco',         grupo: 'financiador' },
@@ -44,6 +46,7 @@ const NAV: NavItem[] = [
 
   { icon: Bell,            label: 'Notificações',       href: '/notificacoes',  grupo: 'sistema', contaAvisos: true },
   { icon: ShieldCheck,     label: 'Utilizadores e alertas', href: '/admin',     grupo: 'sistema' },
+  { icon: MessageSquare,   label: 'Comunicações',       href: '/admin/comunicacoes', grupo: 'sistema' },
   { icon: Settings,        label: 'Configurações',      href: '/configuracoes', grupo: 'sistema' },
 ];
 
@@ -62,20 +65,6 @@ const ROLE_LABELS: Record<AppRole, string> = {
   banco: 'Financiador',
   seguradora: 'Seguradora',
 };
-
-const CAMINHOS_EMPRESA = ['/saft', '/proformas', '/faturas', '/credito', '/documentos', '/dinheiro', '/sazonalidade', '/seguros', '/empresa'];
-
-/* Mantém as regras de visibilidade que já tinhas, só organizadas numa função. */
-function visivel(item: NavItem, perfil: AppRole | null | undefined): boolean {
-  const empresa = perfil === 'operador' || perfil === 'contador';
-
-  if (perfil === 'seguradora') return ['/rede-giro', '/seguros', '/notificacoes', '/configuracoes'].includes(item.href);
-  if (perfil && CAMINHOS_EMPRESA.includes(item.href) && !empresa) return false;
-  if (item.href === '/dashboard' && perfil === 'banco') return false;
-  if ((item.href === '/banco' || item.href === '/auditoria') && perfil !== 'banco' && perfil !== 'admin') return false;
-  if (item.href === '/admin' && perfil !== 'admin') return false;
-  return true;
-}
 
 const iniciais = (nome?: string | null) => {
   const partes = (nome || '').trim().split(/\s+/).filter(Boolean);
@@ -104,13 +93,13 @@ function NavLink({
         'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
         recolhida ? 'mx-auto h-10 w-10 justify-center' : 'w-full px-3 py-2',
         ativo
-          ? 'bg-primary/10 font-semibold text-primary'
+          ? 'bg-sidebar-primary/15 font-semibold text-sidebar-primary'
           : 'text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground',
       )}
     >
       {/* Barra de destaque do item ativo */}
       {ativo && !recolhida && (
-        <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-primary" aria-hidden="true" />
+        <span className="absolute -left-3 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-sidebar-primary" aria-hidden="true" />
       )}
       <Icon className="h-4 w-4 shrink-0" strokeWidth={ativo ? 2.25 : 2} aria-hidden="true" />
       {!recolhida && <span className="truncate">{item.label}</span>}
@@ -141,7 +130,8 @@ function NavLink({
 /* ═══════════════════════════════════════════════════ */
 export function Sidebar() {
   const location = useLocation();
-  const { workspaceRole, profile, role, user } = useAuth();
+  const { profile, role, user } = useAuth();
+  const { activeAccount } = useActiveAccount();
 
   const [recolhida, setRecolhida] = useState(() => {
     try { return localStorage.getItem(CHAVE_RECOLHIDA) === '1'; } catch { return false; }
@@ -171,11 +161,17 @@ export function Sidebar() {
     return () => { cancelado = true; };
   }, [user?.id, location.pathname]);
 
-  const perfilAtivo = (workspaceRole ?? role) as AppRole | null | undefined;
-  const itens = NAV.filter(i => visivel(i, workspaceRole as AppRole | null | undefined));
+  const perfilAtivo = role as AppRole | null | undefined;
+  const itens = NAV.filter(item => {
+    if (!canViewPage(perfilAtivo, item.href)) return false;
+    const permissionKey = getPagePermissionKey(item.href);
+    if (permissionKey && profile?.page_permissions?.[permissionKey] === false) return false;
+    if (item.href === '/empresa/membros' && !isCompanyAccountAdmin(activeAccount)) return false;
+    return true;
+  });
 
   const estaAtivo = (href: string) =>
-    location.pathname === href || location.pathname.startsWith(`${href}/`);
+    location.pathname === href || (href !== '/admin' && location.pathname.startsWith(`${href}/`));
 
   const nomeDoPerfil = perfilAtivo ? ROLE_LABELS[perfilAtivo] ?? perfilAtivo : 'Utilizador';
 
@@ -191,16 +187,16 @@ export function Sidebar() {
       <div className={cn('flex h-[60px] shrink-0 items-center px-3', recolhida && 'justify-center')}>
         <Link
           to="/dashboard"
-          aria-label="Giro, ir para o resumo"
+          aria-label="Aptus, ir para o resumo"
           className="flex min-w-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-            <img src={logoGiroSymbol} alt="" className="h-9 w-9 object-contain" />
+            <img src={logoAptusSymbol} alt="" className="h-9 w-9 object-contain" />
           </span>
           {!recolhida && (
             <span className="flex min-w-0 flex-col leading-none">
-              <span className="font-display text-[15px] font-bold tracking-tight text-sidebar-foreground">Giro</span>
-              <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.2em] text-sidebar-foreground/60">Angola</span>
+              <span className="font-display text-[15px] font-semibold tracking-tight text-sidebar-foreground">Aptus</span>
+              <span className="mt-1 text-[9px] font-semibold text-sidebar-foreground/60">Angola</span>
             </span>
           )}
         </Link>
@@ -217,7 +213,7 @@ export function Sidebar() {
           return (
             <section key={g.id} aria-label={g.label}>
               {!recolhida ? (
-                <h2 className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
+                <h2 className="mb-1.5 px-3 text-[10px] font-semibold text-sidebar-foreground/55">
                   {g.label}
                 </h2>
               ) : (

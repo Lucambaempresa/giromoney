@@ -7,16 +7,16 @@ export const termos: LegalSection[] = [
     id: 'quem-somos',
     title: 'Quem somos e aceitação',
     blocks: [
-      { kind: 'paragraph', text: 'O Giro é uma plataforma operada pela Faktura Angola, Lda, NIF 5002964031, com sede em Luanda, Angola. Contacta-nos através de geral@faktura.ao.' },
-      { kind: 'paragraph', text: 'Ao criares uma conta ou usares o Giro, confirmas que leste e aceitas estes Termos e a Política de Privacidade. Se não concordares, não uses as funcionalidades que exigem conta.' },
+      { kind: 'paragraph', text: 'A Aptus é uma plataforma operada pela Faktura Angola, Lda, NIF 5002964031, com sede em Luanda, Angola. Contacta-nos através de geral@faktura.ao.' },
+      { kind: 'paragraph', text: 'Ao criares uma conta ou usares a Aptus, confirmas que leste e aceitas estes Termos e a Política de Privacidade. Se não concordares, não uses as funcionalidades que exigem conta.' },
     ],
   },
   {
     id: 'definicoes',
     title: 'Definições',
     blocks: [{ kind: 'list', items: [
-      'Giro: plataforma de análise de dados de faturação e preparação de dossiers de crédito.',
-      'Utilizador: pessoa singular que usa o Giro, por conta própria ou em representação de uma Empresa.',
+      'Aptus: plataforma de análise de dados de faturação e preparação de dossiers de crédito.',
+      'Utilizador: pessoa singular que usa a Aptus, por conta própria ou em representação de uma Empresa.',
       'Empresa: PME ou outra entidade cujos dados são submetidos por um representante autorizado.',
       'Banco parceiro: instituição financeira autorizada pelo BNA que recebe um dossier escolhido pelo Utilizador.',
       'SAF-T (AO): ficheiro de auditoria fiscal exportado pelo software de faturação da Empresa.',
@@ -26,11 +26,11 @@ export const termos: LegalSection[] = [
   },
   {
     id: 'natureza-servico',
-    title: 'O que o Giro é e o que não é',
+    title: 'O que a Aptus é e o que não é',
     blocks: [
-      { kind: 'paragraph', text: 'O Giro analisa o histórico de faturação, gera um Score e prepara um Dossier que podes escolher apresentar a bancos parceiros.' },
-      { kind: 'paragraph', text: 'O Giro não é uma instituição financeira e não concede crédito. A concessão de crédito é reservada a instituições autorizadas pelo BNA, nos termos da Lei n.º 14/21, Regime Geral das Instituições Financeiras. O dinheiro do crédito não passa pelo Giro.' },
-      { kind: 'paragraph', text: 'O Giro não garante aprovação, montante, prazo ou taxa. O simulador apresenta valores meramente indicativos.' },
+      { kind: 'paragraph', text: 'A Aptus analisa o histórico de faturação, gera um Score e prepara um Dossier que podes escolher apresentar a bancos parceiros.' },
+      { kind: 'paragraph', text: 'A Aptus não é uma instituição financeira e não concede crédito. A concessão de crédito é reservada a instituições autorizadas pelo BNA, nos termos da Lei n.º 14/21, Regime Geral das Instituições Financeiras. O dinheiro do crédito não passa pela Aptus.' },
+      { kind: 'paragraph', text: 'A Aptus não garante aprovação, montante, prazo ou taxa. O simulador apresenta valores meramente indicativos.' },
     ],
   },
   {
@@ -59,7 +59,7 @@ export const termos: LegalSection[] = [
     id: 'score-dossier',
     title: 'Score e Dossier',
     blocks: [
-      { kind: 'paragraph', text: 'Enquanto não existir validação segura no servidor, o Giro não confirma a autenticidade fiscal nem a assinatura ou cadeia de hashes do SAF-T. Os valores calculados localmente são apenas indicativos e não são enviados ao Banco como avaliação verificada.' },
+      { kind: 'paragraph', text: 'Enquanto não existir validação segura no servidor, a Aptus não confirma a autenticidade fiscal nem a assinatura ou cadeia de hashes do SAF-T. Os valores calculados localmente são apenas indicativos e não são enviados ao Banco como avaliação verificada.' },
       { kind: 'paragraph', text: 'O Score é gerado de forma automatizada, pode mudar quando os dados mudam e é apenas informativo. Não é uma decisão de crédito nem uma recomendação de aprovação.' },
       { kind: 'paragraph', text: 'Podes pedir a revisão do Score ou dos dados usados escrevendo para geral@faktura.ao. Prazo de resposta: [A PREENCHER: prazo de resposta a pedidos de revisão].' },
     ],
@@ -76,13 +76,13 @@ export const termos: LegalSection[] = [
   {
     id: 'garantia-publica',
     title: 'Garantia pública (FGC)',
-    blocks: [{ kind: 'paragraph', text: 'O Giro pode apoiar a preparação de um pedido de garantia pública ao Fundo de Garantia de Crédito (FGC). Quem apresenta o pedido é o Banco; a decisão cabe ao Banco e ao FGC. O Giro não garante a emissão da garantia.' }],
+    blocks: [{ kind: 'paragraph', text: 'A Aptus pode apoiar a preparação de um pedido de garantia pública ao Fundo de Garantia de Crédito (FGC). Quem apresenta o pedido é o Banco; a decisão cabe ao Banco e ao FGC. A Aptus não garante a emissão da garantia.' }],
   },
   {
     id: 'comissoes',
     title: 'Comissões e preços',
     blocks: [
-      { kind: 'paragraph', text: 'O Giro pode receber comissões de um Banco parceiro e, em certos casos, uma comissão paga pela Empresa quando o crédito é desembolsado. Os valores, quem paga e quando paga serão apresentados antes de assumires qualquer compromisso.' },
+      { kind: 'paragraph', text: 'A Aptus pode receber comissões de um Banco parceiro e, em certos casos, uma comissão paga pela Empresa quando o crédito é desembolsado. Os valores, quem paga e quando paga serão apresentados antes de assumires qualquer compromisso.' },
       { kind: 'paragraph', text: 'Consulta a Tabela de comissões: [A PREENCHER: publicar link e valores da Tabela de comissões]. Não assumas qualquer comissão que não esteja indicada nessa tabela e no resumo apresentado antes do pedido.' },
       { kind: 'paragraph', text: '[CONFIRMAR: percentagens, pagador, momento de cobrança e tratamento da comissão no custo total do crédito, incluindo validação jurídica e do BNA face ao Aviso n.º 10/2022.]' },
     ],
@@ -94,14 +94,14 @@ export const termos: LegalSection[] = [
       'Fornece dados verdadeiros e actualizados e corrige erros quando os detectares.',
       'Envia apenas ficheiros que tens direito de usar e partilhar.',
       'Não carregues dados de terceiros sem a autorização ou outro fundamento legítimo necessário.',
-      'Protege as tuas credenciais e usa o Giro apenas para fins legais.',
+      'Protege as tuas credenciais e usa a Aptus apenas para fins legais.',
     ] }],
   },
   {
     id: 'uso-aceitavel',
     title: 'Uso aceitável e proibições',
     blocks: [{ kind: 'list', items: [
-      'Não uses o Giro para fraude, falsificação, branqueamento ou para prejudicar terceiros.',
+      'Não uses a Aptus para fraude, falsificação, branqueamento ou para prejudicar terceiros.',
       'Não manipules, falsifiques ou apresentes como autêntico um SAF-T alterado.',
       'Não faças engenharia inversa, não contornes controlos de acesso e não explores falhas.',
       'Não uses a API de forma abusiva, automatizada ou fora das integrações autorizadas.',
@@ -110,14 +110,14 @@ export const termos: LegalSection[] = [
   {
     id: 'propriedade-intelectual',
     title: 'Propriedade intelectual',
-    blocks: [{ kind: 'paragraph', text: 'A marca Giro, o logótipo, o software e os materiais da plataforma pertencem à Faktura Angola, Lda ou são usados com autorização. Damos-te uma licença limitada, pessoal, não exclusiva e revogável para usar o Giro conforme estes Termos. Não podes copiar, distribuir ou explorar os materiais sem autorização.' }],
+    blocks: [{ kind: 'paragraph', text: 'A marca Aptus, o logótipo, o software e os materiais da plataforma pertencem à Faktura Angola, Lda ou são usados com autorização. Damos-te uma licença limitada, pessoal, não exclusiva e revogável para usar a Aptus conforme estes Termos. Não podes copiar, distribuir ou explorar os materiais sem autorização.' }],
   },
   {
     id: 'disponibilidade-responsabilidade',
     title: 'Disponibilidade, simulador e responsabilidade',
     blocks: [
-      { kind: 'paragraph', text: 'Podem ocorrer interrupções, erros ou atrasos. O simulador é indicativo e o Score depende dos dados submetidos; o Giro não garante resultados nem disponibilidade sem interrupção.' },
-      { kind: 'paragraph', text: 'O Giro não responde pelas decisões, condições, contratos ou desembolsos dos Bancos parceiros. Os limites de responsabilidade serão aplicados nos termos da lei.' },
+      { kind: 'paragraph', text: 'Podem ocorrer interrupções, erros ou atrasos. O simulador é indicativo e o Score depende dos dados submetidos; a Aptus não garante resultados nem disponibilidade sem interrupção.' },
+      { kind: 'paragraph', text: 'A Aptus não responde pelas decisões, condições, contratos ou desembolsos dos Bancos parceiros. Os limites de responsabilidade serão aplicados nos termos da lei.' },
       { kind: 'paragraph', text: '[CONFIRMAR: limites de responsabilidade e redacção final com advogado antes da publicação.]' },
       { kind: 'paragraph', text: 'O SAF-T e a facturação electrónica são tratados no contexto do Decreto Presidencial n.º 71/25, Regime Jurídico das Facturas. O apoio às PME enquadra-se, como contexto, na Lei n.º 30/11, Lei das MPME, e no Aviso n.º 10/2022 do BNA, relativo ao crédito ao sector real.' },
     ],

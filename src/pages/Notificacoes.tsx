@@ -30,10 +30,10 @@ interface Notification {
 }
 
 const typeConfig: Record<string, { icon: typeof Info; label: string; color: string; bg: string }> = {
-  success: { icon: CheckCircle, label: 'Sucesso', color: 'text-primary', bg: 'bg-primary/10 border-primary/20' },
+  success: { icon: CheckCircle, label: 'Sucesso', color: 'text-primary-ink', bg: 'bg-primary/10 border-primary/20' },
   warning: { icon: AlertTriangle, label: 'Aviso', color: 'text-warning-foreground', bg: 'bg-warning/15 border-warning/30' },
   error: { icon: AlertCircle, label: 'Erro', color: 'text-destructive', bg: 'bg-destructive/10 border-destructive/20' },
-  info: { icon: Info, label: 'Info', color: 'text-primary', bg: 'bg-primary/10 border-primary/20' },
+  info: { icon: Info, label: 'Info', color: 'text-primary-ink', bg: 'bg-primary/10 border-primary/20' },
 };
 
 const formatDate = (dateStr: string) => {
@@ -136,7 +136,7 @@ function Notificacoes() {
         {/* Resumo e ações */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
+            <Bell className="h-4 w-4 text-primary-ink" aria-hidden="true" />
             <span>
               {notifications.length} no total
               {unreadCount > 0 && <> · </>}
@@ -200,7 +200,7 @@ function Notificacoes() {
         {/* Lista */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" aria-label="A carregar" />
+            <Loader2 className="h-8 w-8 animate-spin text-primary-ink" aria-label="A carregar" />
           </div>
         ) : filtered.length === 0 ? (
           <Card>

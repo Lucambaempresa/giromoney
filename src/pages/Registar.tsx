@@ -13,12 +13,13 @@ import {
 import {
   Loader2, AlertCircle, ArrowRight, ArrowLeft, Eye, EyeOff, CheckCircle2,
 } from 'lucide-react';
-import logoGiroDark from '@/assets/giro-logo-dark.svg';
-import logoGiroLight from '@/assets/giro-logo-light.svg';
+import logoAptusDark from '@/assets/aptus-logo-dark.png';
+import logoAptusLight from '@/assets/aptus-logo-light.png';
 import teamCollab from '@/assets/team-collab.jpg';
 import { TERMOS_VERSION } from '@/lib/legal/termos';
 import { PRIVACIDADE_VERSION } from '@/lib/legal/privacidade';
 import { cancelRegistrationConsent, prepareRegistrationConsent } from '@/lib/legal/consent';
+import { ReadingProgress } from '@/components/layout/ReadingProgress';
 
 /* Transição suave entre passos */
 const Fade = ({ children }: { children: React.ReactNode }) => (
@@ -173,13 +174,13 @@ export default function Registar() {
       <div className="min-h-screen flex items-center justify-center p-6 bg-background">
         <Fade>
           <div className="max-w-md text-center space-y-4">
-            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-7 h-7 text-primary" />
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+              <CheckCircle2 className="h-7 w-7 text-primary-ink" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight">Confirma o teu email</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Confirma o teu email</h1>
             <p className="text-muted-foreground leading-relaxed">
               Enviámos um link de confirmação para <strong className="text-foreground">{f.email}</strong>.
-              Depois de confirmares, entras no Giro.
+              Depois de confirmares, entras na Aptus.
             </p>
             <Button asChild className="w-full h-11"><Link to="/login">Voltar ao login</Link></Button>
           </div>
@@ -194,26 +195,26 @@ export default function Registar() {
   const emailInstHint = 'Usa o email corporativo da instituição. Emails pessoais gratuitos não são aceites.';
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="animate-page-enter min-h-screen flex bg-background">
+      <ReadingProgress />
       {/* Painel lateral */}
       <div className="hidden lg:flex lg:w-[42%] relative flex-col overflow-hidden">
         <img src={teamCollab} alt="Equipa" className="absolute inset-0 w-full h-full object-cover" />
         <div
-          className="absolute inset-0"
-          style={{ background: 'linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.35) 45%, rgba(0,0,0,.8) 100%)' }}
+          className="absolute inset-0 bg-foreground/75"
         />
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
-          <Link to="/"><img src={logoGiroDark} alt="Giro" className="h-14 object-contain" /></Link>
+          <Link to="/"><img src={logoAptusDark} alt="Aptus" className="h-14 object-contain" /></Link>
           <div>
-            <h2 className="text-white font-bold leading-[1.05] tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,3vw,2.75rem)' }}>
-              Uma plataforma,<br /><span className="text-primary">quatro perfis.</span>
+            <h2 className="text-white font-semibold leading-[1.05] tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,3vw,2.75rem)' }}>
+              Uma plataforma,<br /><span className="text-primary dark:text-primary-ink">quatro perfis.</span>
             </h2>
             <p className="text-white/75 max-w-sm leading-relaxed">
               Particulares, empresas, bancos e seguradoras no mesmo circuito de crédito,
-              com cada passo registado.
+              com cada passo registado e provado.
             </p>
           </div>
-          <p className="text-white/50 text-xs">Giro · Faktura Angola · NIF 5002964031</p>
+          <p className="text-white/50 text-xs">Aptus · Faktura Angola · NIF 5002964031</p>
         </div>
       </div>
 
@@ -221,12 +222,12 @@ export default function Registar() {
       <div className="flex-1 flex items-start lg:items-center justify-center p-6 md:p-10 overflow-y-auto">
         <div className="w-full max-w-md py-6">
           <div className="lg:hidden flex justify-center mb-8">
-            <Link to="/"><img src={logoGiroLight} alt="Giro" className="h-16 object-contain" /></Link>
+            <Link to="/"><img src={logoAptusLight} alt="Aptus" className="h-16 object-contain" /></Link>
           </div>
 
           {!perfil ? (
             <Fade key="escolha">
-              <h1 className="text-3xl font-bold tracking-tight mb-2">Que tipo de conta queres?</h1>
+              <h1 className="text-3xl font-semibold tracking-tight mb-2">Que tipo de conta queres?</h1>
               <p className="text-muted-foreground mb-8">
                 Escolhe o teu perfil. Só pedimos os dados que interessam.
               </p>
@@ -240,20 +241,20 @@ export default function Registar() {
                       onClick={() => { setTipo(p.id); setError(null); }}
                       className="group w-full flex items-center gap-4 text-left rounded-xl border border-border bg-background p-4 transition-all duration-300 hover:border-primary hover:shadow-md"
                     >
-                      <div className="w-11 h-11 shrink-0 rounded-full bg-primary/10 text-primary flex items-center justify-center transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">
+                      <div className="w-11 h-11 shrink-0 rounded-xl bg-primary/15 text-primary-ink flex items-center justify-center transition-colors duration-300 group-hover:bg-primary group-hover:text-primary-foreground">
                         <Icon className="w-5 h-5" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold">{p.titulo}</p>
                         <p className="text-sm text-muted-foreground leading-snug">{p.descricao}</p>
                       </div>
-                      <ArrowRight className="w-4 h-4 shrink-0 text-muted-foreground/40 transition-all duration-300 group-hover:text-primary group-hover:translate-x-0.5" />
+                      <ArrowRight className="w-4 h-4 shrink-0 text-muted-foreground/40 transition-all duration-300 group-hover:text-primary-ink group-hover:translate-x-0.5" />
                     </button>
                   );
                 })}
               </div>
               <p className="text-sm text-muted-foreground text-center mt-8">
-                Já tens conta? <Link to="/login" className="text-primary font-semibold hover:underline">Entrar</Link>
+                Já tens conta? <Link to="/login" className="text-primary-ink font-semibold hover:underline">Entrar</Link>
               </p>
             </Fade>
           ) : (
@@ -266,7 +267,7 @@ export default function Registar() {
                 <ArrowLeft className="w-3.5 h-3.5" /> Mudar tipo de conta
               </button>
 
-              <h1 className="text-3xl font-bold tracking-tight mb-1.5">{perfil.titulo}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight mb-1.5">{perfil.titulo}</h1>
               <p className="text-muted-foreground mb-8">{perfil.descricao}</p>
 
               {error && (
@@ -310,7 +311,7 @@ export default function Registar() {
                     </Par>
                     <p className="rounded-lg bg-muted/60 px-4 py-3 text-sm text-muted-foreground leading-relaxed">
                       Depois de confirmares o email, submetes os teus ficheiros <strong className="text-foreground">SAF-T (AO)</strong> em{' '}
-                      <strong className="text-foreground">Enviar SAF-T</strong> para gerar o teu Giro Score.
+                      <strong className="text-foreground">Enviar SAF-T</strong> para gerar o teu Aptus Score.
                     </p>
                   </>
                 )}
@@ -403,15 +404,15 @@ export default function Registar() {
                   />
                   <Label htmlFor="accept-legal" className="cursor-pointer text-xs leading-relaxed text-muted-foreground">
                     Li e aceito os{' '}
-                    <Link to="/termos" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Termos e Condições</Link>
+                    <Link to="/termos" target="_blank" rel="noreferrer" className="text-primary-ink underline underline-offset-2">Termos e Condições</Link>
                     {' '}e a{' '}
-                    <Link to="/privacidade" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">Política de Privacidade</Link>.
+                    <Link to="/privacidade" target="_blank" rel="noreferrer" className="text-primary-ink underline underline-offset-2">Política de Privacidade</Link>.
                   </Label>
                 </div>
               </form>
 
               <p className="text-sm text-muted-foreground text-center mt-6">
-                Já tens conta? <Link to="/login" className="text-primary font-semibold hover:underline">Entrar</Link>
+                Já tens conta? <Link to="/login" className="text-primary-ink font-semibold hover:underline">Entrar</Link>
               </p>
             </Fade>
           )}

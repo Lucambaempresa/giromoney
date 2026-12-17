@@ -24,7 +24,7 @@ export function WaitlistForm() {
     if (error) {
       if (error.code === '23505' || /duplicate|unique/i.test(error.message)) {
         setEstado('ok');
-        setMensagem('Este e-mail já está na lista. Avisamos quando o Giro arrancar.');
+        setMensagem('Este e-mail já está na lista. Avisamos quando a Aptus arrancar.');
       } else {
         setEstado('erro');
         setMensagem('Não foi possível registar agora. Tenta daqui a pouco.');
@@ -32,7 +32,7 @@ export function WaitlistForm() {
       return;
     }
     setEstado('ok');
-    setMensagem('Registo feito. Avisamos quando o Giro arrancar.');
+    setMensagem('Registo feito. Avisamos quando a Aptus arrancar.');
     setEmail('');
   };
 
@@ -47,7 +47,7 @@ export function WaitlistForm() {
           className="h-12 flex-1 rounded-xl"
           aria-label="E-mail para a lista de espera"
         />
-        <Button type="submit" size="lg" className="h-12 rounded-full px-8 font-bold gap-2" disabled={estado === 'a_enviar'}>
+        <Button type="submit" size="lg" className="h-12 rounded-full px-8 font-semibold gap-2" disabled={estado === 'a_enviar'}>
           {estado === 'a_enviar'
             ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             : <BellRing className="w-4 h-4" aria-hidden="true" />}
@@ -56,7 +56,7 @@ export function WaitlistForm() {
       </div>
       {mensagem && (
         <p aria-live="polite" className={`mt-3 text-sm flex items-center gap-1.5 ${estado === 'erro' ? 'text-destructive' : 'text-foreground'}`}>
-          <MailCheck className={`w-4 h-4 ${estado === 'erro' ? 'hidden' : 'text-primary'}`} aria-hidden="true" />
+          <MailCheck className={`w-4 h-4 ${estado === 'erro' ? 'hidden' : 'text-primary-ink'}`} aria-hidden="true" />
           {mensagem}
         </p>
       )}

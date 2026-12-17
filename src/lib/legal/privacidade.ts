@@ -21,7 +21,7 @@ export const privacidade: LegalSection[] = [
       ['Ficheiro SAF-T original e campos extraídos: NIF, empresa, período, totais, documentos por mês e produtos agregados.', 'Guardar o XML num bucket privado, permitir revisão administrativa e, quando a empresa anexar o ficheiro a um pedido e autorizar, partilhá-lo com o financiador escolhido.', 'Consentimento expresso para análise e armazenamento do SAF-T; consentimento separado para partilha de cada pedido.', '[A PREENCHER: prazo por categoria].'],
       ['Score, Dossier e resultados da análise.', 'Mostrar o resultado ao Utilizador e, mediante autorização separada, ao Banco escolhido.', 'Execução do serviço e consentimento para partilha.', '[A PREENCHER: prazo por categoria].'],
       ['Dados de utilização e técnicos: IP, dispositivo, páginas e cliques.', 'Segurança, funcionamento e, só após consentimento, analítica de utilização.', 'Interesse legítimo para segurança; consentimento para analítica não essencial.', '[A PREENCHER: prazo dos registos técnicos e analíticos].'],
-      ['Email da lista de espera.', 'Avisar sobre o lançamento do Giro.', 'Consentimento dado ao subscrever a lista.', 'Até retirar o consentimento ou terminar a finalidade; [CONFIRMAR: prazo máximo].'],
+      ['Email da lista de espera.', 'Avisar sobre o lançamento da Aptus.', 'Consentimento dado ao subscrever a lista.', 'Até retirar o consentimento ou terminar a finalidade; [CONFIRMAR: prazo máximo].'],
     ] }],
   },
   {
@@ -92,14 +92,14 @@ export const privacidade: LegalSection[] = [
     id: 'cookies-analitica',
     title: 'Cookies e analítica',
     blocks: [
-      { kind: 'paragraph', text: 'Usamos armazenamento essencial para guardar a tua escolha de cookies. A analítica de páginas e cliques, incluindo o evento enviado pelo track() do Giro, só é activada depois de aceitares cookies não essenciais. Podes escolher “Aceitar” ou “Recusar não essenciais”.' },
+      { kind: 'paragraph', text: 'Usamos armazenamento essencial para guardar a tua escolha de cookies. A analítica de páginas e cliques, incluindo o evento enviado pelo track() da Aptus, só é activada depois de aceitares cookies não essenciais. Podes escolher “Aceitar” ou “Recusar não essenciais”.' },
       { kind: 'paragraph', text: '[A PREENCHER: lista de cookies e tecnologias locais, finalidade, duração e fornecedor.]' },
     ],
   },
   {
     id: 'menores',
     title: 'Menores',
-    blocks: [{ kind: 'paragraph', text: 'O Giro não se destina a menores de 18 anos e não permite a criação de contas por menores.' }],
+    blocks: [{ kind: 'paragraph', text: 'A Aptus não se destina a menores de 18 anos e não permite a criação de contas por menores.' }],
   },
   {
     id: 'alteracoes',

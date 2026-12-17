@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { SimuladorCredito } from '@/components/credito/SimuladorCredito';
 import { GuestCta } from '@/components/guest/GuestCta';
 import { track } from '@/lib/track';
-import logoGiro from '@/assets/giro-logo-light.svg';
-import giroSymbol from '@/assets/giro-symbol.svg';
+import { ReadingProgress } from '@/components/layout/ReadingProgress';
+import logoAptusDark from '@/assets/aptus-logo-dark.png';
+import logoAptusLight from '@/assets/aptus-logo-light.png';
 import { ArrowLeft, Info, Plus, Calculator, Upload, FileCheck2, Send, Mail } from 'lucide-react';
 
 const faq = [
@@ -20,14 +21,14 @@ const faq = [
       'Não. Podes simular em modo visitante. A conta serve para enviares o SAF-T, receberes o score real e preparares o teu pedido de capital de giro.',
   },
   {
-    pergunta: 'O Giro aprova o crédito?',
+    pergunta: 'A Aptus aprova o crédito?',
     resposta:
-      'Não. O Giro prepara o teu dossier para o apresentares a financiadores autorizados, como sociedades de microcrédito e bancos. O financiador avalia, decide e desembolsa. O Giro não guarda nem movimenta dinheiro.',
+      'Não. A Aptus prepara o teu dossier para o apresentares a financiadores autorizados, como sociedades de microcrédito e bancos. O financiador avalia, decide e desembolsa. A Aptus não guarda nem movimenta dinheiro.',
   },
   {
-    pergunta: 'Sou obrigado a comprar dentro da rede Giro?',
+    pergunta: 'Sou obrigado a comprar dentro da Rede Aptus?',
     resposta:
-      'Não. Comprar a fornecedores da rede Giro é mais rápido, porque já estão verificados, mas a escolha é tua. Cada financiador define o que aceita em cada caminho de compra.',
+      'Não. A escolha é tua. Cada financiador define o que aceita para cada caminho de compra.',
   },
   {
     pergunta: 'Que documentos vou precisar além do SAF-T?',
@@ -49,17 +50,18 @@ export default function Simulador() {
 
   useEffect(() => {
     const prevTitle = document.title;
-    document.title = 'Simulador de crédito · Giro';
+    document.title = 'Simulador de crédito · Aptus';
     return () => {
       document.title = prevTitle;
     };
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased">
+    <div className="animate-page-enter min-h-screen bg-background text-foreground antialiased">
+      <ReadingProgress />
       <a
         href="#simulador"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
       >
         Saltar para o simulador
       </a>
@@ -69,18 +71,18 @@ export default function Simulador() {
           <Link
             to="/"
             className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            aria-label="Giro, página inicial"
+            aria-label="Aptus, página inicial"
           >
-            <img src={logoGiro} alt="Giro" className="h-8 w-auto object-contain sm:h-9" />
+            <img src={logoAptusLight} alt="Aptus" className="h-8 w-auto object-contain sm:h-9" />
           </Link>
           <nav aria-label="Navegação principal" className="flex items-center gap-2 sm:gap-4">
-            <Link to="/explorar" onClick={() => click('header_visitante')} className="hidden rounded-full px-4 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex">
+            <Link to="/explorar" onClick={() => click('header_visitante')} className="hidden rounded-md px-4 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:inline-flex">
               Modo visitante
             </Link>
-            <Button asChild variant="ghost" size="sm" className="rounded-full">
+            <Button asChild variant="ghost" size="sm">
               <Link to="/login" onClick={() => click('header_entrar')}>Entrar</Link>
             </Button>
-            <Button asChild size="sm" className="rounded-full">
+            <Button asChild size="sm">
               <Link to="/registar" onClick={() => click('header_criar_conta')}>Criar conta</Link>
             </Button>
           </nav>
@@ -92,13 +94,13 @@ export default function Simulador() {
           <div className="space-y-6">
             <Link
               to="/"
-              className="inline-flex items-center gap-2 rounded-full text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-2 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Voltar
             </Link>
-            <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Simulador Giro</p>
-            <h1 className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
+            <p className="text-sm font-semibold text-primary-ink">Simulador Aptus</p>
+            <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl">
               Vê quanto capital de giro o teu negócio pode pedir.
             </h1>
             <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -106,12 +108,12 @@ export default function Simulador() {
             </p>
           </div>
 
-          <div className="rounded-3xl border border-border bg-foreground p-6 text-background sm:p-8">
-            <p className="font-display text-lg font-bold">Depois da simulação</p>
+          <div className="rounded-2xl border border-border bg-foreground p-6 text-background sm:p-8">
+            <p className="font-display text-lg font-semibold">Depois da simulação</p>
             <ol className="mt-5 space-y-5">
               {depois.map(({ icon: Icon, t, d }, i) => (
                 <li key={t} className="flex items-start gap-4">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
                     <Icon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <div>
@@ -133,10 +135,10 @@ export default function Simulador() {
               role="note"
               className="mb-8 flex items-start gap-3 rounded-2xl border border-primary/30 bg-background p-4 text-sm leading-relaxed text-muted-foreground md:p-5"
             >
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
               <p>
                 <strong className="text-foreground">Resultado indicativo.</strong> Não é uma oferta nem uma aprovação de crédito.
-                As condições, a decisão e o desembolso são do financiador, e o Giro não é uma instituição financeira.
+                As condições, a decisão e o desembolso são do financiador, e a Aptus não é uma instituição financeira.
               </p>
             </div>
 
@@ -151,8 +153,8 @@ export default function Simulador() {
         <section aria-labelledby="faq-titulo" className="px-4 py-14 sm:px-6 sm:py-20">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-primary">Sem confusões</p>
-              <h2 id="faq-titulo" className="mt-3 font-display text-3xl font-bold tracking-tight sm:text-4xl">
+              <p className="text-sm font-semibold text-primary-ink">Sem confusões</p>
+              <h2 id="faq-titulo" className="mt-3 font-display text-3xl font-semibold tracking-tight sm:text-4xl">
                 Perguntas frequentes
               </h2>
             </div>
@@ -161,11 +163,11 @@ export default function Simulador() {
                 <details key={f.pergunta} className="group rounded-2xl border border-border bg-background p-5" onToggle={() => click(`faq_${f.pergunta}`)}>
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                     {f.pergunta}
-                    <Plus className="h-5 w-5 shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                    <Plus className="h-5 w-5 shrink-0 text-primary-ink transition-transform duration-200 group-open:rotate-45 dark:text-primary-ink" aria-hidden="true" />
                   </summary>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.resposta}</p>
                   {f.link && (
-                    <a href={f.link.href} onClick={() => click('faq_documentos')} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+                    <a href={f.link.href} onClick={() => click('faq_documentos')} className="mt-3 inline-block text-sm font-medium text-primary-ink hover:underline dark:text-primary-ink">
                       {f.link.texto}
                     </a>
                   )}
@@ -180,15 +182,14 @@ export default function Simulador() {
         <div className="mx-auto max-w-6xl">
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[1.4fr_0.8fr_0.8fr_1fr] lg:gap-10">
             <div>
-              <Link to="/" className="inline-flex items-center gap-3 rounded-xl font-display text-xl font-bold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-foreground">
-                <img src={giroSymbol} alt="" className="h-10 w-10" aria-hidden="true" />
-                Giro
+              <Link to="/" className="inline-flex items-center gap-3 rounded-xl font-display text-xl font-semibold tracking-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-foreground">
+                <img src={logoAptusDark} alt="Aptus" className="h-10 w-auto object-contain" />
               </Link>
               <p className="mt-4 max-w-xs text-sm font-medium leading-relaxed text-background/90">
-                Dinheiro em movimento com a Giro. O dinheiro gira.
+                Apta para crescer.
               </p>
             </div>
-            <nav aria-label="Explorar a Giro" className="space-y-3">
+            <nav aria-label="Explorar a Aptus" className="space-y-3">
               <h2 className="text-sm font-semibold">Explorar</h2>
               <Link to="/" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Página inicial</Link>
               <Link to="/explorar" className="block w-fit rounded-sm text-sm text-background/70 hover:text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Explorar</Link>
@@ -208,7 +209,7 @@ export default function Simulador() {
             </div>
           </div>
           <div className="mt-8 border-t border-background/15 pt-5 text-xs text-background/55">
-            <p>© {new Date().getFullYear()} Giro. Todos os direitos reservados.</p>
+            <p>© {new Date().getFullYear()} Aptus. Todos os direitos reservados.</p>
           </div>
         </div>
       </footer>

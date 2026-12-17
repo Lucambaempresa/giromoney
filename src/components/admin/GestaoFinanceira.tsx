@@ -23,7 +23,7 @@ const Section = ({ icon: Icon, title, children }: any) => (
   <Card className="overflow-hidden">
     <CardHeader className="bg-muted/30 border-b">
       <CardTitle className="flex items-center gap-2 text-lg">
-        <Icon className="w-5 h-5 text-primary" />
+        <Icon className="w-5 h-5 text-primary-ink" />
         {title}
       </CardTitle>
     </CardHeader>
@@ -33,8 +33,8 @@ const Section = ({ icon: Icon, title, children }: any) => (
 
 const SummaryCard = ({ label, value, color = 'primary' }: any) => (
   <div className={`rounded-lg border p-4 bg-${color}/5 border-${color}/20`}>
-    <p className="text-xs text-muted-foreground uppercase tracking-wider">{label}</p>
-    <p className="text-2xl font-bold mt-1">{value}</p>
+    <p className="text-xs text-muted-foreground">{label}</p>
+    <p className="text-2xl font-semibold mt-1">{value}</p>
   </div>
 );
 
@@ -260,12 +260,12 @@ export default function GestaoFinanceira() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SummaryCard label="Total a cobrar" value={formatCurrency(totalCobrar)} />
           <div className="rounded-lg border p-4 bg-green-500/5 border-green-500/20">
-            <p className="text-xs text-muted-foreground uppercase">Total pago</p>
-            <p className="text-2xl font-bold mt-1 text-green-600">{formatCurrency(totalPago)}</p>
+            <p className="text-xs text-muted-foreground">Total pago</p>
+            <p className="text-2xl font-semibold mt-1 text-green-600">{formatCurrency(totalPago)}</p>
           </div>
           <div className="rounded-lg border p-4 bg-red-500/5 border-red-500/20">
-            <p className="text-xs text-muted-foreground uppercase">Total em atraso</p>
-            <p className="text-2xl font-bold mt-1 text-red-600">{formatCurrency(totalAtraso)}</p>
+            <p className="text-xs text-muted-foreground">Total em atraso</p>
+            <p className="text-2xl font-semibold mt-1 text-red-600">{formatCurrency(totalAtraso)}</p>
           </div>
         </div>
 
@@ -284,7 +284,7 @@ export default function GestaoFinanceira() {
             {charges.length === 0 && <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">Sem cobranças</TableCell></TableRow>}
             {charges.map(c => {
               const cor = c.status === 'pago' ? 'bg-green-500/15 text-green-700' :
-                c.status === 'mora' ? 'bg-red-500/15 text-red-700' : 'bg-amber-500/15 text-amber-700';
+                c.status === 'mora' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning-foreground';
               return (
                 <TableRow key={c.id}>
                   <TableCell className="font-mono text-xs">{c.profiles?.faktura_id || '—'}</TableCell>
@@ -335,8 +335,8 @@ export default function GestaoFinanceira() {
         <Button onClick={saveBillingCfg} size="sm" className="gap-1.5"><Save className="w-3.5 h-3.5" />Guardar configuração</Button>
 
         <div className="rounded-lg border p-4 bg-red-500/5 border-red-500/20">
-          <p className="text-xs text-muted-foreground uppercase">Contas em mora / Valor total</p>
-          <p className="text-2xl font-bold mt-1 text-red-600">{morasList.length} contas — {formatCurrency(totalMoraValor)}</p>
+          <p className="text-xs text-muted-foreground">Contas em mora / Valor total</p>
+          <p className="text-2xl font-semibold mt-1 text-red-600">{morasList.length} contas — {formatCurrency(totalMoraValor)}</p>
         </div>
 
         <Table>
@@ -360,7 +360,7 @@ export default function GestaoFinanceira() {
                 <TableCell className="text-right">{m.invoices_count}</TableCell>
                 <TableCell className="text-right">{formatCurrency(m.amount_normal)}</TableCell>
                 <TableCell className="text-right text-red-600 font-medium">{formatCurrency(m.amount_mora)}</TableCell>
-                <TableCell className="text-right font-bold">{formatCurrency(m.amount_total)}</TableCell>
+                <TableCell className="text-right font-semibold">{formatCurrency(m.amount_total)}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex gap-1 justify-end flex-wrap">
                     <Button size="sm" variant="ghost" title="Cobrar mora"><CheckCircle className="w-3.5 h-3.5" /></Button>
@@ -381,11 +381,11 @@ export default function GestaoFinanceira() {
       <Section icon={Crown} title="Subscrições">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {plans.map(p => (
-            <div key={p.id} className="rounded-lg border p-5 bg-gradient-to-br from-card to-muted/30">
+            <div key={p.id} className="rounded-lg border bg-card p-5">
               <div className="flex items-start justify-between">
                 <div>
-                  <h4 className="font-bold text-lg">Plano {p.nome}</h4>
-                  <p className="text-2xl font-bold text-primary mt-2">
+                  <h4 className="font-semibold text-lg">Plano {p.nome}</h4>
+                  <p className="text-2xl font-semibold text-primary-ink mt-2">
                     {p.preco_mensal > 0 ? `${formatCurrency(p.preco_mensal)}/mês` : 'Grátis'}
                   </p>
                 </div>
@@ -403,9 +403,9 @@ export default function GestaoFinanceira() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <SummaryCard label="Total activas" value={subActivas} />
           <SummaryCard label="Receita mensal" value={formatCurrency(receitaMensal)} />
-          <div className="rounded-lg border p-4 bg-amber-500/5 border-amber-500/20">
-            <p className="text-xs text-muted-foreground uppercase">A expirar esta semana</p>
-            <p className="text-2xl font-bold mt-1 text-amber-600">{expirando}</p>
+          <div className="rounded-lg border p-4 bg-warning/10 border-warning/30">
+            <p className="text-xs text-muted-foreground">A expirar esta semana</p>
+            <p className="text-2xl font-semibold mt-1 text-warning-foreground">{expirando}</p>
           </div>
         </div>
 
@@ -496,12 +496,12 @@ export default function GestaoFinanceira() {
           </div>
         </div>
 
-        <div className="rounded-lg border-2 border-primary/30 p-5 bg-gradient-to-br from-primary/5 to-primary/10 text-center">
-          <p className="text-xs uppercase text-muted-foreground tracking-wider">Tempo restante</p>
+        <div className="rounded-lg border-2 border-primary/30 bg-primary/5 p-5 text-center">
+          <p className="text-xs text-muted-foreground">Tempo restante</p>
           <div className="flex justify-center gap-6 mt-2">
-            <div><span className="text-3xl font-bold text-primary">{countdown.d}</span><span className="text-xs ml-1">dias</span></div>
-            <div><span className="text-3xl font-bold text-primary">{countdown.h}</span><span className="text-xs ml-1">horas</span></div>
-            <div><span className="text-3xl font-bold text-primary">{countdown.m}</span><span className="text-xs ml-1">min</span></div>
+            <div><span className="text-3xl font-semibold text-primary-ink">{countdown.d}</span><span className="text-xs ml-1">dias</span></div>
+            <div><span className="text-3xl font-semibold text-primary-ink">{countdown.h}</span><span className="text-xs ml-1">horas</span></div>
+            <div><span className="text-3xl font-semibold text-primary-ink">{countdown.m}</span><span className="text-xs ml-1">min</span></div>
           </div>
         </div>
 
@@ -529,7 +529,7 @@ export default function GestaoFinanceira() {
             {participants.length === 0 && <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Sem participantes</TableCell></TableRow>}
             {participants.map(p => (
               <TableRow key={p.id}>
-                <TableCell className="font-bold">#{p.posicao}</TableCell>
+                <TableCell className="font-semibold">#{p.posicao}</TableCell>
                 <TableCell className="font-mono text-xs">{p.profiles?.faktura_id}</TableCell>
                 <TableCell>{p.profiles?.nome}</TableCell>
                 <TableCell>{new Date(p.data_registo).toLocaleString('pt-PT')}</TableCell>

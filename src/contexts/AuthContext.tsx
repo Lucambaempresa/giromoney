@@ -205,10 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const canAccess = (allowedRoles: AppRole[]): boolean => {
     if (!role) return false;
-    
-    // Admin has access to everything
-    if (role === 'admin') return true;
-    
+
     return allowedRoles.includes(role);
   };
 

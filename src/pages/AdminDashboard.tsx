@@ -225,7 +225,7 @@ const TooltipPersonalizado = ({ active, payload, label }: any) => {
       <div className="bg-popover border border-border rounded-xl shadow-xl p-3 min-w-[140px]">
         <p className="text-xs text-muted-foreground mb-1">{label}</p>
         {payload.map((e: any, i: number) => (
-          <p key={i} className="text-sm font-bold">{e.name}: {e.value}</p>
+          <p key={i} className="text-sm font-semibold">{e.name}: {e.value}</p>
         ))}
       </div>
     );
@@ -709,7 +709,7 @@ export default function AdminDashboard() {
       return;
     }
     await auditar(`fornecedor_rede_${estado}`, 'rede_fornecedores', fornecedor.id);
-    toast.success(estado === 'verificado' ? 'Empresa verificada e publicada na Rede Giro.' : 'Estado da empresa actualizado.');
+    toast.success(estado === 'verificado' ? 'Empresa verificada e publicada na Rede Aptus.' : 'Estado da empresa actualizado.');
     loadData();
   };
 
@@ -812,7 +812,7 @@ export default function AdminDashboard() {
   const statusBadge = (status: string, blocked?: boolean) => {
     if (blocked) return <Badge className="bg-gray-500/15 text-gray-600 border-gray-500/30 gap-1"><Ban className="w-3 h-3" />Bloqueada</Badge>;
     switch (status) {
-      case 'approved': return <Badge className="bg-primary/15 text-primary border-primary/30 gap-1"><CheckCircle className="w-3 h-3" />Aprovada</Badge>;
+      case 'approved': return <Badge className="bg-primary/15 text-primary-ink border-primary/30 gap-1"><CheckCircle className="w-3 h-3" />Aprovada</Badge>;
       case 'rejected': return <Badge variant="destructive" className="gap-1"><XCircle className="w-3 h-3" />Rejeitada</Badge>;
       default: return <Badge variant="outline" className="border-warning/40 text-warning-foreground gap-1"><Clock className="w-3 h-3" />Pendente</Badge>;
     }
@@ -820,7 +820,7 @@ export default function AdminDashboard() {
 
   const uploadBadge = (estado: string) =>
     estado === 'validado'
-      ? <Badge className="bg-primary/15 text-primary text-[10px]">Validado</Badge>
+      ? <Badge className="bg-primary/15 text-primary-ink text-[10px]">Validado</Badge>
       : <Badge variant="outline" className="border-warning/40 text-warning-foreground text-[10px] capitalize">{rotulo(estado) || 'Por rever'}</Badge>;
 
   const scoreBadge = (uid: string) => {
@@ -839,7 +839,7 @@ export default function AdminDashboard() {
           <div key={page.key} className="flex items-center justify-between p-3 rounded-xl border border-border/50">
             <div className="flex items-center gap-3">
               <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${enabled ? 'bg-primary/10' : 'bg-muted'}`}>
-                <Icon className={`w-4 h-4 ${enabled ? 'text-primary' : 'text-muted-foreground'}`} />
+                <Icon className={`w-4 h-4 ${enabled ? 'text-primary-ink' : 'text-muted-foreground'}`} />
               </div>
               <div>
                 <p className="text-sm font-semibold">{page.label}</p>
@@ -847,7 +847,7 @@ export default function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className={`text-xs font-medium ${enabled ? 'text-primary' : 'text-muted-foreground'}`}>
+              <span className={`text-xs font-medium ${enabled ? 'text-primary-ink' : 'text-muted-foreground'}`}>
                 {enabled ? 'Permitido' : 'Bloqueado'}
               </span>
               <Switch
@@ -868,7 +868,7 @@ export default function AdminDashboard() {
     return (
       <MainLayout>
         <div className="flex items-center justify-center h-72">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-primary-ink" />
         </div>
       </MainLayout>
     );
@@ -879,23 +879,23 @@ export default function AdminDashboard() {
   const scoreDoUser = selectedUser ? scorePorUser.get(selectedUser.user_id) : undefined;
 
   const kpis = [
-    { label: 'Empresas registadas', value: stats.total, icon: Users, cor: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Empresas registadas', value: stats.total, icon: Users, cor: 'text-primary-ink', bg: 'bg-primary/10' },
     { label: 'Aprovações pendentes', value: stats.pendentes, icon: Clock, cor: 'text-warning-foreground', bg: 'bg-warning/15' },
-    { label: 'SAF-T validados', value: stats.uploadsValidados, icon: FileCheck, cor: 'text-primary', bg: 'bg-primary/10' },
-    { label: 'Estimativa média', value: stats.comScore ? stats.scoreMedio : '—', icon: Gauge, cor: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'SAF-T validados', value: stats.uploadsValidados, icon: FileCheck, cor: 'text-primary-ink', bg: 'bg-primary/10' },
+    { label: 'Estimativa média', value: stats.comScore ? stats.scoreMedio : '—', icon: Gauge, cor: 'text-primary-ink', bg: 'bg-primary/10' },
   ];
 
   return (
     <MainLayout>
       {/* CABEÇALHO */}
-      <div className="mb-6 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-6">
+      <div className="mb-6 rounded-2xl border border-border bg-muted/40 p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-primary flex items-center justify-center shadow-lg shadow-primary/25">
               <ShieldCheck className="w-7 h-7 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">Administração do Giro</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight">Administração da Aptus</h1>
               <p className="text-sm text-muted-foreground mt-1">
                 Empresas, ficheiros SAF-T, estimativas, pedidos e financiadores autorizados
               </p>
@@ -913,30 +913,30 @@ export default function AdminDashboard() {
           <TabsTrigger value="alertas" className="gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5" />Alertas
             {alertas.length > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{alertas.length}</span>
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-semibold">{alertas.length}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="users" className="gap-1.5">
             <Users className="w-3.5 h-3.5" />Empresas
             {stats.pendentes > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{stats.pendentes}</span>
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-semibold">{stats.pendentes}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="saft" className="gap-1.5">
             <FileText className="w-3.5 h-3.5" />SAF-T
             {stats.uploadsPorRever > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-bold">{stats.uploadsPorRever}</span>
+              <span className="ml-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-[10px] flex items-center justify-center font-semibold">{stats.uploadsPorRever}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="pedidos" className="gap-1.5"><Send className="w-3.5 h-3.5" />Pedidos</TabsTrigger>
           <TabsTrigger value="financiadores" className="gap-1.5">
             <Landmark className="w-3.5 h-3.5" />Financiadores
             {stats.financiadoresPorVerificar > 0 && (
-              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-bold">{stats.financiadoresPorVerificar}</span>
+              <span className="ml-1 w-5 h-5 rounded-full bg-warning text-warning-foreground text-[10px] flex items-center justify-center font-semibold">{stats.financiadoresPorVerificar}</span>
             )}
           </TabsTrigger>
           <TabsTrigger value="seguradoras" className="gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Seguradoras</TabsTrigger>
-          <TabsTrigger value="rede" className="gap-1.5"><Store className="w-3.5 h-3.5" />Rede Giro</TabsTrigger>
+          <TabsTrigger value="rede" className="gap-1.5"><Store className="w-3.5 h-3.5" />Rede Aptus</TabsTrigger>
           <TabsTrigger value="landing" className="gap-1.5"><Globe className="w-3.5 h-3.5" />Landing</TabsTrigger>
           <TabsTrigger value="audit" className="gap-1.5"><History className="w-3.5 h-3.5" />Auditoria</TabsTrigger>
         </TabsList>
@@ -950,7 +950,7 @@ export default function AdminDashboard() {
                   <div className="flex items-start justify-between">
                     <div>
                       <p className="text-xs text-muted-foreground font-medium">{label}</p>
-                      <p className="font-display text-2xl font-bold mt-1 tabular-nums">{value}</p>
+                      <p className="font-display text-2xl font-semibold mt-1 tabular-nums">{value}</p>
                     </div>
                     <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center ${cor}`}><Icon className="w-5 h-5" /></div>
                   </div>
@@ -961,17 +961,17 @@ export default function AdminDashboard() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: 'Aprovadas', value: stats.aprovados, icon: BadgeCheck, cor: 'text-primary' },
+              { label: 'Aprovadas', value: stats.aprovados, icon: BadgeCheck, cor: 'text-primary-ink' },
               { label: 'Rejeitadas', value: stats.rejeitados, icon: XCircle, cor: 'text-destructive' },
-              { label: 'Pedidos feitos', value: stats.totalPedidos, icon: Send, cor: 'text-primary' },
-              { label: 'Volume pedido', value: kz(stats.volumePedido), icon: Banknote, cor: 'text-primary' },
+              { label: 'Pedidos feitos', value: stats.totalPedidos, icon: Send, cor: 'text-primary-ink' },
+              { label: 'Volume pedido', value: kz(stats.volumePedido), icon: Banknote, cor: 'text-primary-ink' },
             ].map(({ label, value, icon: Icon, cor }) => (
               <Card key={label} className="border-border/50">
                 <CardContent className="p-4 flex items-center gap-3">
                   <Icon className={`w-5 h-5 ${cor}`} />
                   <div>
                     <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="font-bold tabular-nums">{value}</p>
+                    <p className="font-semibold tabular-nums">{value}</p>
                   </div>
                 </CardContent>
               </Card>
@@ -981,7 +981,7 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <Card className="lg:col-span-2 border-border/50">
               <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2"><Activity className="w-4 h-4 text-primary" />Registos de empresas por mês</CardTitle>
+                <CardTitle className="text-sm font-semibold flex items-center gap-2"><Activity className="w-4 h-4 text-primary-ink" />Registos de empresas por mês</CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
                 <div role="img" aria-label="Gráfico de registos de empresas por mês">
@@ -1006,7 +1006,7 @@ export default function AdminDashboard() {
 
             <Card className="border-border/50">
               <CardHeader className="pb-3 border-b">
-                <CardTitle className="text-sm font-bold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary" />Empresas por classe de estimativa</CardTitle>
+                <CardTitle className="text-sm font-semibold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary-ink" />Empresas por classe de estimativa</CardTitle>
               </CardHeader>
               <CardContent className="pt-4">
                 {classesChart.length > 0 ? (
@@ -1031,7 +1031,7 @@ export default function AdminDashboard() {
           </div>
 
           <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
             <p>
               As estimativas são calculadas a partir dos SAF-T validados. Medem consistência e conformidade, não preveem
               incumprimento e não substituem a análise do financiador.
@@ -1041,7 +1041,7 @@ export default function AdminDashboard() {
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-bold flex items-center gap-2"><CalendarDays className="w-4 h-4 text-primary" />Registos recentes (7 dias)</CardTitle>
+                <CardTitle className="text-sm font-semibold flex items-center gap-2"><CalendarDays className="w-4 h-4 text-primary-ink" />Registos recentes (7 dias)</CardTitle>
                 <Badge variant="secondary">{stats.recentes} novos</Badge>
               </div>
             </CardHeader>
@@ -1055,7 +1055,7 @@ export default function AdminDashboard() {
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <span className="text-xs font-bold text-primary">{u.nome.charAt(0)}</span>
+                      <span className="text-xs font-semibold text-primary-ink">{u.nome.charAt(0)}</span>
                     </div>
                     <div>
                       <p className="text-sm font-semibold">{u.nome}</p>
@@ -1072,7 +1072,7 @@ export default function AdminDashboard() {
 
         <TabsContent value="alertas" className="space-y-4">
           <div role="note" className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
             <p>
               Os alertas mostram filas e prazos em atraso. Não indicam fraude nem incumprimento. A análise de partes
               relacionadas e de vendas circulares ainda não existe.
@@ -1082,7 +1082,7 @@ export default function AdminDashboard() {
           {alertas.length === 0 ? (
             <Card className="border-border/50">
               <CardContent className="flex flex-col items-center py-14 text-center">
-                <CheckCircle className="mb-3 h-10 w-10 text-primary" aria-hidden="true" />
+                <CheckCircle className="mb-3 h-10 w-10 text-primary-ink" aria-hidden="true" />
                 <p className="font-medium">Sem alertas</p>
                 <p className="mt-1 text-sm text-muted-foreground">Não há filas nem prazos em atraso.</p>
               </CardContent>
@@ -1131,8 +1131,8 @@ export default function AdminDashboard() {
           <Card className="border-border/50">
             <CardHeader className="pb-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <CardTitle className="font-display text-lg font-bold flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" />Gestão de empresas
+                <CardTitle className="font-display text-lg font-semibold flex items-center gap-2">
+                  <Users className="w-5 h-5 text-primary-ink" />Gestão de empresas
                 </CardTitle>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -1166,10 +1166,10 @@ export default function AdminDashboard() {
                     <div key={u.id} className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 p-4 rounded-xl border border-border/50 hover:border-primary/25 hover:bg-muted/30 transition-all">
                       <button type="button" className="flex items-center gap-4 min-w-0 flex-1 text-left" onClick={() => openUserDetail(u)}>
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${u.is_blocked ? 'bg-muted' : 'bg-primary/10'}`}>
-                          {u.is_blocked ? <Ban className="w-4 h-4 text-muted-foreground" /> : <span className="text-sm font-bold text-primary">{u.nome.charAt(0).toUpperCase()}</span>}
+                          {u.is_blocked ? <Ban className="w-4 h-4 text-muted-foreground" /> : <span className="text-sm font-semibold text-primary-ink">{u.nome.charAt(0).toUpperCase()}</span>}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-sm truncate">{u.nome}</p>
+                          <p className="font-semibold text-sm truncate">{u.nome}</p>
                           <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                           <div className="flex items-center gap-2 mt-1 flex-wrap">
                             {u.nif && <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Hash className="w-3 h-3" />NIF: {u.nif}</span>}
@@ -1237,8 +1237,8 @@ export default function AdminDashboard() {
             ].map(({ label, value, icon: Icon }) => (
               <Card key={label} className="border-border/50">
                 <CardContent className="p-4 flex items-center gap-3">
-                  <Icon className="w-5 h-5 text-primary" />
-                  <div><p className="text-xs text-muted-foreground">{label}</p><p className="font-display text-xl font-bold tabular-nums">{value}</p></div>
+                  <Icon className="w-5 h-5 text-primary-ink" />
+                  <div><p className="text-xs text-muted-foreground">{label}</p><p className="font-display text-xl font-semibold tabular-nums">{value}</p></div>
                 </CardContent>
               </Card>
             ))}
@@ -1246,7 +1246,7 @@ export default function AdminDashboard() {
 
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-bold flex items-center gap-2"><FileText className="w-4 h-4 text-primary" />Ficheiros SAF-T</CardTitle>
+              <CardTitle className="text-sm font-semibold flex items-center gap-2"><FileText className="w-4 h-4 text-primary-ink" />Ficheiros SAF-T</CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div className="flex gap-2 flex-wrap">
@@ -1264,9 +1264,9 @@ export default function AdminDashboard() {
                     {lista.slice(0, 100).map(u => (
                       <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-primary" /></div>
+                          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0"><FileText className="w-4 h-4 text-primary-ink" /></div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold truncate">{nomePorUser.get(u.user_id) || 'Empresa'}</p>
+                            <p className="text-sm font-semibold truncate">{nomePorUser.get(u.user_id) || 'Empresa'}</p>
                             <p className="text-xs text-muted-foreground truncate">
                               {u.file_name} · {(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}
                             </p>
@@ -1295,7 +1295,7 @@ export default function AdminDashboard() {
         <TabsContent value="pedidos" className="space-y-4">
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-bold flex items-center gap-2"><Send className="w-4 h-4 text-primary" />Pedidos de crédito</CardTitle>
+              <CardTitle className="text-sm font-semibold flex items-center gap-2"><Send className="w-4 h-4 text-primary-ink" />Pedidos de crédito</CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-4">
               <div className="flex gap-2 flex-wrap">
@@ -1314,12 +1314,12 @@ export default function AdminDashboard() {
                     {lista.slice(0, 100).map(p => (
                       <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40 hover:bg-muted/20 transition-all">
                         <div>
-                          <p className="text-sm font-bold">{nomePorUser.get(p.user_id) || 'Empresa'}</p>
+                          <p className="text-sm font-semibold">{nomePorUser.get(p.user_id) || 'Empresa'}</p>
                           <p className="text-xs text-muted-foreground">{p.finalidade || 'Capital de giro'} · {dataHora(p.created_at)}</p>
                         </div>
                         <div className="flex items-center gap-3">
                           <Badge variant="secondary" className="capitalize text-[10px]">{rotulo(p.estado)}</Badge>
-                          <p className="text-sm font-bold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
+                          <p className="text-sm font-semibold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
                         </div>
                       </div>
                     ))}
@@ -1343,8 +1343,8 @@ export default function AdminDashboard() {
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between gap-3">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Landmark className="w-4 h-4 text-primary" />Financiadores ({financiadores.length})
+                <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                  <Landmark className="w-4 h-4 text-primary-ink" />Financiadores ({financiadores.length})
                 </CardTitle>
               </div>
             </CardHeader>
@@ -1361,10 +1361,10 @@ export default function AdminDashboard() {
                     <div key={f.id} className="flex flex-col md:flex-row md:items-center justify-between gap-3 p-4 rounded-xl border border-border/50">
                       <div className="flex items-center gap-3 min-w-0">
                         <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                          {f.tipo === 'banco' ? <Landmark className="w-5 h-5 text-primary" /> : <Building2 className="w-5 h-5 text-primary" />}
+                          {f.tipo === 'banco' ? <Landmark className="w-5 h-5 text-primary-ink" /> : <Building2 className="w-5 h-5 text-primary-ink" />}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-bold truncate">{f.nome}</p>
+                          <p className="text-sm font-semibold truncate">{f.nome}</p>
                           <p className="text-xs text-muted-foreground">
                             {TIPOS_FINANCIADOR[f.tipo] || f.tipo}{f.licenca_bna ? ` · Licença BNA: ${f.licenca_bna}` : ' · Sem nº de licença'}
                           </p>
@@ -1399,8 +1399,8 @@ export default function AdminDashboard() {
           </div>
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />Seguradoras registadas ({seguradoras.length})
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-primary-ink" />Seguradoras registadas ({seguradoras.length})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 pt-4">
@@ -1409,7 +1409,7 @@ export default function AdminDashboard() {
               ) : seguradoras.map(seguradora => (
                 <div key={seguradora.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{seguradora.nome}</p>
+                    <p className="truncate text-sm font-semibold">{seguradora.nome}</p>
                     <p className="text-xs text-muted-foreground">NIF {seguradora.nif} · ARSEG: {seguradora.licenca_arseg}</p>
                     <p className="mt-1 text-xs text-muted-foreground">Produtos: {seguradora.produtos.join(', ') || 'Não indicados'}</p>
                     <p className="text-xs text-muted-foreground">Conta: {nomePorUser.get(seguradora.owner_user_id) || 'responsável associado'}</p>
@@ -1439,7 +1439,7 @@ export default function AdminDashboard() {
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between gap-3">
-                <CardTitle className="text-sm font-bold flex items-center gap-2"><Store className="h-4 w-4 text-primary" />Fornecedores ({fornecedoresRede.length})</CardTitle>
+                <CardTitle className="text-sm font-semibold flex items-center gap-2"><Store className="h-4 w-4 text-primary-ink" />Fornecedores ({fornecedoresRede.length})</CardTitle>
                 <Button size="sm" onClick={() => setShowRedeForm(value => !value)}>{showRedeForm ? 'Fechar' : 'Adicionar empresa'}</Button>
               </div>
             </CardHeader>
@@ -1463,7 +1463,7 @@ export default function AdminDashboard() {
               ) : fornecedoresRede.map(fornecedor => (
                 <div key={fornecedor.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold">{fornecedor.nome_comercial}</p>
+                    <p className="truncate text-sm font-semibold">{fornecedor.nome_comercial}</p>
                     <p className="text-xs text-muted-foreground">NIF {fornecedor.nif} · {fornecedor.categoria}</p>
                     <p className="text-xs text-muted-foreground">{[fornecedor.contacto_email, fornecedor.contacto_telefone].filter(Boolean).join(' · ')}</p>
                   </div>
@@ -1501,13 +1501,13 @@ export default function AdminDashboard() {
             const titulo = tipo === 'empresa'
               ? 'Empresas aprovadas'
               : tipo === 'fornecedor'
-                ? 'Fornecedores verificados da Rede Giro'
+                ? 'Fornecedores verificados da Rede Aptus'
                 : 'Financiadores activos e verificados';
             const lista = candidatosLanding.filter(candidato => candidato.partner_type === tipo);
             return (
               <Card key={tipo} className="border-border/50">
                 <CardHeader className="pb-3 border-b">
-                  <CardTitle className="text-sm font-bold">{titulo} ({lista.length})</CardTitle>
+                  <CardTitle className="text-sm font-semibold">{titulo} ({lista.length})</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-4">
                   {lista.length === 0 ? (
@@ -1560,7 +1560,7 @@ export default function AdminDashboard() {
           <Card className="border-border/50">
             <CardHeader className="pb-3 border-b">
               <div className="flex items-center justify-between">
-                <CardTitle className="font-display text-lg font-bold flex items-center gap-2"><History className="w-5 h-5 text-primary" />Registos de auditoria</CardTitle>
+                <CardTitle className="font-display text-lg font-semibold flex items-center gap-2"><History className="w-5 h-5 text-primary-ink" />Registos de auditoria</CardTitle>
                 <Badge variant="secondary">{auditLogs.length} registos</Badge>
               </div>
             </CardHeader>
@@ -1596,14 +1596,14 @@ export default function AdminDashboard() {
         <DialogContent className="max-w-4xl max-h-[92vh] overflow-y-auto p-0">
           {selectedUser && (
             <>
-              <div className={`p-6 border-b ${selectedUser.is_blocked ? 'bg-muted' : 'bg-gradient-to-r from-primary/10 to-transparent'}`}>
+              <div className={`p-6 border-b ${selectedUser.is_blocked ? 'bg-muted' : 'bg-primary/5'}`}>
                 <div className="flex items-start justify-between gap-4 flex-wrap">
                   <div className="flex items-center gap-4">
-                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-bold ${selectedUser.is_blocked ? 'bg-muted-foreground/20 text-muted-foreground' : 'bg-primary/20 text-primary'}`}>
+                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center text-xl font-semibold ${selectedUser.is_blocked ? 'bg-muted-foreground/20 text-muted-foreground' : 'bg-primary/20 text-primary-ink'}`}>
                       {selectedUser.is_blocked ? <Ban className="w-7 h-7" /> : selectedUser.nome.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <DialogTitle className="font-display text-xl font-bold">{selectedUser.nome}</DialogTitle>
+                      <DialogTitle className="font-display text-xl font-semibold">{selectedUser.nome}</DialogTitle>
                       <p className="text-sm text-muted-foreground">{selectedUser.email}</p>
                       <div className="flex gap-2 mt-2 flex-wrap">
                         {statusBadge(selectedUser.approval_status, selectedUser.is_blocked)}
@@ -1648,7 +1648,7 @@ export default function AdminDashboard() {
                     <div className="p-4 rounded-xl bg-muted/50 border border-border/40">
                       <p className="text-xs text-muted-foreground mb-1 font-medium">ID do utilizador (UUID)</p>
                       <div className="flex items-center gap-2">
-                        <code className="text-sm font-mono font-bold break-all">{selectedUser.user_id}</code>
+                        <code className="text-sm font-mono font-semibold break-all">{selectedUser.user_id}</code>
                         <button onClick={() => copiar(selectedUser.user_id)} aria-label="Copiar ID" className="shrink-0 text-muted-foreground hover:text-foreground"><Copy className="w-4 h-4" /></button>
                       </div>
                     </div>
@@ -1670,19 +1670,19 @@ export default function AdminDashboard() {
 
                     {selectedUser.rejection_reason && (
                       <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-                        <p className="text-sm font-bold text-destructive mb-1">Motivo de rejeição</p>
+                        <p className="text-sm font-semibold text-destructive mb-1">Motivo de rejeição</p>
                         <p className="text-sm text-destructive/80">{selectedUser.rejection_reason}</p>
                       </div>
                     )}
 
                     {scoreDoUser ? (
                       <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                        <p className="text-sm font-semibold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary" aria-hidden="true" />Estimativa Giro</p>
+                        <p className="text-sm font-semibold flex items-center gap-2"><Gauge className="w-4 h-4 text-primary-ink" aria-hidden="true" />Estimativa Aptus</p>
                         <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                          <div><p className="font-display text-2xl font-bold tabular-nums">{scoreDoUser.score}</p><p className="text-xs text-muted-foreground">/ 1000</p></div>
-                          <div><p className="font-display text-2xl font-bold">{scoreDoUser.classe}</p><p className="text-xs text-muted-foreground">{classeLabel[scoreDoUser.classe]}</p></div>
-                          <div><p className="font-display text-lg font-bold tabular-nums">{kz(scoreDoUser.mediaMensal)}</p><p className="text-xs text-muted-foreground">média mensal</p></div>
-                          <div><p className="font-display text-2xl font-bold tabular-nums">{scoreDoUser.mesesAnalisados}</p><p className="text-xs text-muted-foreground">meses analisados</p></div>
+                          <div><p className="font-display text-2xl font-semibold tabular-nums">{scoreDoUser.score}</p><p className="text-xs text-muted-foreground">/ 1000</p></div>
+                          <div><p className="font-display text-2xl font-semibold">{scoreDoUser.classe}</p><p className="text-xs text-muted-foreground">{classeLabel[scoreDoUser.classe]}</p></div>
+                          <div><p className="font-display text-lg font-semibold tabular-nums">{kz(scoreDoUser.mediaMensal)}</p><p className="text-xs text-muted-foreground">média mensal</p></div>
+                          <div><p className="font-display text-2xl font-semibold tabular-nums">{scoreDoUser.mesesAnalisados}</p><p className="text-xs text-muted-foreground">meses analisados</p></div>
                         </div>
                       </div>
                     ) : (
@@ -1690,9 +1690,9 @@ export default function AdminDashboard() {
                     )}
 
                     <div className="grid grid-cols-3 gap-3">
-                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-bold">{uploadsDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Ficheiros SAF-T</p></div>
-                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-bold">{pedidosDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Pedidos</p></div>
-                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-lg font-bold tabular-nums">{kz(pedidosDoUser.reduce((s, p) => s + Number(p.valor_solicitado || 0), 0))}</p><p className="text-xs text-muted-foreground mt-1">Volume pedido</p></div>
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-semibold">{uploadsDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Ficheiros SAF-T</p></div>
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-2xl font-semibold">{pedidosDoUser.length}</p><p className="text-xs text-muted-foreground mt-1">Pedidos</p></div>
+                      <div className="p-4 rounded-xl bg-muted/50 border border-border/40 text-center"><p className="font-display text-lg font-semibold tabular-nums">{kz(pedidosDoUser.reduce((s, p) => s + Number(p.valor_solicitado || 0), 0))}</p><p className="text-xs text-muted-foreground mt-1">Volume pedido</p></div>
                     </div>
                   </TabsContent>
 
@@ -1704,7 +1704,7 @@ export default function AdminDashboard() {
                         {uploadsDoUser.map(u => (
                           <div key={u.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
                             <div>
-                              <p className="text-sm font-bold">{u.file_name || 'SAF-T (AO)'}</p>
+                              <p className="text-sm font-semibold">{u.file_name || 'SAF-T (AO)'}</p>
                               <p className="text-xs text-muted-foreground">{(u.vendas_por_mes ?? []).length} meses · {dataHora(u.created_at)}</p>
                             </div>
                             {uploadBadge(u.estado)}
@@ -1722,7 +1722,7 @@ export default function AdminDashboard() {
                         {pedidosDoUser.map(p => (
                           <div key={p.id} className="flex items-center justify-between p-3 rounded-lg border border-border/40">
                             <div>
-                              <p className="text-sm font-bold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
+                              <p className="text-sm font-semibold tabular-nums">{kz(Number(p.valor_solicitado))}</p>
                               <p className="text-xs text-muted-foreground">{p.finalidade || 'Capital de giro'} · {dataHora(p.created_at)}</p>
                             </div>
                             <Badge variant="secondary" className="capitalize text-[10px]">{rotulo(p.estado)}</Badge>
@@ -1735,7 +1735,7 @@ export default function AdminDashboard() {
                   <TabsContent value="permissions" className="space-y-4">
                     <div className="p-4 rounded-xl bg-warning/15 border border-warning/30 flex items-start gap-3">
                       <AlertCircle className="w-4 h-4 text-warning-foreground mt-0.5 shrink-0" aria-hidden="true" />
-                      <p className="text-sm text-warning-foreground">Controla que secções do Giro esta empresa pode usar. As alterações têm efeito imediato.</p>
+                      <p className="text-sm text-warning-foreground">Controla que secções da Aptus esta empresa pode usar. As alterações têm efeito imediato.</p>
                     </div>
                     {listaPermissoes}
                     <div className="flex justify-end gap-2 pt-2 flex-wrap">
@@ -1783,7 +1783,7 @@ export default function AdminDashboard() {
             <DialogTitle className="flex items-center gap-2 text-destructive"><Lock className="w-5 h-5" />Bloquear acesso — {selectedUser?.nome}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">A empresa fica sem acesso ao Giro de imediato. Indica o motivo.</p>
+            <p className="text-sm text-muted-foreground">A empresa fica sem acesso à Aptus de imediato. Indica o motivo.</p>
             <Textarea placeholder="Ex.: SAF-T suspeito, violação dos termos, pedido da empresa..." value={blockReason} onChange={e => setBlockReason(e.target.value)} rows={3} />
           </div>
           <DialogFooter>
@@ -1799,7 +1799,7 @@ export default function AdminDashboard() {
       <Dialog open={showPermissionsDialog} onOpenChange={setShowPermissionsDialog}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Key className="w-5 h-5 text-primary" />Permissões — {selectedUser?.nome}</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><Key className="w-5 h-5 text-primary-ink" />Permissões — {selectedUser?.nome}</DialogTitle>
           </DialogHeader>
           <div className="max-h-[60vh] overflow-y-auto">{listaPermissoes}</div>
           <DialogFooter>
@@ -1842,7 +1842,7 @@ function DocumentosEmpresa({ profile }: { profile: Profile }) {
     return () => { ativo = false; };
   }, [profile]);
 
-  if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>;
+  if (loading) return <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 animate-spin text-primary-ink" /></div>;
 
   if (urls.length === 0) {
     return (
@@ -1857,7 +1857,7 @@ function DocumentosEmpresa({ profile }: { profile: Profile }) {
     <div className="grid gap-4 sm:grid-cols-2">
       {urls.map(({ label, url }) => (
         <div key={label} className="space-y-2">
-          <p className="text-sm font-bold flex items-center gap-2"><FileCheck className="w-4 h-4 text-primary" />{label}</p>
+          <p className="text-sm font-semibold flex items-center gap-2"><FileCheck className="w-4 h-4 text-primary-ink" />{label}</p>
           <img src={url} alt={label} className="w-full rounded-xl border border-border object-contain max-h-60" />
           <a href={url} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm" className="gap-1 w-full"><ExternalLink className="w-3.5 h-3.5" />Abrir em nova aba</Button>

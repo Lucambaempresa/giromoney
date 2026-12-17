@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Elos } from './Elos';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export type LoadingAptusProps = {
   label?: string;
@@ -8,14 +8,22 @@ export type LoadingAptusProps = {
 
 export function LoadingAptus({ label = 'A carregar a Aptus', compact = false }: LoadingAptusProps) {
   return (
-    <div className={cn(
-      'flex flex-col items-center justify-center gap-5 bg-background',
-      compact ? 'min-h-[52vh] py-10' : 'min-h-screen px-6',
-    )}>
-      <div className="aptus-loader-mark grid aspect-square w-24 place-items-center rounded-2xl bg-icon-tile shadow-sm" role="status" aria-label={label}>
-        <Elos size={64} animated />
+    <div
+      className={cn(
+        'mx-auto w-full max-w-6xl space-y-6 bg-background px-6',
+        compact ? 'min-h-[52vh] py-10' : 'min-h-screen py-16',
+      )}
+      role="status"
+      aria-label={label}
+      aria-busy="true"
+    >
+      <span className="sr-only">{label}</span>
+      <Skeleton className="h-8 w-56" />
+      <div className="grid gap-6 md:grid-cols-2">
+        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40 rounded-xl" />
       </div>
-      <p className="text-sm font-medium text-muted-foreground" aria-live="polite">{label}</p>
+      <Skeleton className="h-64 rounded-xl" />
     </div>
   );
 }

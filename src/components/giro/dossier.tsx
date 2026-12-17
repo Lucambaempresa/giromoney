@@ -49,7 +49,7 @@ export function DocumentoCard({
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 items-start gap-3">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{nome}</p>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
@@ -82,12 +82,12 @@ export function DossierView({
 }) {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-6 print:max-w-none print:space-y-4">
-      <header className="rounded-3xl border bg-background p-6 print:rounded-none print:border-0 print:p-0">
+      <header className="rounded-2xl border bg-background p-6 print:rounded-none print:border-0 print:p-0">
         <div className="flex items-center gap-3">
-          <ShieldCheck className="h-8 w-8 text-primary" aria-hidden="true" />
+          <ShieldCheck className="h-8 w-8 text-primary-ink" aria-hidden="true" />
           <div>
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Dossier Giro</p>
-            <h1 className="font-display text-2xl font-bold">{empresa}</h1>
+            <p className="text-xs font-medium text-muted-foreground">Dossier Aptus</p>
+            <h1 className="font-display text-2xl font-semibold">{empresa}</h1>
           </div>
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
@@ -97,7 +97,7 @@ export function DossierView({
       </header>
       <div className="space-y-5">{children}</div>
       <footer className="border-t py-4 text-xs leading-relaxed text-muted-foreground">
-        O Giro organiza e apresenta informação. Não é uma instituição financeira, não concede crédito nem move dinheiro.
+        A Aptus organiza e apresenta informação. Não é uma instituição financeira, não concede crédito nem movimenta dinheiro.
         A decisão e o desembolso são do financiador. Uma proforma não é documento fiscal.
       </footer>
     </main>
@@ -112,14 +112,14 @@ export type PoliticaCaminho = {
 
 export function PoliticaFinanciador({ caminhos }: { caminhos: PoliticaCaminho[] }) {
   return (
-    <section className="rounded-3xl border bg-card p-5" aria-labelledby="politica-financiador-titulo">
+    <section className="rounded-2xl border bg-card p-5" aria-labelledby="politica-financiador-titulo">
       <h2 id="politica-financiador-titulo" className="font-display text-lg font-semibold">Política de compra</h2>
       <p className="mt-1 text-sm text-muted-foreground">O financiador define os caminhos aceites e os respetivos limites.</p>
       <ul className="mt-4 space-y-3">
         {caminhos.map(caminho => (
           <li key={caminho.nome} className="rounded-2xl bg-muted/40 p-4">
             <div className="flex items-start gap-3">
-              <Upload className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <Upload className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
               <div>
                 <p className="text-sm font-semibold">{caminho.nome}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{caminho.aceite}</p>
@@ -143,7 +143,7 @@ export type AcessoRegistado = {
 
 export function RegistoAcessos({ acessos }: { acessos: AcessoRegistado[] }) {
   return (
-    <section className="rounded-3xl border bg-card p-5" aria-labelledby="registo-acessos-titulo">
+    <section className="rounded-2xl border bg-card p-5" aria-labelledby="registo-acessos-titulo">
       <h2 id="registo-acessos-titulo" className="font-display text-lg font-semibold">Registo de acessos</h2>
       {acessos.length === 0 ? (
         <p className="mt-3 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">Ainda não há acessos registados.</p>

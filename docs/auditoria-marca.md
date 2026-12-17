@@ -23,11 +23,11 @@ Inventário estático de `src/App.tsx`, páginas, componentes, `src/index.css` e
 
 ### B. Tokens, cores e tipografia
 
-- Em [index.css](../src/index.css#L47), o primário claro está definido como `44 100% 48%`; o warning usa outro amarelo, o raio global é `0.75rem`, e o quinto token de gráfico é roxo. O tema escuro define um primário diferente do tema claro. Os estados `primary-hover`, `primary-active` e `primary-ink` não estão definidos.
-- [tailwind.config.ts](../tailwind.config.ts#L17) declara DM Sans e Space Grotesk, enquanto [index.css](../src/index.css#L1) importa Inter e Sora. A tipografia efectivamente usada pode divergir da especificação e dos recursos carregados.
+- Na auditoria inicial, os tokens de cor e tipografia não estavam alinhados; foram posteriormente ajustados à paleta dourada Aptus e à fonte Jost descritas na Fase 5.
+- Na auditoria inicial, o primário claro era amarelo, o warning usava outro amarelo e faltavam os estados `primary-hover`, `primary-active` e `primary-ink`. A configuração actual define esses estados e mantém os tokens semânticos de aviso separados da marca.
 - Foram encontrados **90 usos de cores explícitas ou classes de cor fora dos tokens em 12 ficheiros**. Exemplos: `#7A5600` repetido na landing em [App.tsx](../src/App.tsx#L69) e nos formulários de [Login.tsx](../src/pages/Login.tsx#L127); o componente legado `ArquivosSection.tsx` define uma paleta própria navy/ouro em [ArquivosSection.tsx](../src/components/landing/ArquivosSection.tsx#L46); [RedefinirSenha.tsx](../src/pages/RedefinirSenha.tsx#L20) usa hexadecimais para força da palavra-passe e erro.
 - Cores de estado — sucesso, erro, pendente e warning — também aparecem em classes específicas, por exemplo em [GestaoFinanceira.tsx](../src/components/admin/GestaoFinanceira.tsx#L262) e [SubscriptionsManager.tsx](../src/components/admin/SubscriptionsManager.tsx#L181). Devem continuar semanticamente distintas; não devem ser convertidas automaticamente em cores de marca.
-- A classe `text-primary` aparece **214 vezes em 49 ficheiros**. Como o primário é dourado, usos de texto sobre superfícies claras precisam de verificação de contraste contextual; ícones, badges e texto em superfícies escuras não devem ser tratados como o mesmo caso.
+- A classe `text-primary` aparecia **214 vezes em 49 ficheiros** na auditoria inicial. Com o primário dourado actual, superfícies douradas usam texto escuro (`primary-foreground`); `primary-ink` serve para texto dourado escuro sobre fundos claros.
 
 ### C. Cantos e componentes-base
 
@@ -37,7 +37,7 @@ Inventário estático de `src/App.tsx`, páginas, componentes, `src/index.css` e
 
 ### D. Estados hover, foco e contraste
 
-- O botão e o badge base usam `hover:bg-primary/90` e `hover:bg-primary/80`, respectivamente, em [button.tsx](../src/components/ui/button.tsx#L12) e [badge.tsx](../src/components/ui/badge.tsx#L11). O modal de selecção usa `hover:bg-primary/5` em [AccountSelectorModal.tsx](../src/components/account/AccountSelectorModal.tsx#L34).
+- O botão e o badge base usavam opacidades genéricas de hover na auditoria inicial. A configuração actual usa o token `primary-hover` nos estados aplicáveis.
 - As ocorrências de `text-primary` descritas acima devem ser revistas junto com os estados hover/focus/disabled e com o fundo real de cada componente. A pesquisa, por si só, não prova falha de contraste; é necessária verificação visual e medição de contraste nas combinações finais.
 
 ### E. Gradientes, vidro e animações
@@ -73,3 +73,40 @@ Inventário estático de `src/App.tsx`, páginas, componentes, `src/index.css` e
 ## Limites desta auditoria
 
 Esta fase foi uma revisão estática do código. Não foram medidos rácios WCAG em ecrã nem capturadas todas as páginas em execução. As contagens são indicadores de alcance, não uma afirmação de que cada ocorrência é um defeito; confirmar o contexto visual antes de alterar componentes.
+
+## Fase 3 — entrega da identidade Aptus
+
+### Concluído
+
+- A landing page, autenticação, páginas internas e superfícies legais usam a identidade Aptus e os logótipos claro/escuro conforme o fundo. Metadados e página 404 também foram actualizados.
+- A linguagem visível foi alinhada com Aptus, preservando rotas, identificadores técnicos e termos financeiros cujo significado não deve mudar.
+- A landing page apresenta o percurso ilustrativo do dossier, FAQ, cartões com reveal e suporte a movimento reduzido. Não promete aprovação nem desembolso.
+- Login, registo e recuperação de palavra-passe estão acessíveis; o redireccionamento da recuperação aponta para a rota de redefinição existente.
+- O layout autenticado fornece `ActiveAccountProvider` e `TooltipProvider`, necessários para o dashboard funcionar.
+- Uma fase intermédia usou azul-tinta como primário. A paleta actual repõe o dourado original da Aptus e usa tinta escura no texto sobre superfícies douradas.
+- As áreas principais foram verificadas em viewports de 375, 768 e 1280 px e o modo de movimento reduzido foi confirmado.
+
+### Validação e limites
+
+- `npm run build`, `npm test` (2 ficheiros, 3 testes), `npx tsc --noEmit` e lint focado passaram.
+- No browser, `/`, `/login`, `/registar`, `/privacidade`, `/redefinir-senha` e uma rota inexistente carregaram; o dashboard também foi verificado com sessão após a correcção dos providers.
+- O build ainda apresenta avisos de `caniuse-lite` desactualizado, uma classe `ease-[cubic-bezier(...)]` ambígua e chunk principal acima de 500 kB.
+- A verificação de contraste permanece contextual: não foi feita uma auditoria WCAG de todas as 214 ocorrências históricas de `text-primary`.
+- Termos e privacidade mantêm campos explicitamente assinalados para preenchimento/confirmação e a indicação de revisão jurídica. Não devem ser publicados como documentos finais antes dessa revisão.
+- O lint abrangente ainda reporta problemas preexistentes em componentes e páginas fora do âmbito desta entrega.
+
+## Fase 5 — paleta dourada, Jost e movimento
+
+- Tailwind expõe `primary.ink`, `primary.hover`, `primary.active` e `icon-tile`; as famílias sans, display e mono usam Jost com Futura como fallback.
+- O dourado é a cor primária e usa texto escuro; o dourado escuro é reservado a texto dourado sobre fundos claros. Os estados semânticos de sucesso, aviso e erro permanecem separados.
+- A página de entrada tem animação de título palavra a palavra, secção escura sobreposta, barra de progresso de leitura e entradas em cascata; páginas públicas e internas recebem uma transição breve.
+- A rolagem, as animações e transições respeitam `prefers-reduced-motion`; o movimento contínuo está limitado ao carrossel de parceiros e ao indicador circular do dashboard.
+- Pesos tipográficos de destaque foram limitados a `font-semibold`; a configuração tipográfica global activa números tabulares.
+- As cores de marca são servidas por tokens. Cores semânticas de sucesso, aviso e erro permanecem distintas; tons neutros de gráficos não introduzem outra cor de marca.
+
+### Validação final
+
+- `npm run build` passou; a compilação ainda avisa que `caniuse-lite` está desactualizado.
+- `npm test` passou: 3 ficheiros e 6 testes.
+- A pesquisa final não encontrou `font-bold`, `font-extrabold`, `rounded-3xl`, cores `gold` obsoletas, classes amarelas fixas nem as famílias tipográficas anteriores.
+- Não foi feito commit nem publicação. O repositório não disponibiliza o comando `git` neste ambiente.

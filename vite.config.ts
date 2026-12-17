@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     VitePWA({
       registerType: "autoUpdate",
 
-      includeAssets: ["giro-icon.svg", "robots.txt", "placeholder.svg"],
+      includeAssets: ["aptus-icon.png", "robots.txt", "placeholder.svg"],
 
       manifest: {
         name: "Giro — Faktura",
@@ -32,9 +32,9 @@ export default defineConfig(({ mode }) => ({
         start_url: "/",
         icons: [
           {
-            src: "/giro-icon.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "/aptus-icon.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "any maskable",
           },
         ],

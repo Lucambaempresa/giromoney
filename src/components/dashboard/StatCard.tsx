@@ -21,7 +21,7 @@ const variantStyles = {
   },
   primary: {
     iconBg: 'bg-primary/10',
-    iconColor: 'text-primary',
+    iconColor: 'text-primary-ink',
   },
   success: {
     iconBg: 'bg-success/10',
@@ -55,7 +55,7 @@ export function StatCard({
             <p className="text-sm font-medium text-muted-foreground mb-1">
               {title}
             </p>
-            <p className="text-2xl font-bold font-display tracking-tight text-foreground">
+            <p className="text-2xl font-semibold font-display tracking-tight text-foreground">
               {value}
             </p>
             {subtitle && (

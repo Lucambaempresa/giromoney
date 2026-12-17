@@ -21,7 +21,7 @@ export const PERFIS: PerfilConfig[] = [
   {
     id: 'mpme',
     titulo: 'MPME',
-    descricao: 'Empresas e PMEs. Envia o SAF-T, recebe o Giro Score, analisa a sua capacidade e pede capital de giro aos financiadores.',
+    descricao: 'Empresas e PMEs. Envia o SAF-T, recebe o Score Aptus, analisa a sua capacidade e pede capital de giro aos financiadores.',
     resumo: 'Recebe score, mostra capacidade e pede crédito.',
     icon: Building2,
   },

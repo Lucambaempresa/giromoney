@@ -89,10 +89,10 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <Card className="rounded-3xl border-border shadow-none">
+      <Card className="rounded-2xl border-border shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <TrendingUp className="w-4 h-4 text-primary" /> Os teus números
+            <TrendingUp className="w-4 h-4 text-primary-ink" /> Os teus números
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -114,7 +114,7 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>Meses de actividade com faturação</Label>
-              <span className="text-sm font-bold text-primary">{inputs.mesesActividade}</span>
+              <span className="text-sm font-semibold text-primary-ink">{inputs.mesesActividade}</span>
             </div>
             <Slider min={3} max={24} step={1} value={[inputs.mesesActividade]}
                     onValueChange={([v]) => set('mesesActividade', v)} />
@@ -122,7 +122,7 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <Label>Crescimento anual estimado</Label>
-              <span className="text-sm font-bold text-primary">{inputs.crescimento}%</span>
+              <span className="text-sm font-semibold text-primary-ink">{inputs.crescimento}%</span>
             </div>
             <Slider min={-30} max={100} step={5} value={[inputs.crescimento]}
                     onValueChange={([v]) => set('crescimento', v)} />
@@ -137,15 +137,15 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
       </Card>
 
       <div className="space-y-6">
-        <Card className="rounded-3xl border-primary/40 shadow-none">
+        <Card className="rounded-2xl border-primary/40 shadow-none">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Gauge className="w-4 h-4 text-primary" /> Score estimado
+              <Gauge className="w-4 h-4 text-primary-ink" /> Score estimado
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-end gap-3">
-              <span className="text-5xl font-black tracking-tight">{resultado.score}</span>
+              <span className="text-5xl font-semibold tracking-tight">{resultado.score}</span>
               <span className="text-muted-foreground mb-2">/ 1000</span>
               <Badge className="mb-2 ml-auto">Classe {resultado.classe}</Badge>
             </div>
@@ -162,16 +162,16 @@ export function SimuladorCredito({ persistGuest = false }: Props) {
                 { l: 'Prestação estimada', v: formatCurrency(Math.round(prestacao)), icon: Banknote },
               ].map(c => (
                 <div key={c.l} className="rounded-xl border border-border bg-card p-4">
-                  <c.icon className="w-4 h-4 text-primary" />
+                  <c.icon className="w-4 h-4 text-primary-ink" />
                   <p className="mt-2 text-xs text-muted-foreground">{c.l}</p>
-                  <p className="text-base font-bold">{c.v}</p>
+                  <p className="text-base font-semibold">{c.v}</p>
                 </div>
               ))}
             </div>
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl border-border shadow-none">
+        <Card className="rounded-2xl border-border shadow-none">
           <CardHeader>
             <CardTitle className="text-base">Como chegámos ao score</CardTitle>
           </CardHeader>

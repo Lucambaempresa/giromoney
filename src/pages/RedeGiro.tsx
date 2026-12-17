@@ -63,21 +63,21 @@ export default function RedeGiro() {
 
   return (
     <MainLayout
-      title="Rede Giro"
+      title="Rede Aptus"
       description="Encontra fornecedores verificados de matéria-prima, produtos e serviços para o teu negócio."
       maxWidth="xl"
     >
       <div className="space-y-6">
-        <section className="grid gap-5 rounded-3xl border border-primary/20 bg-primary/5 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center">
+        <section className="grid gap-5 rounded-2xl border border-primary/20 bg-primary/5 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="flex gap-4">
             <div className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground sm:flex">
               <Store className="h-6 w-6" aria-hidden="true" />
             </div>
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+              <div className="flex items-center gap-2 text-sm font-semibold text-primary-ink">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Fornecedores verificados
               </div>
-              <h2 className="mt-1 font-display text-xl font-bold">Compra com mais contexto e prova</h2>
+              <h2 className="mt-1 font-display text-xl font-semibold">Compra com mais contexto e prova</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
                 Contacta a empresa para pedir uma proforma de matéria-prima, stock, equipamento ou serviços.
                 A compra na rede é opcional e a decisão de financiamento continua a ser do financiador.
@@ -96,7 +96,7 @@ export default function RedeGiro() {
               value={pesquisa}
               onChange={evento => setPesquisa(evento.target.value)}
               placeholder="Pesquisar empresa, actividade ou NIF"
-              aria-label="Pesquisar empresas da Rede Giro"
+              aria-label="Pesquisar empresas da Rede Aptus"
               className="h-11 rounded-xl pl-9"
             />
           </div>
@@ -128,7 +128,7 @@ export default function RedeGiro() {
           <Card className="rounded-2xl border-warning/40">
             <CardContent className="flex gap-3 p-5 text-sm text-muted-foreground">
               <AlertCircle className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />
-              <p>A lista da Rede Giro ainda não está disponível. A configuração da rede precisa de ser activada pela administração.</p>
+              <p>A lista da Rede Aptus ainda não está disponível. A configuração da rede precisa de ser activada pela administração.</p>
             </CardContent>
           </Card>
         ) : filtradas.length === 0 ? (
@@ -147,7 +147,7 @@ export default function RedeGiro() {
         ) : (
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filtradas.map(empresa => {
-              const assunto = encodeURIComponent(`Pedido de proforma | Rede Giro | ${empresa.nome_comercial}`);
+              const assunto = encodeURIComponent(`Pedido de proforma | Rede Aptus | ${empresa.nome_comercial}`);
               const mensagem = encodeURIComponent(`Olá, ${empresa.nome_comercial}.\n\nGostaria de solicitar uma proforma para uma compra da minha empresa.\n\nProduto/serviço e quantidades:\n\nObrigado.`);
               const hrefContacto = empresa.contacto_email
                 ? `mailto:${empresa.contacto_email}?subject=${assunto}&body=${mensagem}`
@@ -171,7 +171,7 @@ export default function RedeGiro() {
                       </Badge>
                     </div>
 
-                    <p className="mt-4 text-sm font-semibold text-primary">{empresa.categoria}</p>
+                    <p className="mt-4 text-sm font-semibold text-primary-ink">{empresa.categoria}</p>
                     <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{empresa.descricao}</p>
 
                     <div className="mt-4 space-y-2 border-t pt-4 text-sm">
@@ -199,7 +199,7 @@ export default function RedeGiro() {
         )}
 
         <p className="text-xs leading-relaxed text-muted-foreground">
-          A proforma é emitida pelo fornecedor e não é uma factura fiscal. O Giro não garante a entrega, não movimenta dinheiro
+          A proforma é emitida pelo fornecedor e não é uma factura fiscal. A Aptus não garante a entrega, não movimenta dinheiro
           e não obriga a comprar na rede. Anexa a proforma ao teu pedido para o financiador a analisar.
         </p>
       </div>

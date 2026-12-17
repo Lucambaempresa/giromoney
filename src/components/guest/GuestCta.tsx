@@ -8,12 +8,12 @@ interface Props {
 
 export function GuestCta({ minutesLeft }: Props) {
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-border bg-background p-6 md:flex-row md:items-center md:p-8">
+    <div className="flex flex-col gap-4 rounded-2xl border border-border bg-background p-6 md:flex-row md:items-center md:p-8">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
-        <Sparkles className="w-5 h-5 text-primary" />
+        <Sparkles className="w-5 h-5 text-primary-ink" />
       </span>
       <div className="flex-1">
-        <h3 className="font-display font-bold">Cria uma conta para explorar melhor</h3>
+        <h3 className="font-display font-semibold">Cria uma conta para explorar melhor</h3>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
           Estás em modo visitante: nada é guardado no servidor e os dados desaparecem
           {typeof minutesLeft === 'number' && minutesLeft > 0 ? ` em ${minutesLeft} min` : ' ao fim de 2 horas'}.

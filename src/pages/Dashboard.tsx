@@ -24,8 +24,8 @@ function ScoreRing({ valor }: { valor: number }) {
   const c = 2 * Math.PI * r;
   const pct = Math.min(1, Math.max(0, valor / 1000));
   return (
-    <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`Estimativa de pontuação Giro: ${valor} de 1000`}>
-      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90 text-primary" aria-hidden="true">
+    <div className="relative h-36 w-36 shrink-0" role="img" aria-label={`Estimativa de pontuação Aptus: ${valor} de 1000`}>
+      <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90 text-primary-ink" aria-hidden="true">
         <circle cx="60" cy="60" r={r} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="10" />
         <circle
           cx="60"
@@ -41,7 +41,7 @@ function ScoreRing({ valor }: { valor: number }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-display text-4xl font-bold tabular-nums leading-none">{valor}</span>
+        <span className="font-display text-4xl font-semibold tabular-nums leading-none">{valor}</span>
         <span className="mt-1 text-xs text-muted-foreground">/ 1000</span>
       </div>
     </div>
@@ -129,7 +129,7 @@ export default function Dashboard() {
           <Card className="border-primary/30 bg-primary/5">
             <CardContent className="flex flex-col sm:flex-row sm:items-center gap-4 p-5">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                <Building2 className="w-5 h-5 text-primary" aria-hidden="true" />
+                <Building2 className="w-5 h-5 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
               </div>
               <div className="flex-1">
                 <p className="font-semibold">Regista a tua empresa</p>
@@ -147,10 +147,10 @@ export default function Dashboard() {
           <Card className="border-dashed">
             <CardContent className="flex flex-col items-center text-center gap-4 py-14">
               <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-                <Upload className="w-7 h-7 text-primary" aria-hidden="true" />
+                <Upload className="w-7 h-7 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
               </div>
               <div>
-                <p className="text-lg font-bold">Envia o teu primeiro SAF-T</p>
+                <p className="text-lg font-semibold">Envia o teu primeiro SAF-T</p>
                 <p className="text-sm text-muted-foreground max-w-md mt-1">
                   Exporta o SAF-T (AO) do software que já usas e envia-o aqui. Validamos o ficheiro
                   segundo as regras da AGT e calculamos o teu score e uma referência de limite.
@@ -168,7 +168,7 @@ export default function Dashboard() {
           </Card>
         )}
 
-        <Card className="rounded-3xl">
+        <Card className="rounded-2xl">
           <CardContent className="flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-center">
             <Anel ativo={2} compacto />
             <div className="flex-1 text-center sm:text-left">
@@ -187,12 +187,11 @@ export default function Dashboard() {
         {temDados && (
           <>
             {/* RESUMO: SCORE */}
-            <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-background">
-              <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
-              <CardContent className="relative flex flex-col items-center gap-6 p-6 md:flex-row md:p-8">
+            <Card className="border-primary/20 bg-primary/5">
+              <CardContent className="flex flex-col items-center gap-6 p-6 md:flex-row md:p-8">
                 <ScoreRing valor={score.score} />
                 <div className="flex-1 text-center md:text-left">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Estimativa Giro</p>
+                  <p className="text-xs font-semibold text-primary-ink">Estimativa Aptus</p>
                   <div className="mt-2 flex flex-wrap items-center justify-center gap-2 md:justify-start">
                     <Badge className="text-sm">Classe {score.classe}</Badge>
                     <span className="text-sm text-muted-foreground">{classeLabel[score.classe]}</span>
@@ -224,7 +223,7 @@ export default function Dashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="font-display text-2xl font-bold tabular-nums">{kz(score.limiteRecomendado)}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums">{kz(score.limiteRecomendado)}</p>
                   <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
                     Estimativa · até {score.prazoMeses} meses · taxa indicativa {score.taxaMensal}%/mês
                   </p>
@@ -238,7 +237,7 @@ export default function Dashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="font-display text-2xl font-bold tabular-nums">{kz(score.mediaMensal)}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums">{kz(score.mediaMensal)}</p>
                   <p className="mt-2 text-xs text-muted-foreground">por mês</p>
                 </CardContent>
               </Card>
@@ -256,8 +255,10 @@ export default function Dashboard() {
                 </CardHeader>
                 <CardContent>
                   <p
-                    className={`font-display text-2xl font-bold tabular-nums ${
-                      score.crescimentoPct >= 0                       ? 'text-primary' : 'text-destructive'
+                    className={`font-display text-2xl font-semibold tabular-nums ${
+                      score.crescimentoPct >= 0
+                        ? 'text-success dark:text-success-foreground'
+                        : 'text-destructive dark:text-destructive-foreground'
                     }`}
                   >
                     {score.crescimentoPct > 0 ? '+' : ''}{score.crescimentoPct}%
@@ -273,7 +274,7 @@ export default function Dashboard() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="font-display text-2xl font-bold tabular-nums">{validados.length}</p>
+                  <p className="font-display text-2xl font-semibold tabular-nums">{validados.length}</p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {porRever > 0
                       ? `${porRever} ${porRever === 1 ? 'ficheiro' : 'ficheiros'} por rever`
@@ -288,12 +289,12 @@ export default function Dashboard() {
               role="note"
               className="flex items-start gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground"
             >
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
               <p>
                 <strong className="text-foreground">Estimativa, não decisão de crédito.</strong> O score e a
                 referência de limite vêm dos ficheiros SAF-T que enviaste. Medem consistência e conformidade,
                 não preveem incumprimento e não substituem a análise do financiador. As condições, a decisão e o
-                desembolso são do financiador, e o Giro não é uma instituição financeira.
+                desembolso são do financiador, e a Aptus não é uma instituição financeira.
               </p>
             </div>
 
@@ -302,7 +303,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <CalendarRange className="h-4 w-4 text-primary" aria-hidden="true" /> Sazonalidade da faturação
+                    <CalendarRange className="h-4 w-4 text-primary-ink dark:text-primary-ink" aria-hidden="true" /> Sazonalidade da faturação
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -359,7 +360,7 @@ export default function Dashboard() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <FileCheck2 className="h-4 w-4 text-primary" aria-hidden="true" /> Como o score é calculado
+                    <FileCheck2 className="h-4 w-4 text-primary-ink dark:text-primary-ink" aria-hidden="true" /> Como o score é calculado
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -367,7 +368,7 @@ export default function Dashboard() {
                     <div key={item.label}>
                       <div className="mb-1 flex justify-between text-sm">
                         <span>{item.label}</span>
-                        <span className="font-bold tabular-nums">{item.valor} / {item.max}</span>
+                        <span className="font-semibold tabular-nums">{item.valor} / {item.max}</span>
                       </div>
                       <Progress value={(item.valor / item.max) * 100} className="h-1.5" aria-label={item.label} />
                     </div>
@@ -376,7 +377,7 @@ export default function Dashboard() {
                   {aMelhorar.length > 0 && (
                     <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
                       <p className="flex items-center gap-2 text-sm font-semibold">
-                        <Lightbulb className="h-4 w-4 text-primary" aria-hidden="true" /> Onde podes melhorar
+                        <Lightbulb className="h-4 w-4 text-primary-ink dark:text-primary-ink" aria-hidden="true" /> Onde podes melhorar
                       </p>
                       <ul className="mt-2 space-y-2 text-xs leading-relaxed text-muted-foreground">
                         {aMelhorar.map(i => (
@@ -399,7 +400,7 @@ export default function Dashboard() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-4">
                 <CardTitle className="text-base">Prontidão do teu dossier</CardTitle>
-                <span className="text-sm font-bold tabular-nums text-primary">{prontidaoPct}%</span>
+                <span className="text-sm font-semibold tabular-nums text-primary-ink dark:text-primary-ink">{prontidaoPct}%</span>
               </div>
               <Progress value={prontidaoPct} className="h-1.5" aria-label="Prontidão do dossier" />
             </CardHeader>
@@ -412,7 +413,7 @@ export default function Dashboard() {
                       className="flex items-start gap-3 rounded-xl border border-border p-4 text-sm transition-colors hover:bg-muted/50"
                     >
                       {p.feito ? (
-                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success dark:text-success-foreground" aria-hidden="true" />
                       ) : (
                         <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground/50" aria-hidden="true" />
                       )}
@@ -453,7 +454,7 @@ export default function Dashboard() {
           <Card className="border-primary/20">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Landmark className="h-4 w-4 text-primary" aria-hidden="true" /> Quem recebe o teu dossier
+                <Landmark className="h-4 w-4 text-primary-ink dark:text-primary-ink" aria-hidden="true" /> Quem recebe o teu dossier
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
@@ -462,11 +463,11 @@ export default function Dashboard() {
               </p>
               <ul className="space-y-2">
                 <li className="flex items-start gap-2">
-                  <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
                   <span>Sociedades de microcrédito autorizadas pelo BNA</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <Landmark className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink dark:text-primary-ink" aria-hidden="true" />
                   <span>Os bancos com que já trabalhas</span>
                 </li>
               </ul>
@@ -496,7 +497,7 @@ export default function Dashboard() {
             ) : (
               <div className="divide-y">
                 <p className="mb-2 rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">
-                  A decisão e o desembolso são sempre do financiador. O Giro regista o fluxo e os documentos.
+                  A decisão e o desembolso são sempre do financiador. A Aptus regista o fluxo e os documentos.
                 </p>
                 {pedidos.slice(0, 4).map(p => (
                   <div key={p.id} className="flex items-center justify-between py-3">

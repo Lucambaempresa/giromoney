@@ -81,22 +81,22 @@ export default function Auditoria() {
         <div className="grid gap-4 sm:grid-cols-3">
           <Card><CardContent className="p-5">
             <p className="text-xs text-muted-foreground">Registos no filtro</p>
-            <p className="text-2xl font-black">{filtered.length}</p>
+            <p className="text-2xl font-semibold">{filtered.length}</p>
           </CardContent></Card>
           <Card><CardContent className="p-5">
             <p className="text-xs text-muted-foreground">Decisões de crédito</p>
-            <p className="text-2xl font-black">{filtered.filter(r => r.categoria === 'Decisão').length}</p>
+            <p className="text-2xl font-semibold">{filtered.filter(r => r.categoria === 'Decisão').length}</p>
           </CardContent></Card>
           <Card><CardContent className="p-5">
             <p className="text-xs text-muted-foreground">Total desembolsado</p>
-            <p className="text-2xl font-black">{formatCurrency(totalDesembolsado)}</p>
+            <p className="text-2xl font-semibold">{formatCurrency(totalDesembolsado)}</p>
           </CardContent></Card>
         </div>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-3 flex-wrap">
             <CardTitle className="text-base flex items-center gap-2">
-              <ScrollText className="w-4 h-4 text-primary" /> Trilho de auditoria
+              <ScrollText className="w-4 h-4 text-primary-ink" /> Trilho de auditoria
             </CardTitle>
             <Button onClick={exportar} disabled={filtered.length === 0} size="sm" className="gap-2">
               <Download className="w-4 h-4" /> Exportar Excel / CSV
@@ -127,7 +127,7 @@ export default function Auditoria() {
             </div>
 
             {isLoading ? (
-              <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
+              <div className="py-16 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary-ink" /></div>
             ) : filtered.length === 0 ? (
               <p className="py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5" /> Sem registos para os filtros escolhidos.
@@ -135,7 +135,7 @@ export default function Auditoria() {
             ) : (
               <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/50 text-xs uppercase text-muted-foreground">
+                  <thead className="bg-muted/50 text-xs text-muted-foreground">
                     <tr>
                       <th className="text-left p-3">Data</th>
                       <th className="text-left p-3">Categoria</th>

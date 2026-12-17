@@ -111,9 +111,9 @@ export default function Sazonalidade() {
               <Card>
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <TrendingUp className="w-4 h-4 text-primary" aria-hidden="true" /> Pico de procura
+                    <TrendingUp className="w-4 h-4 text-primary-ink" aria-hidden="true" /> Pico de procura
                   </div>
-                  <p className="text-2xl font-black mt-2">{MESES[picoIdx]}</p>
+                  <p className="text-2xl font-semibold mt-2">{MESES[picoIdx]}</p>
                   <p className="text-xs text-muted-foreground mt-1">Mês com maior volume vendido.</p>
                 </CardContent>
               </Card>
@@ -122,16 +122,16 @@ export default function Sazonalidade() {
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <TrendingDown className="w-4 h-4 text-destructive" /> Escassez / baixa procura
                   </div>
-                  <p className="text-2xl font-black mt-2">{escassezIdx >= 0 ? MESES[escassezIdx] : '—'}</p>
+                  <p className="text-2xl font-semibold mt-2">{escassezIdx >= 0 ? MESES[escassezIdx] : '—'}</p>
                   <p className="text-xs text-muted-foreground mt-1">Mês mais fraco — cuidado com a tesouraria.</p>
                 </CardContent>
               </Card>
               <Card className="border-primary/40">
                 <CardContent className="p-5">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <CalendarClock className="w-4 h-4 text-primary" /> Melhor época para pedir crédito
+                    <CalendarClock className="w-4 h-4 text-primary-ink" /> Melhor época para pedir crédito
                   </div>
-                  <p className="text-2xl font-black mt-2 text-primary">
+                  <p className="text-2xl font-semibold mt-2 text-primary-ink">
                     {melhorPedidoIdx >= 0 ? MESES[melhorPedidoIdx] : '—'}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -144,7 +144,7 @@ export default function Sazonalidade() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base flex items-center gap-2">
-                  <Boxes className="w-4 h-4 text-primary" /> Curva anual de procura
+                  <Boxes className="w-4 h-4 text-primary-ink" /> Curva anual de procura
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -214,7 +214,7 @@ export default function Sazonalidade() {
                             <td className="px-4 py-3 text-right font-semibold">{kz(p.total)}</td>
                             <td className="px-4 py-3">
                               {pi >= 0
-                                ? <Badge variant="secondary" className="bg-primary/10 text-primary">{MESES[pi]}</Badge>
+                                ? <Badge variant="secondary" className="bg-primary/10 text-primary-ink">{MESES[pi]}</Badge>
                                 : <span className="text-muted-foreground">—</span>}
                             </td>
                             <td className="px-4 py-3">

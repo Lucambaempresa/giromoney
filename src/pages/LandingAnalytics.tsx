@@ -59,8 +59,8 @@ export default function LandingAnalytics() {
     <MainLayout>
       <div className="p-6 space-y-6">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Activity className="w-6 h-6 text-primary" /> Analytics — Landing
+          <h1 className="text-2xl font-semibold flex items-center gap-2">
+            <Activity className="w-6 h-6 text-primary-ink" /> Analytics — Landing
           </h1>
           <p className="text-muted-foreground text-sm">
             Cliques e eventos registados na landing page (últimos 1000).
@@ -76,11 +76,11 @@ export default function LandingAnalytics() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><MousePointerClick className="w-4 h-4" />Eventos</CardTitle></CardHeader>
-                <CardContent className="text-3xl font-bold">{stats.total}</CardContent>
+                <CardContent className="text-3xl font-semibold">{stats.total}</CardContent>
               </Card>
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-sm flex items-center gap-2"><Users className="w-4 h-4" />Sessões únicas</CardTitle></CardHeader>
-                <CardContent className="text-3xl font-bold">{stats.sessions}</CardContent>
+                <CardContent className="text-3xl font-semibold">{stats.sessions}</CardContent>
               </Card>
               <Card>
                 <CardHeader className="pb-2"><CardTitle className="text-sm">Top secção</CardTitle></CardHeader>
@@ -129,7 +129,7 @@ export default function LandingAnalytics() {
                           <td className="py-2 pr-3 font-medium">{r.label ?? '—'}</td>
                           <td className="py-2 pr-3 max-w-[240px] truncate">
                             {r.url ? (
-                              <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">
+                              <a href={r.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary-ink hover:underline">
                                 {r.url} <ExternalLink className="w-3 h-3" />
                               </a>
                             ) : '—'}

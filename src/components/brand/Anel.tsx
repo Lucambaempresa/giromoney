@@ -33,7 +33,7 @@ export function Anel({ ativo, onSelect, foto, compacto = false }: AnelProps) {
       role="group"
       aria-label="Etapas do ciclo do dinheiro"
     >
-      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary" aria-hidden="true">
+      <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full text-primary-ink" aria-hidden="true">
         <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" strokeOpacity="0.3" strokeWidth="0.4" strokeDasharray="1.2 1.8" />
         {ativo !== undefined && (
           <circle
@@ -60,7 +60,7 @@ export function Anel({ ativo, onSelect, foto, compacto = false }: AnelProps) {
         {foto ? (
           <img src={foto.src} alt={foto.alt} className={`h-full w-full object-cover ${foto.pos}`} />
         ) : (
-          <span className="font-display text-2xl font-bold text-foreground" aria-hidden="true">Giro</span>
+          <span className="font-display text-2xl font-semibold text-foreground" aria-hidden="true">Aptus</span>
         )}
       </div>
 
@@ -72,14 +72,14 @@ export function Anel({ ativo, onSelect, foto, compacto = false }: AnelProps) {
         const isActive = ativo === index;
         const className = compacto
           ? `absolute flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border ${
-              isActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-primary'
+          isActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-primary-ink dark:text-primary-ink'
             }`
           : `absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:px-3 sm:text-xs ${
               isActive ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground'
             }`;
         const content = (
           <>
-            <Icon className={`${compacto ? 'h-3 w-3' : 'h-3.5 w-3.5'} ${isActive ? '' : 'text-primary'}`} aria-hidden="true" />
+            <Icon className={`${compacto ? 'h-3 w-3' : 'h-3.5 w-3.5'} ${isActive ? '' : 'text-primary-ink dark:text-primary-ink'}`} aria-hidden="true" />
             {!compacto && etapa.curto}
           </>
         );

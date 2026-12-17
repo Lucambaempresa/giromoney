@@ -10,6 +10,7 @@ import {
   Gauge, ShieldCheck, Banknote,
 } from 'lucide-react';
 import { Elos } from '@/components/brand/Elos';
+import { ReadingProgress } from '@/components/layout/ReadingProgress';
 import logoAptusDark from '@/assets/aptus-logo-dark.png';
 import logoAptusLight from '@/assets/aptus-logo-light.png';
 import heroBusiness from '@/assets/hero-business.jpg';
@@ -53,18 +54,19 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="animate-page-enter min-h-screen flex bg-background">
+      <ReadingProgress />
       {/* Painel lateral */}
       <div className="hidden lg:flex lg:w-[46%] relative flex-col overflow-hidden">
         <img src={heroBusiness} alt="Empresários angolanos" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/90 via-foreground/50 to-foreground/30" />
+        <div className="absolute inset-0 bg-foreground/75" />
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           <Link to="/"><img src={logoAptusDark} alt="Aptus" className="h-14 object-contain" /></Link>
           <div>
             <div className="mb-6 grid h-28 w-28 place-items-center rounded-2xl bg-icon-tile shadow-sm"><Elos size={88} animated /></div>
-            <h2 className="mb-4 font-bold leading-[1.05] tracking-tight text-background" style={{ fontSize: 'clamp(2.2rem,3.4vw,3.2rem)' }}>
+            <h2 className="mb-4 font-semibold leading-[1.05] tracking-tight text-background" style={{ fontSize: 'clamp(2.2rem,3.4vw,3.2rem)' }}>
               Capital de giro<br />
-              <span className="text-primary">para a tua empresa.</span>
+              <span className="text-primary dark:text-primary-ink">para a tua empresa.</span>
             </h2>
             <p className="mb-8 max-w-sm leading-relaxed text-background/80">
               O teu histórico de faturação ajuda a organizar o dossier. O financiador decide e faz o desembolso.
@@ -76,15 +78,15 @@ export default function Login() {
                 { icon: Banknote, label: 'Escolhe um financiador; ele decide' },
               ].map(({ icon: I, label }) => (
                 <li key={label} className="flex items-center gap-3 text-sm text-background/90">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-background/10">
-                    <I className="w-4 h-4 text-primary" aria-hidden="true" />
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-background/10">
+                    <I className="w-4 h-4 text-primary dark:text-primary-ink" aria-hidden="true" />
                   </span>
                   {label}
                 </li>
               ))}
             </ul>
           </div>
-          <p className="text-xs text-background/60">Giro · Faktura Angola · NIF 5002964031</p>
+          <p className="text-xs text-background/60">Aptus · Faktura Angola · NIF 5002964031</p>
         </div>
       </div>
 
@@ -95,7 +97,7 @@ export default function Login() {
             <Link to="/"><img src={logoAptusLight} alt="Aptus" className="h-16 object-contain" /></Link>
           </div>
 
-          <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">Entrar no Giro</h1>
+          <h1 className="mb-2 font-display text-3xl font-semibold tracking-tight">Entrar na Aptus</h1>
           <p className="text-muted-foreground mb-8">Usa o email associado à tua conta.</p>
 
           {error && (
@@ -124,7 +126,7 @@ export default function Login() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="password" className="text-sm font-medium">Palavra-passe</Label>
-                <Link to="/recuperar-senha" className="text-xs text-primary font-medium hover:underline">
+                <Link to="/recuperar-senha" className="text-xs font-medium text-primary-ink hover:underline dark:text-primary-ink">
                   Esqueceste-te?
                 </Link>
               </div>
@@ -158,7 +160,7 @@ export default function Login() {
 
           <p className="text-sm text-muted-foreground text-center mt-8">
             Ainda não tens conta?{' '}
-            <Link to="/registar" className="text-primary font-semibold hover:underline">Criar conta</Link>
+            <Link to="/registar" className="font-semibold text-primary-ink hover:underline dark:text-primary-ink">Criar conta</Link>
           </p>
         </div>
       </div>

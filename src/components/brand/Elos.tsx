@@ -28,7 +28,7 @@ export function Elos({ size = 72, animated = false, className }: ElosProps) {
         height="72"
         rx="13"
         fill="none"
-        stroke="hsl(44 51% 96%)"
+        stroke="hsl(var(--background))"
         strokeWidth="6"
         pathLength="1"
         strokeDasharray={strokeDasharray}

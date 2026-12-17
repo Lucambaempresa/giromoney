@@ -160,7 +160,7 @@ const Sidebar = React.forwardRef<
       {/* Gap spacer */}
       <div
         className={cn(
-          "relative h-svh bg-transparent transition-[width] duration-300 ease-[cubic-bezier(.4,0,.2,1)]",
+          "relative h-svh bg-transparent transition-[width] duration-300 ease-brand",
           "group-data-[collapsible=offcanvas]:w-0",
           "group-data-[side=right]:rotate-180",
           variant === "floating" || variant === "inset"
@@ -172,7 +172,7 @@ const Sidebar = React.forwardRef<
       {/* Actual sidebar panel */}
       <div
         className={cn(
-          "fixed inset-y-0 z-10 hidden h-svh transition-[left,right,width] duration-300 ease-[cubic-bezier(.4,0,.2,1)] md:flex",
+          "fixed inset-y-0 z-10 hidden h-svh transition-[left,right,width] duration-300 ease-brand md:flex",
           side === "left"
             ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
             : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -188,8 +188,6 @@ const Sidebar = React.forwardRef<
           className={cn(
             "flex h-full w-full flex-col bg-sidebar relative overflow-hidden",
             "group-data-[variant=floating]:rounded-xl group-data-[variant=floating]:border group-data-[variant=floating]:border-sidebar-border/50 group-data-[variant=floating]:shadow-xl",
-            // Subtle top-to-bottom gradient overlay for depth
-            "after:pointer-events-none after:absolute after:inset-0 after:bg-gradient-to-b after:from-white/[0.02] after:to-transparent after:z-0",
           )}
         >
           {children}
@@ -265,7 +263,7 @@ const SidebarInset = React.forwardRef<HTMLDivElement, React.ComponentProps<"main
   <main
     ref={ref}
     className={cn(
-      "relative flex min-h-svh flex-1 flex-col bg-background transition-[margin] duration-300 ease-[cubic-bezier(.4,0,.2,1)]",
+      "relative flex min-h-svh flex-1 flex-col bg-background transition-[margin] duration-300 ease-brand",
       "peer-data-[variant=inset]:min-h-[calc(100svh-theme(spacing.4))]",
       "md:peer-data-[variant=inset]:m-2 md:peer-data-[state=collapsed]:peer-data-[variant=inset]:ml-2",
       "md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
@@ -367,7 +365,7 @@ const SidebarGroupLabel = React.forwardRef<HTMLDivElement, React.ComponentProps<
         data-sidebar="group-label"
         className={cn(
           "flex h-7 shrink-0 items-center rounded-md px-2.5",
-          "text-[10px] font-bold uppercase tracking-[.1em] text-sidebar-foreground/40",
+          "text-[10px] font-semibold text-sidebar-foreground/40",
           "outline-none ring-sidebar-ring transition-[margin,opacity] duration-200 ease-linear",
           "focus-visible:ring-2 [&>svg]:size-3.5 [&>svg]:shrink-0",
           "group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0",
@@ -425,7 +423,7 @@ const sidebarMenuButtonVariants = cva(
   [
     // Base
     "peer/menu-button flex w-full items-center gap-2.5 overflow-hidden rounded-xl px-2.5 py-2 text-left text-sm outline-none",
-    "ring-sidebar-ring transition-all duration-200 ease-[cubic-bezier(.4,0,.2,1)]",
+    "ring-sidebar-ring transition-all duration-200 ease-brand",
     // States
     "hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground",
     "focus-visible:ring-2",
@@ -552,7 +550,7 @@ const SidebarMenuBadge = React.forwardRef<HTMLDivElement, React.ComponentProps<"
     data-sidebar="menu-badge"
     className={cn(
       "pointer-events-none absolute right-2 flex h-5 min-w-5 select-none items-center justify-center rounded-full px-1.5",
-      "text-[10px] font-bold tabular-nums",
+      "text-[10px] font-semibold tabular-nums",
       "bg-primary/15 text-primary",
       "peer-hover/menu-button:bg-primary/20",
       "peer-data-[active=true]/menu-button:bg-primary/25 peer-data-[active=true]/menu-button:text-primary",
@@ -628,7 +626,7 @@ const SidebarMenuSubButton = React.forwardRef<
       className={cn(
         "flex h-7 min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-lg px-2.5",
         "text-sidebar-foreground/70 outline-none ring-sidebar-ring",
-        "transition-all duration-200 ease-[cubic-bezier(.4,0,.2,1)]",
+        "transition-all duration-200 ease-brand",
         "hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground hover:translate-x-0.5",
         "focus-visible:ring-2",
         "active:scale-[.97]",

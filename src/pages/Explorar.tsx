@@ -6,7 +6,8 @@ import { SimuladorCredito } from '@/components/credito/SimuladorCredito';
 import { GuestCta } from '@/components/guest/GuestCta';
 import { useGuest } from '@/contexts/GuestContext';
 import { guestMinutesLeft, writeGuest, readGuest } from '@/lib/guest';
-import logoGiro from '@/assets/giro-logo-light.svg';
+import { ReadingProgress } from '@/components/layout/ReadingProgress';
+import logoAptus from '@/assets/aptus-logo-light.png';
 import {
   UploadCloud, Gauge, Banknote, BarChart3, Building2, ShieldAlert, Lock, Timer, ArrowRight,
 } from 'lucide-react';
@@ -41,14 +42,15 @@ export default function Explorar() {
 
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+    <div className="animate-page-enter min-h-screen bg-background">
+      <ReadingProgress />
+      <header className="sticky top-0 z-40 border-b border-border bg-background">
         <div className="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-3">
           <Link to="/" className="flex items-center gap-2">
-            <img src={logoGiro} alt="Giro" className="h-9 object-contain" />
+            <img src={logoAptus} alt="Aptus" className="h-9 object-contain" />
           </Link>
           <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-            <Timer className="w-3.5 h-3.5 text-primary" />
+            <Timer className="w-3.5 h-3.5 text-primary-ink" />
             Modo visitante{minutos > 0 ? ` · ${minutos} min` : ''}
           </span>
           <div className="flex items-center gap-2">
@@ -60,12 +62,12 @@ export default function Explorar() {
 
       <main className="max-w-6xl mx-auto px-5 py-8 space-y-8 pb-32">
         <div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight">Bem-vindo ao Giro</h1>
+          <h1 className="text-3xl md:text-4xl font-semibold tracking-tight">Bem-vindo à Aptus</h1>
           <p className="mt-2 text-muted-foreground max-w-2xl">
             Esta é a primeira página da plataforma. Em modo visitante podes simular o teu crédito e
             entrar na plataforma durante 2 horas — tudo fica apenas no teu dispositivo.
           </p>
-          <Button size="lg" className="mt-4 font-bold" onClick={entrarComoVisitante}>
+          <Button size="lg" className="mt-4 font-semibold" onClick={entrarComoVisitante}>
             Entrar na plataforma como visitante <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
         </div>
@@ -74,13 +76,13 @@ export default function Explorar() {
         <SimuladorCredito persistGuest />
 
         <section>
-          <h2 className="text-xl font-black tracking-tight">O que tens dentro da plataforma</h2>
+          <h2 className="text-xl font-semibold tracking-tight">O que tens dentro da plataforma</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {modulos.map(m => (
               <Card key={m.t} className="relative overflow-hidden">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm flex items-center gap-2">
-                    <m.icon className="w-4 h-4 text-primary" /> {m.t}
+                    <m.icon className="w-4 h-4 text-primary-ink" /> {m.t}
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -95,7 +97,7 @@ export default function Explorar() {
         </section>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 z-50 p-3 md:p-4 bg-gradient-to-t from-background via-background to-transparent">
+      <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background p-3 md:p-4">
         <div className="max-w-6xl mx-auto">
           <GuestCta minutesLeft={minutos} />
         </div>

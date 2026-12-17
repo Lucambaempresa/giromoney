@@ -107,7 +107,7 @@ export default function Seguros() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-primary" /> Novo pedido de seguro
+              <ShieldCheck className="w-4 h-4 text-primary-ink" /> Novo pedido de seguro
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -202,7 +202,7 @@ export default function Seguros() {
               {TIPOS.map(t => (
                 <div key={t.value} className="flex gap-3 rounded-xl border border-border p-3">
                   <span className="w-9 h-9 rounded-lg bg-primary/12 flex items-center justify-center shrink-0">
-                    <t.icon className="w-4 h-4 text-primary" />
+                    <t.icon className="w-4 h-4 text-primary-ink" />
                   </span>
                   <div>
                     <p className="text-sm font-semibold">{t.label}</p>

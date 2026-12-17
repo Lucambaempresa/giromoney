@@ -38,82 +38,73 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
   );
 }
 
-/* ── ARQUIVOS SECTION — deep navy + gold accents, lucide icons only ── */
+/* ── ARQUIVOS SECTION — Aptus brand palette, lucide icons only ── */
 export default function ArquivosSection() {
   return (
     <div id="arquivos" className="arquivos-root">
       <style>{`
-        .arquivos-root { --arq-navy:#0D1117; --arq-navy-2:#1C2333; --arq-gold:#F5A623; }
+        .arquivos-root { --arq-navy:hsl(var(--sidebar-background)); --arq-navy-2:hsl(var(--sidebar-accent)); --arq-primary:hsl(var(--primary)); --arq-highlight:hsl(var(--primary)); }
         .arq-dark { background: var(--arq-navy); color: #fff; }
-        .arq-light { background: #F7F8FA; color: #0D1117; }
+        .arq-light { background: hsl(var(--muted)); color: hsl(var(--primary)); }
 
         .arq-card {
           background: var(--arq-navy-2);
-          border-left: 3px solid var(--arq-gold);
+          border-left: 3px solid var(--arq-primary);
           border-radius: 10px;
           padding: 22px 22px;
           color: #fff;
-          box-shadow: 0 8px 24px rgba(0,0,0,.25);
+          box-shadow: 0 1px 3px rgba(21,18,12,.08);
           transition: transform .3s ease, box-shadow .3s ease;
         }
-        .arq-card:hover { transform: translateY(-4px); box-shadow: 0 12px 30px rgba(245,166,35,.25); }
+        .arq-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(21,18,12,.1); }
 
         .arq-icon-chip {
           width: 44px; height: 44px; border-radius: 10px;
-          background: rgba(245,166,35,.14);
+          background: hsl(var(--primary) / .14);
           display: inline-flex; align-items: center; justify-content: center;
-          color: var(--arq-gold);
+          color: var(--arq-primary);
         }
 
         @keyframes arq-underline { from { width: 0 } to { width: 100% } }
-        .arq-underline-anim { position: relative; display: inline-block; color: var(--arq-gold); font-style: italic; font-weight: 700; }
+        .arq-underline-anim { position: relative; display: inline-block; color: var(--arq-primary); font-style: italic; font-weight: 600; }
         .arq-underline-anim::after {
           content:''; position:absolute; left:0; bottom:-6px; height:2px; width:0;
-          background: var(--arq-gold);
+          background: var(--arq-highlight);
           animation: arq-underline .9s ease-out .4s forwards;
         }
 
         @keyframes arq-countdown { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 691; } }
-        .arq-ring { animation: arq-countdown 4s linear infinite; transform-origin: center; }
+        .arq-ring { animation: arq-countdown 4s linear forwards; transform-origin: center; }
 
         @keyframes arq-badge-glow {
-          0%,100% { box-shadow: 0 0 0 0 rgba(245,166,35,.35); }
-          50%     { box-shadow: 0 0 24px 6px rgba(245,166,35,.35); }
+          0%,100% { box-shadow: 0 0 0 0 hsl(var(--primary) / .35); }
+          50%     { box-shadow: 0 0 24px 6px hsl(var(--primary) / .35); }
         }
-        .arq-badge-pulse { animation: arq-badge-glow 2.4s ease-in-out infinite; }
-
-        @keyframes arq-shimmer { 0% { transform: translateX(-120%); } 100% { transform: translateX(220%); } }
-        .arq-cta-primary { position: relative; overflow: hidden; }
-        .arq-cta-primary::after {
-          content:''; position:absolute; top:0; left:0; width:40%; height:100%;
-          background: linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent);
-          transform: translateX(-120%);
-          animation: arq-shimmer 3s ease-in-out infinite;
-        }
+        .arq-badge-pulse { animation: arq-badge-glow 2.4s ease-in-out 1; }
 
         @keyframes arq-typing { from { width: 0 } to { width: 100% } }
         .arq-typing {
           display: inline-block; overflow: hidden; white-space: nowrap;
-          border-right: 2px solid var(--arq-gold);
+          border-right: 2px solid var(--arq-primary);
           animation: arq-typing 2.4s steps(40, end) forwards;
         }
         @keyframes arq-dot { 0%,80%,100% { opacity:.2 } 40% { opacity:1 } }
-        .arq-dot { display:inline-block; width:6px; height:6px; margin:0 2px; background:var(--arq-gold); border-radius:50%; animation: arq-dot 1.2s infinite; }
+        .arq-dot { display:inline-block; width:6px; height:6px; margin:0 2px; background:var(--arq-primary); border-radius:50%; animation: arq-dot 1.2s 1; }
         .arq-dot:nth-child(2) { animation-delay: .2s }
         .arq-dot:nth-child(3) { animation-delay: .4s }
 
         .arq-flip { transition: transform .5s ease, box-shadow .3s ease; }
-        .arq-flip:hover { transform: scale(1.03); box-shadow: 0 16px 36px rgba(0,0,0,.15); }
+        .arq-flip:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(21,18,12,.1); }
 
         @media (prefers-reduced-motion: reduce) {
-          .arq-ring, .arq-badge-pulse, .arq-cta-primary::after, .arq-typing, .arq-underline-anim::after, .arq-dot { animation: none !important; }
+          .arq-ring, .arq-badge-pulse, .arq-typing, .arq-underline-anim::after, .arq-dot { animation: none !important; }
         }
       `}</style>
 
       {/* Visual separator */}
       <div className="w-full py-10 flex items-center justify-center gap-4 bg-background">
         <div className="h-px w-24 bg-border" />
-        <span className="text-xs font-bold uppercase tracking-[0.3em] text-muted-foreground">Outro produto do grupo</span>
+        <span className="text-xs font-semibold text-muted-foreground">Outro produto do grupo</span>
         <div className="h-px w-24 bg-border" />
       </div>
 
@@ -121,7 +112,7 @@ export default function ArquivosSection() {
       <section className="arq-dark py-24">
         <div className="max-w-6xl mx-auto px-6">
           <Reveal>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight leading-tight text-white mb-12 max-w-4xl">
+            <h2 className="text-3xl md:text-5xl font-semibold tracking-tight leading-tight text-white mb-12 max-w-4xl">
               Quanto tempo leva a encontrar um documento agora mesmo?
             </h2>
           </Reveal>
@@ -162,25 +153,25 @@ export default function ArquivosSection() {
                 <circle
                   className="arq-ring"
                   cx="120" cy="120" r="110"
-                  stroke="#F5A623" strokeWidth="8" fill="none"
+                  stroke="hsl(var(--primary))" strokeWidth="8" fill="none"
                   strokeDasharray="691" strokeLinecap="round"
                 />
               </svg>
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="font-black" style={{ fontSize: 132, color: '#F5A623', lineHeight: 1 }}>60</span>
+                <span className="font-semibold" style={{ fontSize: 132, color: 'hsl(var(--primary))', lineHeight: 1 }}>60</span>
               </div>
             </div>
           </Reveal>
 
           <Reveal delay={150}>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight mb-4">
+            <h2 className="text-3xl md:text-5xl font-semibold tracking-tight mb-4">
               Qualquer documento. Em 60 segundos. Sempre.
             </h2>
             <p className="text-lg text-muted-foreground mb-8">
               Ou pagamos a penalização. Contratualmente.
             </p>
-            <div className="inline-flex items-center gap-2 arq-badge-pulse rounded-full px-6 py-3 font-bold text-sm"
-                 style={{ background: '#F5A623', color: '#0D1117' }}>
+            <div className="inline-flex items-center gap-2 arq-badge-pulse rounded-full px-6 py-3 font-semibold text-sm"
+                 style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
               <ShieldCheck className="w-4 h-4" />
               Penalização contratual até AOA 50.000.000 por violação
             </div>
@@ -192,7 +183,7 @@ export default function ArquivosSection() {
       <section className="arq-dark py-24">
         <div className="max-w-6xl mx-auto px-6">
           <Reveal>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-white text-center mb-16">Como funciona</h2>
+            <h2 className="text-3xl md:text-5xl font-semibold tracking-tight text-white text-center mb-16">Como funciona</h2>
           </Reveal>
 
           <div className="grid md:grid-cols-3 gap-8 relative">
@@ -204,17 +195,17 @@ export default function ArquivosSection() {
               <Reveal key={i} delay={i * 200}>
                 <div className="relative text-center">
                   <div className="mx-auto mb-5 w-20 h-20 rounded-full flex items-center justify-center"
-                       style={{ background: '#F5A623', color: '#0D1117' }}>
+                       style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
                     <Icon className="w-8 h-8" />
                   </div>
-                  <h3 className="text-xl font-black mb-3 text-white">{t}</h3>
+                  <h3 className="text-xl font-semibold mb-3 text-white">{t}</h3>
                   <p className="text-sm text-white/70 leading-relaxed mb-4 max-w-xs mx-auto">{d}</p>
                   <span className="inline-block text-xs font-semibold rounded-full px-3 py-1"
-                        style={{ background: 'rgba(245,166,35,.15)', color: '#F5A623' }}>
+                        style={{ background: 'hsl(var(--primary-foreground) / .12)', color: 'hsl(var(--primary-foreground))' }}>
                     {b}
                   </span>
                   {i < 2 && (
-                    <div className="hidden md:block absolute top-10 -right-4" style={{ color: '#F5A623' }}>
+                    <div className="hidden md:block absolute top-10 -right-4" style={{ color: 'hsl(var(--primary) / .8)' }}>
                       <ArrowRight className="w-6 h-6" />
                     </div>
                   )}
@@ -229,16 +220,16 @@ export default function ArquivosSection() {
       <section className="arq-light py-24">
         <div className="max-w-6xl mx-auto px-6">
           <Reveal>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-center mb-14">Níveis de Serviço</h2>
+            <h2 className="text-3xl md:text-5xl font-semibold tracking-tight text-center mb-14">Níveis de Serviço</h2>
           </Reveal>
 
           <div className="grid md:grid-cols-3 gap-6 items-stretch">
             {[
-              { border: '#6B7280', title: 'N1 — Standard', sub: 'PMEs e empresas privadas',
+              { border: 'hsl(var(--muted-foreground))', title: 'N1 — Standard', sub: 'PMEs e empresas privadas',
                 features: ['NDA básico', 'Plataforma digital', 'Relatório mensal'], scale: 1, recommended: false },
-              { border: '#3B82F6', title: 'N2 — Elevado', sub: 'Instituições estatais e Governo',
+              { border: 'hsl(var(--primary))', title: 'N2 — Elevado', sub: 'Instituições estatais e Governo',
                 features: ['NDA reforçado', 'Protocolo de segurança adaptado', 'Relatório semanal'], scale: 1.02, recommended: false },
-              { border: '#F5A623', title: 'N3 — Máximo', sub: 'Petrolíferas • Bancos • Seguradoras',
+              { border: 'hsl(var(--primary))', title: 'N3 — Máximo', sub: 'Petrolíferas • Bancos • Seguradoras',
                 features: ['NDA específico N3', 'Penalização AOA 50.000.000', 'Relatório diário', 'Resposta a incidentes em 2h', 'Arquivo AI incluído'], scale: 1.04, recommended: true },
             ].map((c, i) => (
               <Reveal key={i} delay={i * 150}>
@@ -247,21 +238,21 @@ export default function ArquivosSection() {
                   style={{
                     borderTop: `4px solid ${c.border}`,
                     transform: `scale(${c.scale})`,
-                    boxShadow: c.recommended ? '0 0 32px rgba(245,166,35,.30)' : '0 4px 16px rgba(0,0,0,.06)',
+                    boxShadow: c.recommended ? '0 0 32px hsl(var(--primary) / .18)' : '0 4px 16px rgba(0,0,0,.06)',
                   }}
                 >
                   {c.recommended && (
-                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 text-[10px] font-black tracking-wider rounded-full px-2 py-1"
-                          style={{ background: '#F5A623', color: '#0D1117' }}>
+                    <span className="absolute top-3 right-3 inline-flex items-center gap-1 text-[10px] font-semibold rounded-full px-2 py-1"
+                          style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}>
                       <Sparkles className="w-3 h-3" /> RECOMENDADO
                     </span>
                   )}
-                  <h3 className="text-xl font-black mb-1">{c.title}</h3>
+                  <h3 className="text-xl font-semibold mb-1">{c.title}</h3>
                   <p className="text-sm text-muted-foreground mb-5">{c.sub}</p>
                   <ul className="space-y-2.5">
                     {c.features.map((f, j) => (
                       <li key={j} className="flex items-start gap-2 text-sm">
-                        <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: '#F5A623' }} />
+                        <Check className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'hsl(var(--primary-ink))' }} />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -277,18 +268,18 @@ export default function ArquivosSection() {
       <section className="arq-dark py-24">
         <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
           <Reveal>
-            <div className="rounded-2xl p-6" style={{ background: '#1C2333', border: '1px solid rgba(245,166,35,.2)' }}>
+            <div className="rounded-2xl p-6" style={{ background: 'hsl(var(--primary-hover))', border: '1px solid hsl(var(--primary-foreground) / .2)' }}>
               <div className="space-y-4 text-sm">
                 <div className="rounded-lg p-3 max-w-[85%] flex items-start gap-2" style={{ background: 'rgba(255,255,255,.06)' }}>
                   <MessageSquare className="w-4 h-4 mt-0.5 flex-shrink-0 text-white/60" />
                   <span className="arq-typing block text-white/90">Quais os contratos do Bloco 15 de 2024?</span>
                 </div>
                 <div className="rounded-lg p-3 max-w-[60%] ml-auto flex items-center gap-1"
-                     style={{ background: 'rgba(245,166,35,.12)' }}>
+                     style={{ background: 'hsl(var(--primary) / .12)' }}>
                   <span className="arq-dot" /><span className="arq-dot" /><span className="arq-dot" />
                 </div>
-                <div className="rounded-lg p-3 max-w-[90%] ml-auto text-white/90 flex items-start gap-2" style={{ background: 'rgba(245,166,35,.12)' }}>
-                  <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: '#F5A623' }} />
+                <div className="rounded-lg p-3 max-w-[90%] ml-auto text-white/90 flex items-start gap-2" style={{ background: 'hsl(var(--primary) / .12)' }}>
+                  <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0" style={{ color: 'hsl(var(--primary-foreground) / .75)' }} />
                   <span>Encontrei 3 documentos relacionados. Contrato PSA-2024-B15 localizado em Sala 2 • Estante 4 • Prateleira 3...</span>
                 </div>
               </div>
@@ -296,18 +287,18 @@ export default function ArquivosSection() {
           </Reveal>
 
           <Reveal delay={150}>
-            <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-widest mb-3 px-3 py-1 rounded-full"
-                  style={{ background: 'rgba(245,166,35,.15)', color: '#F5A623' }}>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold mb-3 px-3 py-1 rounded-full"
+                  style={{ background: 'hsl(var(--primary-foreground) / .12)', color: 'hsl(var(--primary-foreground))' }}>
               <Sparkles className="w-3 h-3" /> EM BREVE
             </span>
-            <h2 className="text-3xl md:text-5xl font-black text-white mb-4">Arquivo AI</h2>
+            <h2 className="text-3xl md:text-5xl font-semibold text-white mb-4">Arquivo AI</h2>
             <p className="text-white/70 mb-6 leading-relaxed">
               Converse com os documentos da sua organização em linguagem natural. Encontre qualquer informação em segundos.
             </p>
             <div className="flex flex-wrap gap-2">
               {['Pesquisa em linguagem natural', 'Localização física automática', 'Rastreio de acessos'].map(t => (
                 <span key={t} className="text-xs font-semibold px-3 py-1.5 rounded-full border"
-                      style={{ borderColor: '#F5A623', color: '#F5A623' }}>
+                      style={{ borderColor: 'hsl(var(--primary-foreground) / .3)', color: 'hsl(var(--primary-foreground))' }}>
                   {t}
                 </span>
               ))}
@@ -320,7 +311,7 @@ export default function ArquivosSection() {
       <section className="arq-light py-24">
         <div className="max-w-5xl mx-auto px-6">
           <Reveal>
-            <h2 className="text-3xl md:text-5xl font-black tracking-tight text-center mb-14">As nossas garantias</h2>
+            <h2 className="text-3xl md:text-5xl font-semibold tracking-tight text-center mb-14">As nossas garantias</h2>
           </Reveal>
           <div className="grid md:grid-cols-2 gap-x-10 gap-y-5">
             {[
@@ -333,7 +324,7 @@ export default function ArquivosSection() {
             ].map(({ Icon, t }, i) => (
               <Reveal key={i} delay={i * 100}>
                 <div className="flex items-start gap-3 py-4 border-b border-black/5">
-                  <Icon className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: '#F5A623' }} />
+                  <Icon className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: 'hsl(var(--primary))' }} />
                   <span className="text-sm md:text-base">{t}</span>
                 </div>
               </Reveal>
@@ -344,18 +335,17 @@ export default function ArquivosSection() {
 
       {/* ─── SECTION 7 · CTA final ─── */}
       <section className="arq-dark py-24 relative overflow-hidden">
-        <div className="absolute inset-0 pointer-events-none"
-             style={{ background: 'radial-gradient(ellipse at center, rgba(245,166,35,.10), transparent 70%)' }} />
+        <div className="absolute inset-0 pointer-events-none bg-primary-foreground/[0.04]" />
         <div className="relative max-w-4xl mx-auto px-6 text-center">
           <Reveal>
-            <h2 className="text-3xl md:text-5xl font-black text-white mb-4">Agende a avaliação gratuita do seu arquivo</h2>
+            <h2 className="text-3xl md:text-5xl font-semibold text-white mb-4">Agende a avaliação gratuita do seu arquivo</h2>
             <p className="text-white/70 mb-10 text-lg">
               30 minutos. Sem custo. Sem compromisso. Com diagnóstico completo no final.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
               <Button
-                className="arq-cta-primary h-14 px-8 font-black text-base rounded-lg gap-2"
-                style={{ background: '#F5A623', color: '#0D1117' }}
+                className="h-14 px-8 font-semibold text-base rounded-lg gap-2"
+                style={{ background: 'hsl(var(--primary))', color: 'hsl(var(--primary-foreground))' }}
                 onClick={() => window.location.href = 'tel:+244922717574'}
               >
                 <FileCheck className="w-5 h-5" />
@@ -363,8 +353,8 @@ export default function ArquivosSection() {
               </Button>
               <Button
                 variant="outline"
-                className="h-14 px-8 font-bold text-base rounded-lg bg-transparent gap-2"
-                style={{ borderColor: '#F5A623', color: '#F5A623' }}
+                className="h-14 px-8 font-semibold text-base rounded-lg bg-transparent gap-2"
+                style={{ borderColor: 'hsl(var(--primary) / .7)', color: 'hsl(var(--primary))' }}
                 onClick={() => window.location.href = 'tel:+244922717574'}
               >
                 <Phone className="w-5 h-5" />
@@ -372,9 +362,9 @@ export default function ArquivosSection() {
               </Button>
             </div>
             <div className="flex flex-wrap gap-6 justify-center text-sm text-white/60">
-              <span className="inline-flex items-center gap-2"><Lock className="w-4 h-4" style={{ color: '#F5A623' }} /> Confidencialidade garantida</span>
-              <span className="inline-flex items-center gap-2"><ClipboardList className="w-4 h-4" style={{ color: '#F5A623' }} /> Diagnóstico escrito em 48h</span>
-              <span className="inline-flex items-center gap-2"><Clock className="w-4 h-4" style={{ color: '#F5A623' }} /> Resposta em 60 segundos</span>
+              <span className="inline-flex items-center gap-2"><Lock className="w-4 h-4 text-white/70" /> Confidencialidade garantida</span>
+              <span className="inline-flex items-center gap-2"><ClipboardList className="w-4 h-4 text-white/70" /> Diagnóstico escrito em 48h</span>
+              <span className="inline-flex items-center gap-2"><Clock className="w-4 h-4 text-white/70" /> Resposta em 60 segundos</span>
             </div>
           </Reveal>
         </div>

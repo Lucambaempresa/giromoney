@@ -157,7 +157,7 @@ export default function Perfil() {
         <Card>
           <CardContent className="flex flex-col gap-5 p-6 sm:flex-row sm:items-center">
             <Avatar className="h-16 w-16 shrink-0">
-              <AvatarFallback className="bg-primary/10 text-lg font-semibold text-primary">
+              <AvatarFallback className="bg-primary/10 text-lg font-semibold text-primary-ink">
                 {iniciais(profile?.nome)}
               </AvatarFallback>
             </Avatar>
@@ -216,7 +216,7 @@ export default function Perfil() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <User className="h-4 w-4 text-primary" aria-hidden="true" />Dados pessoais
+              <User className="h-4 w-4 text-primary-ink" aria-hidden="true" />Dados pessoais
             </CardTitle>
             <CardDescription>O nome aparece nos convites, nos pedidos e no registo de atividade.</CardDescription>
           </CardHeader>
@@ -266,7 +266,7 @@ export default function Perfil() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <Lock className="h-4 w-4 text-primary" aria-hidden="true" />Segurança
+              <Lock className="h-4 w-4 text-primary-ink" aria-hidden="true" />Segurança
             </CardTitle>
             <CardDescription>
               Esta conta pode partilhar dossiers com financiadores. Usa uma palavra-passe que não uses noutros sítios.
@@ -298,7 +298,7 @@ export default function Perfil() {
                       {regras.map(r => (
                         <li
                           key={r.id}
-                          className={cn('flex items-center gap-1.5', r.cumprida ? 'text-primary' : 'text-muted-foreground')}
+                          className={cn('flex items-center gap-1.5', r.cumprida ? 'text-primary-ink' : 'text-muted-foreground')}
                         >
                           {r.cumprida
                             ? <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -318,7 +318,7 @@ export default function Perfil() {
                   autoComplete="new-password" invalido={naoCoincidem}
                 />
                 <p className="min-h-4 text-xs" role="status">
-                  {coincidem && <span className="text-primary">As palavras-passe coincidem.</span>}
+                  {coincidem && <span className="text-primary-ink">As palavras-passe coincidem.</span>}
                   {naoCoincidem && <span className="text-destructive">As palavras-passe não coincidem.</span>}
                   {nova && atual && nova === atual && (
                     <span className="text-destructive">A nova palavra-passe tem de ser diferente da atual.</span>
@@ -336,7 +336,7 @@ export default function Perfil() {
         </Card>
 
         <div role="note" className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-relaxed text-muted-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
           <p>
             Quem recebe o teu dossier escolhes tu, e podes retirar o consentimento quando quiseres em{' '}
             <Link to={ROTA_CONFIGURACOES} className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline">

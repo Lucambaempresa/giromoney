@@ -17,7 +17,7 @@ import { getAgtSoftwareLine } from '@/lib/agt-hash';
 import { formatCurrency, formatDate } from '@/lib/format';
 import { AlertCircle, FilePlus2, Loader2, Printer } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import giroLogo from '@/assets/giro-symbol.svg';
+import aptusLogo from '@/assets/aptus-symbol.png';
 import { toast } from 'sonner';
 
 type Linha = {
@@ -191,7 +191,7 @@ export default function Faturacao() {
         </p>
 
         {!empresa && (
-          <Card className="rounded-3xl">
+          <Card className="rounded-2xl">
             <CardContent className="flex items-start gap-3 p-5">
               <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />
               <div><p className="font-semibold">Regista a tua empresa</p><p className="text-sm text-muted-foreground">Precisamos do nome e do NIF para identificar o emitente.</p></div>
@@ -199,7 +199,7 @@ export default function Faturacao() {
           </Card>
         )}
 
-        <Card className="rounded-3xl">
+        <Card className="rounded-2xl">
           <CardHeader><CardTitle className="font-display text-lg">Criar documento</CardTitle></CardHeader>
           <CardContent className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -327,7 +327,7 @@ export default function Faturacao() {
                 <h3 className="text-sm font-semibold">IVA discriminado por taxa</h3>
                 <dl className="mt-2 space-y-1 text-sm">
                   {ivaPorTaxa.map(([taxa, valor]) => <div key={taxa} className="grid grid-cols-3 gap-3"><dt>IVA {taxa}%</dt><dd className="text-right">{formatCurrency(valor.base)}</dd><dd className="text-right">{formatCurrency(valor.iva)}</dd></div>)}
-                  <div className="grid grid-cols-2 gap-3 border-t border-border pt-2"><dt>Subtotal · IVA · Total</dt><dd className="text-right font-bold">{formatCurrency(total)}</dd></div>
+                  <div className="grid grid-cols-2 gap-3 border-t border-border pt-2"><dt>Subtotal · IVA · Total</dt><dd className="text-right font-semibold">{formatCurrency(total)}</dd></div>
                 </dl>
               </div>
             )}
@@ -339,11 +339,11 @@ export default function Faturacao() {
           </CardContent>
         </Card>
 
-        <Card className="rounded-3xl">
+        <Card className="rounded-2xl">
           <CardHeader><CardTitle className="font-display text-lg">Documentos emitidos</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {erroFaturas && <p role="alert" className="text-sm text-destructive">Não foi possível carregar o histórico de documentos.</p>}
-            {aCarregarFaturas ? <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="A carregar documentos" /> :
+            {aCarregarFaturas ? <Loader2 className="h-5 w-5 animate-spin text-primary-ink" aria-label="A carregar documentos" /> :
               faturas.length === 0 ? <p className="rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">Ainda não há documentos emitidos.</p> :
               faturas.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
                 <div><p className="font-semibold">{item.numero} · {DOCUMENT_TYPES[item.tipo]?.label ?? item.tipo}</p><p className="text-xs text-muted-foreground">{formatDate(item.data_emissao)} · {formatCurrency(Number(item.total))}</p></div>
@@ -365,13 +365,13 @@ export default function Faturacao() {
             className={`relative mx-auto overflow-hidden border border-border bg-background p-5 text-foreground print:border-0 print:p-0 ${formato === 'a4' ? 'max-w-[210mm]' : 'w-full'}`}
             style={formato === 'a4' ? undefined : { maxWidth: `${formato}mm` }}
           >
-            {documento.estado === 'anulada' && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center -rotate-30 text-5xl font-black tracking-[0.3em] text-destructive/30 print:text-destructive/40" aria-hidden="true">ANULADO</div>}
-            {(documento.tipo === 'proforma' || documento.tipo === 'orcamento') && <p className="mb-3 rounded border border-warning px-3 py-2 text-center font-bold text-warning-foreground">{documento.tipo === 'proforma' ? 'PROFORMA' : 'ORÇAMENTO'} — DOCUMENTO NÃO FISCAL</p>}
+            {documento.estado === 'anulada' && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center -rotate-30 text-5xl font-semibold text-destructive/30 print:text-destructive/40" aria-hidden="true">ANULADO</div>}
+            {(documento.tipo === 'proforma' || documento.tipo === 'orcamento') && <p className="mb-3 rounded border border-warning px-3 py-2 text-center font-semibold text-warning-foreground">{documento.tipo === 'proforma' ? 'PROFORMA' : 'ORÇAMENTO'} — DOCUMENTO NÃO FISCAL</p>}
             <header className="flex items-start justify-between gap-3 border-b border-border pb-3">
               <div className="flex items-start gap-3">
-                <img src={agtConfig?.logo_url || giroLogo} alt={agtConfig?.logo_url ? `Logótipo ${agtConfig.nome_empresa || empresa?.nome || 'da empresa'}` : 'Logótipo Giro'} className="h-10 w-10 object-contain print:h-8 print:w-8" />
+                <img src={agtConfig?.logo_url || aptusLogo} alt={agtConfig?.logo_url ? `Logótipo ${agtConfig.nome_empresa || empresa?.nome || 'da empresa'}` : 'Logótipo Aptus'} className="h-10 w-10 object-contain print:h-8 print:w-8" />
                 <div>
-                  <p className="font-bold">{empresa?.nome}</p>
+                  <p className="font-semibold">{empresa?.nome}</p>
                   <p className="text-xs">NIF {empresa?.nif}</p>
                   {empresa?.endereco && <p className="text-xs">{empresa.endereco}</p>}
                   {empresa?.telefone && <p className="text-xs">Telefone {empresa.telefone}</p>}
@@ -381,7 +381,7 @@ export default function Faturacao() {
               {documento.qr_code && <QRCodeSVG value={documento.qr_code} size={formato === 'a4' ? 100 : 76} level="M" aria-label="QR Code do documento" />}
             </header>
             <div className="py-3">
-              <h2 className="text-xl font-bold">{DOCUMENT_TYPES[documento.tipo]?.label ?? documento.tipo} {documento.numero}</h2>
+              <h2 className="text-xl font-semibold">{DOCUMENT_TYPES[documento.tipo]?.label ?? documento.tipo} {documento.numero}</h2>
               <p className="text-xs">ATCUD: {documento.serie}-{documento.numero.split('/')[2] ?? '000001'} · Período: {documento.periodo_contabilistico ?? documento.data_emissao.slice(0, 7)}</p>
               {documento.periodo_global_inicio && documento.periodo_global_fim && <p className="text-xs">Período global: {formatDate(documento.periodo_global_inicio)} a {formatDate(documento.periodo_global_fim)}</p>}
               {documento.tipo === 'guia-remessa' && <p className="text-xs">Transporte: {documento.guia_morada_carga} → {documento.guia_morada_descarga} · {documento.guia_matricula_viatura} · {documento.guia_data_transporte && formatDate(documento.guia_data_transporte)}</p>}
@@ -430,7 +430,7 @@ export default function Faturacao() {
                 return <div key={taxa} className="col-span-2 grid grid-cols-3 gap-2"><dt>IVA {taxa}%</dt><dd className="text-right">Base {formatCurrency(base)}</dd><dd className="text-right">IVA {formatCurrency(iva)}</dd></div>;
               })}
               {Number(documento.desconto_global_valor || 0) > 0 && <><dt>Desconto global</dt><dd className="text-right">−{formatCurrency(Number(documento.desconto_global_valor))}</dd></>}
-              <dt>{Number(documento.desconto_global_valor || 0) > 0 ? 'Subtotal após desconto' : 'Subtotal'}</dt><dd className="text-right">{formatCurrency(Number(documento.subtotal))}</dd><dt>IVA</dt><dd className="text-right">{formatCurrency(Number(documento.total_iva))}</dd><dt className="font-bold">Total a pagar</dt><dd className="text-right font-bold">{formatCurrency(Number(documento.total))}</dd>
+              <dt>{Number(documento.desconto_global_valor || 0) > 0 ? 'Subtotal após desconto' : 'Subtotal'}</dt><dd className="text-right">{formatCurrency(Number(documento.subtotal))}</dd><dt>IVA</dt><dd className="text-right">{formatCurrency(Number(documento.total_iva))}</dd><dt className="font-semibold">Total a pagar</dt><dd className="text-right font-semibold">{formatCurrency(Number(documento.total))}</dd>
             </dl>
             {documento.observacoes && <p className="mt-3 whitespace-pre-wrap text-xs">{documento.observacoes}</p>}
             <footer className="mt-4 border-t border-border pt-2 text-center text-[9px] leading-relaxed text-muted-foreground">

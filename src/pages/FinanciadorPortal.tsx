@@ -33,7 +33,7 @@ const pedidosExemplo = [
 
 function EstadoBadge({ estado }: { estado: string }) {
   if (estado === 'Aprovado' || estado === 'Confirmado') {
-    return <Badge className="bg-primary/15 text-primary">{estado}</Badge>;
+    return <Badge className="bg-primary/15 text-primary-ink">{estado}</Badge>;
   }
   if (estado === 'Em atraso' || estado === 'Rejeitado') {
     return <Badge variant="destructive">{estado}</Badge>;
@@ -76,7 +76,7 @@ function Resumo({ pedidosReal, desembolsosReal }: { pedidosReal: number; desembo
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Badge variant="secondary">Exemplo ilustrativo</Badge>
-          <h2 className="mt-3 font-display text-2xl font-bold">Resumo da carteira</h2>
+          <h2 className="mt-3 font-display text-2xl font-semibold">Resumo da carteira</h2>
           <p className="mt-1 text-sm text-muted-foreground">Visão geral das operações, vencimentos e decisões pendentes.</p>
         </div>
         <Button variant="outline" className="rounded-full">
@@ -88,9 +88,9 @@ function Resumo({ pedidosReal, desembolsosReal }: { pedidosReal: number; desembo
         {indicadores.map(({ icon: Icon, label, valor, detalhe }) => (
           <Card key={label} className="rounded-2xl border-border shadow-none">
             <CardContent className="p-5">
-              <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+              <Icon className="h-5 w-5 text-primary-ink" aria-hidden="true" />
               <p className="mt-4 text-xs text-muted-foreground">{label}</p>
-              <p className="mt-1 text-xl font-black">{valor}</p>
+              <p className="mt-1 text-xl font-semibold">{valor}</p>
               <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>
             </CardContent>
           </Card>
@@ -98,7 +98,7 @@ function Resumo({ pedidosReal, desembolsosReal }: { pedidosReal: number; desembo
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_0.8fr]">
-        <Card className="rounded-3xl border-border shadow-none">
+        <Card className="rounded-2xl border-border shadow-none">
           <CardHeader><CardTitle className="text-lg">Pedidos que precisam de atenção</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {pedidosExemplo.slice(0, 2).map(pedido => (
@@ -107,12 +107,12 @@ function Resumo({ pedidosReal, desembolsosReal }: { pedidosReal: number; desembo
                   <p className="font-semibold">{pedido.empresa}</p>
                   <p className="mt-1 text-xs text-muted-foreground">{formatCurrency(pedido.valor)} · Estimativa {pedido.score}</p>
                 </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <ArrowRight className="h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
               </Link>
             ))}
           </CardContent>
         </Card>
-        <Card className="rounded-3xl border-border bg-foreground text-background shadow-none">
+        <Card className="rounded-2xl border-border bg-foreground text-background shadow-none">
           <CardHeader><CardTitle className="text-lg">Próximos vencimentos</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {['20 Dez', '20 Jan', '20 Fev'].map((data, index) => (
@@ -136,7 +136,7 @@ function FilaPedidos() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold">Pedidos recebidos</h2>
+          <h2 className="font-display text-2xl font-semibold">Pedidos recebidos</h2>
           <p className="mt-1 text-sm text-muted-foreground">Seleciona um pedido para consultar o dossier e decidir.</p>
         </div>
         <Tabs value={filtro} onValueChange={setFiltro}>
@@ -152,15 +152,15 @@ function FilaPedidos() {
             <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-bold">{pedido.empresa}</p>
+                  <p className="font-semibold">{pedido.empresa}</p>
                   <EstadoBadge estado={pedido.estado} />
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">{pedido.finalidade} · NIF {pedido.nif}</p>
               </div>
               <div className="grid grid-cols-3 gap-4 text-sm sm:min-w-[280px]">
-                <div><p className="text-xs text-muted-foreground">Valor</p><p className="font-bold">{formatCurrency(pedido.valor)}</p></div>
-                <div><p className="text-xs text-muted-foreground">Prazo</p><p className="font-bold">{pedido.prazo} meses</p></div>
-                <div><p className="text-xs text-muted-foreground">Estimativa</p><p className="font-bold">{pedido.score}</p></div>
+                <div><p className="text-xs text-muted-foreground">Valor</p><p className="font-semibold">{formatCurrency(pedido.valor)}</p></div>
+                <div><p className="text-xs text-muted-foreground">Prazo</p><p className="font-semibold">{pedido.prazo} meses</p></div>
+                <div><p className="text-xs text-muted-foreground">Estimativa</p><p className="font-semibold">{pedido.score}</p></div>
               </div>
               <Button asChild variant="outline" className="rounded-full">
                 <Link to={`/financiador/pedidos/${pedido.id}`}>Analisar <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></Link>
@@ -182,7 +182,7 @@ function DetalhePedido({ id }: { id: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Badge variant="secondary">Exemplo ilustrativo</Badge>
-          <h2 className="mt-3 font-display text-2xl font-bold">{pedido.empresa}</h2>
+          <h2 className="mt-3 font-display text-2xl font-semibold">{pedido.empresa}</h2>
           <p className="text-sm text-muted-foreground">Pedido {pedido.id.toUpperCase()} · {pedido.finalidade}</p>
         </div>
         <EstadoBadge estado={pedido.estado} />
@@ -190,7 +190,7 @@ function DetalhePedido({ id }: { id: string }) {
 
       <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-4">
-          <Card className="rounded-3xl border-border shadow-none">
+          <Card className="rounded-2xl border-border shadow-none">
             <CardHeader><CardTitle className="text-lg">Dossier partilhado</CardTitle></CardHeader>
             <CardContent className="space-y-3">
               {[
@@ -200,7 +200,7 @@ function DetalhePedido({ id }: { id: string }) {
                 ['Comprovativo bancário', 'Titularidade da conta', 'Em validação'],
               ].map(([nome, detalhe, estado]) => (
                 <div key={nome} className="flex items-center gap-3 rounded-xl border border-border p-3">
-                  <FileCheck2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <FileCheck2 className="h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
                   <div className="min-w-0 flex-1"><p className="text-sm font-semibold">{nome}</p><p className="text-xs text-muted-foreground">{detalhe}</p></div>
                   <EstadoBadge estado={estado} />
                 </div>
@@ -208,7 +208,7 @@ function DetalhePedido({ id }: { id: string }) {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl border-border shadow-none">
+          <Card className="rounded-2xl border-border shadow-none">
             <CardHeader><CardTitle className="text-lg">Análise financeira</CardTitle></CardHeader>
             <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
@@ -217,13 +217,13 @@ function DetalhePedido({ id }: { id: string }) {
                 ['Estabilidade', 'Consistente'],
                 ['Concentração', 'Moderada'],
               ].map(([label, valor]) => (
-                <div key={label} className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-bold">{valor}</p></div>
+                <div key={label} className="rounded-xl bg-muted/40 p-3"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-sm font-semibold">{valor}</p></div>
               ))}
             </CardContent>
           </Card>
         </div>
 
-        <Card className="rounded-3xl border-border shadow-none">
+        <Card className="rounded-2xl border-border shadow-none">
           <CardHeader><CardTitle className="text-lg">Decisão do financiador</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">A decisão é registada pelo financiador. Nenhuma aprovação é automática.</p>
@@ -264,18 +264,18 @@ function Carteira() {
   ];
   return (
     <div className="space-y-5">
-      <div><h2 className="font-display text-2xl font-bold">Carteira ativa</h2><p className="mt-1 text-sm text-muted-foreground">Operações, próximos vencimentos e estados de cobrança.</p></div>
+      <div><h2 className="font-display text-2xl font-semibold">Carteira ativa</h2><p className="mt-1 text-sm text-muted-foreground">Operações, próximos vencimentos e estados de cobrança.</p></div>
       <div className="grid gap-3 sm:grid-cols-3">
         {[['Total desembolsado', formatCurrency(20500000)], ['Em atraso', formatCurrency(1041667)], ['Taxa de incumprimento', '4,8%']].map(([label, valor]) => (
-          <Card key={label} className="rounded-2xl border-border shadow-none"><CardContent className="p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-xl font-black">{valor}</p></CardContent></Card>
+          <Card key={label} className="rounded-2xl border-border shadow-none"><CardContent className="p-5"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-xl font-semibold">{valor}</p></CardContent></Card>
         ))}
       </div>
-      <Card className="rounded-3xl border-border shadow-none">
+      <Card className="rounded-2xl border-border shadow-none">
         <CardContent className="divide-y divide-border p-0">
           {operacoes.map(operacao => (
             <div key={operacao.empresa} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
               <div className="flex-1"><p className="font-semibold">{operacao.empresa}</p><p className="text-xs text-muted-foreground">Próximo vencimento: {operacao.vencimento}</p></div>
-              <p className="font-bold">{formatCurrency(operacao.valor)}</p>
+              <p className="font-semibold">{formatCurrency(operacao.valor)}</p>
               <EstadoBadge estado={operacao.estado} />
             </div>
           ))}
@@ -288,11 +288,11 @@ function Carteira() {
 function PaginaSimples({ titulo, descricao }: { titulo: string; descricao: string }) {
   return (
     <div className="space-y-5">
-      <div><h2 className="font-display text-2xl font-bold">{titulo}</h2><p className="mt-1 text-sm text-muted-foreground">{descricao}</p></div>
-      <Card className="rounded-3xl border-border shadow-none">
+      <div><h2 className="font-display text-2xl font-semibold">{titulo}</h2><p className="mt-1 text-sm text-muted-foreground">{descricao}</p></div>
+      <Card className="rounded-2xl border-border shadow-none">
         <CardContent className="p-6">
           <div className="flex min-h-44 flex-col items-center justify-center text-center">
-            <Activity className="h-8 w-8 text-primary" aria-hidden="true" />
+            <Activity className="h-8 w-8 text-primary-ink" aria-hidden="true" />
             <p className="mt-3 font-semibold">Fluxo em preparação</p>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">Esta área está pronta para integrar os dados estruturados depois da confirmação do esquema.</p>
           </div>

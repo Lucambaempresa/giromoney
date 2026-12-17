@@ -124,7 +124,7 @@ export default function PedidosCredito() {
         });
       } catch {
         setSaving(false);
-        toast.error('O pedido foi criado, mas não foi partilhado. Tenta novamente ou contacta o Giro.');
+        toast.error('O pedido foi criado, mas não foi partilhado. Tenta novamente ou contacta a Aptus.');
         qc.invalidateQueries({ queryKey: ['pedidos_credito'] });
         return;
       }
@@ -172,10 +172,10 @@ export default function PedidosCredito() {
       description="Prepara o pedido com base nos teus dados e escolhe a quem autorizas a partilha do dossier."
     >
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Card className="rounded-3xl">
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <Banknote className="w-4 h-4 text-primary" /> Novo pedido
+              <Banknote className="w-4 h-4 text-primary-ink" /> Novo pedido
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -187,7 +187,7 @@ export default function PedidosCredito() {
             <div className="rounded-xl border bg-muted/30 p-4 flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Estimativa local não enviada ao banco</p>
-                <p className="text-2xl font-black tabular-nums">{kz(score.limiteRecomendado)}</p>
+                <p className="text-2xl font-semibold tabular-nums">{kz(score.limiteRecomendado)}</p>
               </div>
               <Badge>Score {score.score} · Classe {score.classe}</Badge>
             </div>
@@ -217,7 +217,7 @@ export default function PedidosCredito() {
               <div className="space-y-3 rounded-2xl border border-border p-4">
                 <div>
                   <p className="font-semibold text-sm flex items-center gap-2">
-                    <FileText className="w-4 h-4 text-primary" /> Documentos pedidos pelo banco
+                    <FileText className="w-4 h-4 text-primary-ink" /> Documentos pedidos pelo banco
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
                     Consulta os requisitos e os modelos antes de autorizar a partilha do pedido.
@@ -262,7 +262,7 @@ export default function PedidosCredito() {
                   className="mt-0.5"
                 />
                 <Label htmlFor="bank-share-consent" className="cursor-pointer text-sm leading-relaxed text-muted-foreground">
-                  Autorizo o Giro a partilhar o Dossier deste pedido com o banco escolhido. Posso retirar esta autorização mais tarde; a retirada bloqueia o acesso futuro do banco através do Giro.
+                  Autorizo a Aptus a partilhar o Dossier deste pedido com o banco escolhido. Posso retirar esta autorização mais tarde; a retirada bloqueia o acesso futuro do banco através da Aptus.
                 </Label>
               </div>
             )}
@@ -327,7 +327,7 @@ export default function PedidosCredito() {
         </Card>
 
         <div className="space-y-6">
-          <Card className="rounded-3xl">
+          <Card className="rounded-2xl">
             <CardHeader>
               <CardTitle className="font-display text-base">Caminho de compra</CardTitle>
               <p className="text-xs text-muted-foreground">Escolhe como o valor aprovado pode ser usado.</p>
@@ -339,8 +339,8 @@ export default function PedidosCredito() {
                 <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-labelledby="pagamento-fornecedor-titulo">
                   <div className="flex items-start gap-3">
                     {caminhoCompra === 'rede_giro'
-                      ? <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                      : <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                      ? <Store className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
+                      : <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />}
                     <div>
                       <h3 id="pagamento-fornecedor-titulo" className="text-sm font-semibold">
                         Pagar a fatura ou proforma de outra empresa
@@ -368,7 +368,7 @@ export default function PedidosCredito() {
               ) : (
                 <section className="space-y-3 rounded-2xl border border-primary/20 bg-primary/5 p-4" aria-labelledby="receber-produtos-titulo">
                   <div className="flex items-start gap-3">
-                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <Package className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
                     <div>
                       <h3 id="receber-produtos-titulo" className="text-sm font-semibold">Receber financiamento em produtos</h3>
                       <p className="mt-1 text-xs text-muted-foreground">
@@ -394,7 +394,7 @@ export default function PedidosCredito() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Landmark className="w-4 h-4 text-primary" /> Pré-visualização local
+                <Landmark className="w-4 h-4 text-primary-ink" /> Pré-visualização local
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2 text-sm">
@@ -414,7 +414,7 @@ export default function PedidosCredito() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl">
+          <Card className="rounded-2xl">
             <CardHeader><CardTitle className="text-base">Os meus pedidos</CardTitle></CardHeader>
             <CardContent>
               {pedidos.length === 0 ? (
@@ -446,7 +446,7 @@ export default function PedidosCredito() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-3xl">
+          <Card className="rounded-2xl">
             <CardHeader>
               <CardTitle className="font-display text-base">Fases e comprovativos</CardTitle>
               <p className="text-xs text-muted-foreground">Exemplo ilustrativo · o estado real depende dos registos do financiador.</p>

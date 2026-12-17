@@ -119,7 +119,7 @@ export default function EnviarSaft() {
       description="Escolhe o ficheiro que o teu software de faturação já gera. A pré-validação é local e não substitui a verificação segura."
     >
       <div className="space-y-6">
-        <section className="rounded-3xl border bg-card p-5" aria-labelledby="saft-validacoes">
+        <section className="rounded-2xl border bg-card p-5" aria-labelledby="saft-validacoes">
           <h2 id="saft-validacoes" className="font-display text-lg font-semibold">O que verificamos</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             A pré-validação local verifica estes elementos. O resultado só fica confirmado após verificação segura.
@@ -127,7 +127,7 @@ export default function EnviarSaft() {
           <ul className="mt-4 grid gap-2 sm:grid-cols-2" aria-live="polite">
             {checks.map(check => (
               <li key={check.label} className="flex items-start gap-2 rounded-xl bg-muted/40 p-3 text-sm">
-                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
                 <span className="min-w-0 flex-1">{check.label}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">
                   {validation ? (check.ok ? 'Presente' : 'Verificar') : 'À espera do ficheiro'}
@@ -149,7 +149,7 @@ export default function EnviarSaft() {
                 className="mt-0.5"
               />
               <Label htmlFor="saft-analysis-consent" className="cursor-pointer text-sm leading-relaxed text-muted-foreground">
-                Autorizo o Giro a ler este SAF-T (AO) no meu dispositivo para uma pré-validação e a guardar o XML original num espaço privado para revisão administrativa. O financiador escolhido só poderá consultar o XML e os campos extraídos se eu associar este ficheiro ao pedido e autorizar a partilha desse pedido. Os dados ficam pendentes e não são usados em score ou crédito até revisão.
+                Autorizo a Aptus a ler este SAF-T (AO) no meu dispositivo para uma pré-validação e a guardar o XML original num espaço privado para revisão administrativa. O financiador escolhido só poderá consultar o XML e os campos extraídos se eu associar este ficheiro ao pedido e autorizar a partilha desse pedido. Os dados ficam pendentes e não são usados em score ou crédito até revisão.
               </Label>
             </div>
             <div
@@ -162,13 +162,13 @@ export default function EnviarSaft() {
               }}
               role="region"
               aria-label="Área para escolher ou largar um ficheiro SAF-T"
-              className={`rounded-3xl border-2 border-dashed p-8 transition-colors sm:p-12 flex flex-col items-center text-center gap-3 ${
+              className={`rounded-2xl border-2 border-dashed p-8 transition-colors sm:p-12 flex flex-col items-center text-center gap-3 ${
                 !analysisConsent || busy ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
               } ${drag ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}
             >
-              {busy ? <Loader2 className="w-10 h-10 animate-spin text-primary" aria-hidden="true" />
-                    : <UploadCloud className="w-10 h-10 text-primary" aria-hidden="true" />}
-              <p className="font-bold text-lg">Arrasta o teu SAF-T (.xml) para aqui</p>
+              {busy ? <Loader2 className="w-10 h-10 animate-spin text-primary-ink" aria-hidden="true" />
+                    : <UploadCloud className="w-10 h-10 text-primary-ink" aria-hidden="true" />}
+              <p className="font-semibold text-lg">Arrasta o teu SAF-T (.xml) para aqui</p>
               <p className="text-sm text-muted-foreground max-w-md">
                 Aceitamos o SAF-T (AO) mensal ou anual exportado por qualquer software certificado pela AGT.
                 O XML é analisado no teu dispositivo e guardado num espaço privado para revisão.
@@ -194,20 +194,20 @@ export default function EnviarSaft() {
         </Card>
 
         {validation && parsed && (
-          <Card className={`rounded-3xl ${validation.valido ? 'border-primary/40' : 'border-destructive/40'}`}>
+          <Card className={`rounded-2xl ${validation.valido ? 'border-primary/40' : 'border-destructive/40'}`}>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-primary" aria-hidden="true" /> Pré-validação local
+                <ShieldCheck className="w-4 h-4 text-primary-ink" aria-hidden="true" /> Pré-validação local
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <p className={`text-sm font-semibold ${validation.valido ? 'text-primary' : 'text-destructive'}`}>
+              <p className={`text-sm font-semibold ${validation.valido ? 'text-primary-ink' : 'text-destructive'}`}>
                 {validation.mensagem}
               </p>
               <div className="grid gap-2 sm:grid-cols-2">
                 {checks.map(c => (
                   <div key={c.label} className="flex items-center gap-2 text-sm">
-                    {c.ok ? <CheckCircle2 className="w-4 h-4 text-primary" aria-hidden="true" />
+                    {c.ok ? <CheckCircle2 className="w-4 h-4 text-primary-ink" aria-hidden="true" />
                           : <XCircle className="w-4 h-4 text-destructive" aria-hidden="true" />}
                     <span>{c.label}</span>
                   </div>
@@ -236,7 +236,7 @@ export default function EnviarSaft() {
               <div className="space-y-2">
                 {uploads.map(u => (
                   <div key={u.id} className="flex flex-wrap items-center gap-3 rounded-xl bg-muted/40 p-3">
-                    <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                    <FileText className="w-4 h-4 text-primary-ink shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-sm truncate">{u.file_name}</p>
                       <p className="text-xs text-muted-foreground">

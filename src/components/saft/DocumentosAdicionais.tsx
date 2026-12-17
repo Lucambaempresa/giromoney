@@ -129,14 +129,14 @@ export function DocumentosAdicionais() {
   };
 
   return (
-    <Card className="rounded-3xl">
+    <Card className="rounded-2xl">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <FolderUp className="w-4 h-4 text-primary" /> Documentos adicionais
+          <FolderUp className="w-4 h-4 text-primary-ink" /> Documentos adicionais
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           Opcionais, mas reforçam o teu dossier junto dos bancos parceiros. Ficheiros privados:
-          só tu, o Giro e o banco seleccionado após consentimento activo conseguem ver.
+          só tu, a Aptus e o banco seleccionado após consentimento activo conseguem ver.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -172,7 +172,7 @@ export function DocumentosAdicionais() {
                     />
                     <span
                       aria-hidden="true"
-                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+                      className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-border bg-background text-primary-ink peer-checked:border-primary peer-checked:bg-primary/10 peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
                     >
                       {enviados.length > 0 && <Check className="h-3.5 w-3.5" />}
                     </span>

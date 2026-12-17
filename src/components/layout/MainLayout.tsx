@@ -5,9 +5,11 @@ import { MobileTabBar } from './MobileTabBar';
 import { GuestBanner } from '@/components/guest/GuestBanner';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { ArrowUp, Menu } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { LoadingAptus } from '@/components/brand/LoadingAptus';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import { ReadingProgress } from './ReadingProgress';
 
 
 interface MainLayoutProps {
@@ -65,20 +67,24 @@ export function MainLayout({
     return () => { document.body.style.overflow = 'unset'; };
   }, [isMobileSidebarOpen]);
 
-  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const scrollToTop = () => window.scrollTo({
+    top: 0,
+    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+  });
 
   const maxWidthClass = {
     full: 'max-w-full', xl: 'max-w-screen-xl', '2xl': 'max-w-screen-2xl',
-    '4xl': 'max-w-[1600px]', '6xl': 'max-w-[1800px]', default: 'max-w-[1400px]',
+    '4xl': 'max-w-[1600px]', '6xl': 'max-w-[1800px]', default: 'max-w-6xl',
   }[maxWidth];
 
   const paddingClass = {
-    none: 'p-0', sm: 'p-3 sm:p-4', lg: 'p-6 sm:p-8',
-    xl: 'p-8 sm:p-10 lg:p-12', default: 'p-4 sm:p-6 lg:p-8',
+    none: 'p-0', sm: 'p-4 sm:p-6', lg: 'p-6 sm:p-8',
+    xl: 'p-8 sm:p-10 lg:p-12', default: 'p-6 sm:p-8 lg:p-10',
   }[padding];
 
-  return (
+  const layout = (
     <div className="relative min-h-screen bg-background">
+      <ReadingProgress />
       {/* Desktop sidebar */}
       {!isMobile && <Sidebar />}
 
@@ -87,7 +93,7 @@ export function MainLayout({
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-foreground/30 backdrop-blur-sm motion-reduce:backdrop-blur-none"
+            className="fixed inset-0 z-40 bg-foreground/30"
             onClick={() => setIsMobileSidebarOpen(false)}
             aria-label="Fechar menu de navegação"
           />
@@ -104,7 +110,7 @@ export function MainLayout({
 
       {/* Main content area */}
       <div className={cn(
-        'relative transition-all duration-300 ease-in-out min-h-screen flex flex-col',
+        'relative transition-all duration-300 ease-brand min-h-screen flex flex-col',
         !isMobile && (sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64'),
         isMobile && 'pb-20' // space for tabbar
       )}>
@@ -131,16 +137,16 @@ export function MainLayout({
 
         <main className="flex-1 relative">
           {(title || description) && (
-            <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-              <div className={cn('mx-auto px-4 sm:px-6 lg:px-8 py-6', maxWidthClass)}>
+            <div className="border-b bg-background">
+              <div className={cn('mx-auto px-4 sm:px-6 lg:px-8 py-8', maxWidthClass)}>
                 <div className="space-y-2">
                   {title && (
-                    <h1 className="font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                    <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
                       {title}
                     </h1>
                   )}
                   {description && (
-                    <p className="text-sm sm:text-base text-muted-foreground max-w-3xl">{description}</p>
+                    <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">{description}</p>
                   )}
                 </div>
               </div>
@@ -149,9 +155,17 @@ export function MainLayout({
 
           <div className={cn('mx-auto', maxWidthClass, paddingClass)}>
             {loading ? (
-              <LoadingAptus compact label="A carregar os teus dados" />
+              <div className="space-y-6" role="status" aria-label="A carregar os teus dados" aria-busy="true">
+                <span className="sr-only">A carregar os teus dados</span>
+                <Skeleton className="h-8 w-56" />
+                <div className="grid gap-6 md:grid-cols-2">
+                  <Skeleton className="h-40 rounded-xl" />
+                  <Skeleton className="h-40 rounded-xl" />
+                </div>
+                <Skeleton className="h-64 rounded-xl" />
+              </div>
             ) : (
-              <div className={className}>
+              <div className={cn('animate-page-enter', className)}>
                 {children}
               </div>
             )}
@@ -165,16 +179,16 @@ export function MainLayout({
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="text-center sm:text-left">
                   <p className="text-sm text-muted-foreground">
-                    © {new Date().getFullYear()} Giro. Informação clara, com prova em cada passo.
+                    © {new Date().getFullYear()} Aptus. Informação clara, com prova em cada passo.
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">Desenvolvido em Angola</p>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <a href="#" className="hover:text-primary transition-colors hover:underline">Documentação</a>
+                  <a href="#" className="transition-colors hover:text-primary-ink hover:underline dark:hover:text-primary-ink">Documentação</a>
                   <span className="text-muted-foreground/50">•</span>
-                  <a href="#" className="hover:text-primary transition-colors hover:underline">Suporte</a>
+                  <a href="#" className="transition-colors hover:text-primary-ink hover:underline dark:hover:text-primary-ink">Suporte</a>
                   <span className="text-muted-foreground/50">•</span>
-                  <a href="#" className="hover:text-primary transition-colors hover:underline">Privacidade</a>
+                  <a href="#" className="transition-colors hover:text-primary-ink hover:underline dark:hover:text-primary-ink">Privacidade</a>
                 </div>
               </div>
             </div>
@@ -200,11 +214,8 @@ export function MainLayout({
         </Button>
       )}
 
-      {!isMobile && (
-        <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-          <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary/5 rounded-full blur-3xl" />
-        </div>
-      )}
     </div>
   );
+
+  return <TooltipProvider>{layout}</TooltipProvider>;
 }

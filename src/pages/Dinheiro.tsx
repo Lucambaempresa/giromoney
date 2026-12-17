@@ -32,9 +32,9 @@ const estadoLabel: Record<string, string> = {
 const estadoClass: Record<string, string> = {
   pendente: 'bg-muted text-muted-foreground',
   em_validacao: 'bg-warning/15 text-warning-foreground',
-  paga: 'bg-primary/15 text-primary',
+  paga: 'bg-primary/15 text-primary-ink',
   aguarda_validacao: 'bg-warning/15 text-warning-foreground',
-  confirmado: 'bg-primary/15 text-primary',
+  confirmado: 'bg-primary/15 text-primary-ink',
   rejeitado: 'bg-destructive/15 text-destructive',
 };
 
@@ -114,31 +114,31 @@ export default function Dinheiro() {
     >
       <div className="space-y-5">
         <p className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed text-muted-foreground">
-          O Giro regista e acompanha o que tu e o financiador submetem. Não decide o crédito, não calcula juros e não move dinheiro. Confirma os valores e as datas no contrato.
+          A Aptus regista e acompanha o que tu e o financiador submetem. Não decide o crédito, não calcula juros e não movimenta dinheiro. Confirma os valores e as datas no contrato.
         </p>
 
         {isLoading ? (
           <div className="flex justify-center py-12" role="status" aria-label="A carregar desembolsos">
-            <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary-ink" aria-hidden="true" />
           </div>
         ) : isError ? (
           <p className="rounded-2xl border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive">
             Não foi possível carregar os teus desembolsos. Actualiza a página ou tenta novamente mais tarde.
           </p>
         ) : desembolsos.length === 0 ? (
-          <section className="rounded-3xl border border-dashed p-8 text-center">
-            <Banknote className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
+          <section className="rounded-2xl border border-dashed p-8 text-center">
+            <Banknote className="mx-auto h-8 w-8 text-primary-ink" aria-hidden="true" />
             <h2 className="mt-3 font-display text-lg font-semibold">Ainda não há desembolsos registados</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Quando um financiador registar um desembolso, vais poder acompanhar aqui o calendário e os comprovativos.
             </p>
           </section>
         ) : desembolsos.map(desembolso => (
-          <article key={desembolso.id} className="space-y-4 rounded-3xl border bg-card p-5">
+          <article key={desembolso.id} className="space-y-4 rounded-2xl border bg-card p-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-xs text-muted-foreground">Desembolso registado</p>
-                <h2 className="font-display text-xl font-bold">{formatCurrency(Number(desembolso.valor))}</h2>
+                <h2 className="font-display text-xl font-semibold">{formatCurrency(Number(desembolso.valor))}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Pedido {desembolso.pedido_id.slice(0, 8)} · {desembolso.pago_em ? formatDate(desembolso.pago_em) : 'Data de pagamento por registar'}
                 </p>
@@ -212,7 +212,7 @@ export default function Dinheiro() {
                             )}
                           </div>
                           {pagamento.estado === 'confirmado' ? (
-                            <CircleCheck className="h-5 w-5 text-primary" aria-label="Pagamento confirmado" />
+                            <CircleCheck className="h-5 w-5 text-primary-ink" aria-label="Pagamento confirmado" />
                           ) : pagamento.estado === 'rejeitado' ? (
                             <CircleX className="h-5 w-5 text-destructive" aria-label="Pagamento rejeitado" />
                           ) : (

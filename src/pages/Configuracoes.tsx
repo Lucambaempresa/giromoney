@@ -48,12 +48,12 @@ type Avisos = Record<ChaveAviso, boolean>;
 
 const AVISOS_POR_DEFEITO: Avisos = { saft_validado: true, pedido_atualizado: true, lembrete_mensal: true };
 
-/* Diplomas relevantes para o Giro (os mesmos da landing page) */
+/* Diplomas relevantes para a Aptus (os mesmos da landing page) */
 const BASE_LEGAL = [
   {
     ref: 'Lei n.º 22/11',
     titulo: 'Protecção de Dados Pessoais',
-    texto: 'Regula o tratamento de dados pessoais. O Giro só trata os teus dados com o teu consentimento.',
+    texto: 'Regula o tratamento de dados pessoais. A Aptus só trata os teus dados com o teu consentimento.',
     url: 'https://lex.ao/docs/assembleia-nacional/2011/lei-n-o-22-11-de-17-de-junho/',
   },
   {
@@ -65,7 +65,7 @@ const BASE_LEGAL = [
   {
     ref: 'Lei n.º 14/21',
     titulo: 'Regime Geral das Instituições Financeiras',
-    texto: 'Reserva a concessão de crédito às instituições autorizadas pelo BNA. Por isso o Giro não concede crédito: prepara o teu dossier para o apresentares a financiadores autorizados.',
+    texto: 'Reserva a concessão de crédito às instituições autorizadas pelo BNA. Por isso a Aptus não concede crédito: prepara o teu dossier para o apresentares a financiadores autorizados.',
     url: 'https://lex.ao/docs/assembleia-nacional/2021/lei-n-o-14-21-de-19-de-maio/',
   },
   {
@@ -231,11 +231,11 @@ export default function Configuracoes() {
             <Card key={label}>
               <CardContent className="flex items-center gap-3 p-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10">
-                  <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <Icon className="h-5 w-5 text-primary-ink" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">{label}</p>
-                  <p className="font-display text-lg font-bold tabular-nums">{valor}</p>
+                  <p className="font-display text-lg font-semibold tabular-nums">{valor}</p>
                 </div>
               </CardContent>
             </Card>
@@ -273,7 +273,7 @@ export default function Configuracoes() {
                     </div>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-ink" aria-hidden="true" />
                         Se o NIF mudar, os ficheiros enviados deixam de corresponder. Fala connosco antes de o alterar.
                       </p>
                       <Button asChild variant="outline" size="sm">
@@ -308,7 +308,7 @@ export default function Configuracoes() {
                       <div key={a.key} className="flex items-center justify-between gap-4 rounded-xl border border-border/60 p-4">
                         <div className="flex items-start gap-3">
                           <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${ativo ? 'bg-primary/10' : 'bg-muted'}`}>
-                            <Icon className={`h-4 w-4 ${ativo ? 'text-primary' : 'text-muted-foreground'}`} aria-hidden="true" />
+                            <Icon className={`h-4 w-4 ${ativo ? 'text-primary-ink' : 'text-muted-foreground'}`} aria-hidden="true" />
                           </div>
                           <div>
                             <p className="text-sm font-semibold">{a.label}</p>
@@ -326,7 +326,7 @@ export default function Configuracoes() {
                 </div>
 
                 <div className="flex items-center justify-end gap-3">
-                  {alterado && <span className="text-xs text-amber-600">Alterações por guardar</span>}
+                  {alterado && <span className="text-xs text-warning-foreground">Alterações por guardar</span>}
                   <Button onClick={guardarAvisos} disabled={!alterado || aGuardar} size="sm" className="gap-2">
                     {aGuardar ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
                     Guardar
@@ -348,7 +348,7 @@ export default function Configuracoes() {
                 </div>
 
                 {aCarregar ? (
-                  <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" aria-label="A carregar" /></div>
+                  <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary-ink" aria-label="A carregar" /></div>
                 ) : consentimentos.length === 0 ? (
                   <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                     <Lock className="mx-auto mb-3 h-8 w-8 opacity-30" aria-hidden="true" />
@@ -362,7 +362,7 @@ export default function Configuracoes() {
                         <li key={c.id} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-                              <Landmark className="h-4 w-4 text-primary" aria-hidden="true" />
+                              <Landmark className="h-4 w-4 text-primary-ink" aria-hidden="true" />
                             </div>
                             <div>
                               <p className="text-sm font-semibold">{c.financiadores?.nome || 'Financiador'}</p>
@@ -374,7 +374,7 @@ export default function Configuracoes() {
                           </div>
                           <div className="flex items-center gap-2">
                             {ativo ? (
-                              <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary"><CheckCircle2 className="h-3 w-3" />Ativo</Badge>
+                              <Badge className="gap-1 border-primary/30 bg-primary/10 text-primary-ink"><CheckCircle2 className="h-3 w-3" />Ativo</Badge>
                             ) : (
                               <Badge variant="outline">Retirado</Badge>
                             )}
@@ -391,7 +391,7 @@ export default function Configuracoes() {
                 )}
 
                 <p className="flex items-start gap-2 text-xs text-muted-foreground">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary-ink" aria-hidden="true" />
                   Retirar o consentimento impede novas partilhas, mas não apaga o que o financiador já recebeu.
                 </p>
               </CardContent>
@@ -407,10 +407,10 @@ export default function Configuracoes() {
                 </div>
                 <Separator />
                 <div className="flex flex-wrap gap-2">
-                  <Button variant="outline" size="sm" onClick={() => pedirDados('Pedido de cópia dos meus dados (Giro)')}>
+                  <Button variant="outline" size="sm" onClick={() => pedirDados('Pedido de cópia dos meus dados (Aptus)')}>
                     <Mail className="mr-2 h-4 w-4" aria-hidden="true" />Pedir cópia dos dados
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => pedirDados('Pedido de eliminação dos meus dados (Giro)')}>
+                  <Button variant="outline" size="sm" onClick={() => pedirDados('Pedido de eliminação dos meus dados (Aptus)')}>
                     <Mail className="mr-2 h-4 w-4" aria-hidden="true" />Pedir eliminação dos dados
                   </Button>
                 </div>
@@ -431,7 +431,7 @@ export default function Configuracoes() {
                   {BASE_LEGAL.map(b => (
                     <div key={b.ref} className="flex flex-col gap-3 rounded-xl border border-border/60 p-4 sm:flex-row sm:items-start sm:justify-between">
                       <div>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.15em] text-primary">{b.ref}</p>
+                        <p className="text-[11px] font-semibold text-primary-ink">{b.ref}</p>
                         <p className="mt-1 text-sm font-semibold">{b.titulo}</p>
                         <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{b.texto}</p>
                       </div>
@@ -444,7 +444,7 @@ export default function Configuracoes() {
                   ))}
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground/80">
-                  Resumo informativo, sem valor de aconselhamento jurídico. O Giro não é uma instituição financeira: preparamos o
+                  Resumo informativo, sem valor de aconselhamento jurídico. A Aptus não é uma instituição financeira: preparamos o
                   teu dossier para o apresentares a financiadores autorizados. Os links abrem as publicações dos diplomas no Lex.ao.
                 </p>
               </CardContent>

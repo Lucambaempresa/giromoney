@@ -121,7 +121,7 @@ export function Header() {
         return {
           label: 'Vendedor',
           variant: 'outline' as const,
-          className: 'border-primary/30 bg-primary/10 text-primary',
+          className: 'border-primary/30 bg-primary/10 text-primary-ink',
         };
       default:
         return {
@@ -135,13 +135,13 @@ export function Header() {
   const getNotificationIcon = (type: Notification['type']) => {
     switch (type) {
       case 'success':
-        return <CheckCircle className="h-5 w-5 text-primary" aria-hidden="true" />;
+        return <CheckCircle className="h-5 w-5 text-primary-ink" aria-hidden="true" />;
       case 'warning':
         return <AlertCircle className="h-5 w-5 text-warning-foreground" aria-hidden="true" />;
       case 'error':
         return <AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />;
       default:
-        return <Info className="h-5 w-5 text-primary" aria-hidden="true" />;
+        return <Info className="h-5 w-5 text-primary-ink" aria-hidden="true" />;
     }
   };
 
@@ -197,7 +197,7 @@ export function Header() {
   const roleConfig = getRoleConfig(role || '');
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/90">
+    <header className="sticky top-0 z-40 h-16 border-b border-border bg-background">
       <div className="flex items-center justify-between h-full px-4 lg:px-6">
         <div className="flex-1" aria-hidden="true" />
 
@@ -217,7 +217,7 @@ export function Header() {
                 {unreadCount > 0 && (
                   <Badge 
                     variant="destructive" 
-                    className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 flex items-center justify-center text-[10px] font-bold shadow-lg animate-pulse"
+                    className="absolute -top-1 -right-1 h-5 min-w-[20px] px-1 flex items-center justify-center text-[10px] font-semibold shadow-sm"
                   >
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </Badge>
@@ -336,7 +336,7 @@ export function Header() {
                 className="flex items-center gap-2 h-10 px-3 hover:bg-muted transition-colors"
               >
                 <Avatar className="w-8 h-8 border-2 border-primary/20">
-                  <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground text-sm font-bold">
+                  <AvatarFallback className="bg-primary/10 text-sm font-semibold text-primary-ink">
                     {profile ? getInitials(profile.nome) : 'U'}
                   </AvatarFallback>
                 </Avatar>
@@ -347,7 +347,7 @@ export function Header() {
               <div className="px-2 py-3 mb-2">
                 <div className="flex items-center gap-3 mb-3">
                   <Avatar className="w-12 h-12 border-2 border-primary/20">
-                    <AvatarFallback className="bg-gradient-to-br from-primary to-primary/80 text-primary-foreground font-bold">
+                    <AvatarFallback className="bg-primary/10 font-semibold text-primary-ink">
                       {profile ? getInitials(profile.nome) : 'U'}
                     </AvatarFallback>
                   </Avatar>

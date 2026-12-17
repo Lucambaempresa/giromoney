@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveAccount } from '@/contexts/ActiveAccountContext';
+import { isCompanyAccountAdmin } from '@/lib/access-control';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
@@ -33,7 +34,7 @@ const ROLE_META = {
     label: 'Gestor',
     desc: 'Coordena as tarefas da empresa',
     icon: ShieldCheck,
-    color: 'text-primary',
+    color: 'text-primary-ink',
   },
   operador: {
     label: 'Operador',
@@ -45,7 +46,7 @@ const ROLE_META = {
     label: 'Contador',
     desc: 'Acompanha a faturação e os documentos fiscais',
     icon: Calculator,
-    color: 'text-primary',
+    color: 'text-primary-ink',
   },
   visualizador: {
     label: 'Visualizador',
@@ -71,8 +72,8 @@ export default function EmpresaMembros() {
   const [nome, setNome] = useState('');
   const [role, setRole] = useState<Membro['role']>('operador');
 
-  const empresaUserId = activeAccount?.empresa_user_id || user?.id;
-  const isOwner = activeAccount?.is_owner ?? true;
+  const empresaUserId = activeAccount?.empresa_user_id;
+  const canManageMembers = isCompanyAccountAdmin(activeAccount);
   const nomeEmpresa = activeAccount?.nome || 'esta empresa';
 
   const load = async () => {
@@ -135,7 +136,7 @@ export default function EmpresaMembros() {
       toast.success(
         existing
           ? 'Membro adicionado e ativado.'
-          : 'Membro adicionado. Terá acesso quando se registar no Giro com este e-mail.',
+          : 'Membro adicionado. Terá acesso quando se registar na Aptus com este e-mail.',
       );
       setEmail(''); setNome(''); setRole('operador');
       load();
@@ -165,33 +166,33 @@ export default function EmpresaMembros() {
   return (
     <MainLayout
       title="Membros da empresa"
-      description={`Convida colegas e o teu contador para trabalharem no Giro em nome de ${nomeEmpresa}.`}
+      description={`Convida colegas e o teu contador para trabalharem na Aptus em nome de ${nomeEmpresa}.`}
     >
       <div className="mx-auto max-w-3xl space-y-6">
         {/* Aviso: estes dados são sensíveis */}
         <div role="note" className="space-y-3 rounded-2xl border border-warning/30 bg-warning/15 p-4 text-sm leading-relaxed text-warning-foreground">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
           <div className="space-y-2">
-            <p><strong>Função da equipa não é perfil de utilizador Giro.</strong> Aqui escolhes uma função interna da empresa: gestor, operador, contador ou visualizador.</p>
+            <p><strong>Função da equipa não é perfil de utilizador da Aptus.</strong> Aqui escolhes uma função interna da empresa: gestor, operador, contador ou visualizador.</p>
             <p>Os perfis da plataforma são diferentes: administração, empresa/operador, contador, particular/comprador, financiador/banco e seguradora. São definidos no registo ou pela administração, não nesta lista.</p>
             <p>Nota: a função fica registada no membro, mas as permissões por função ainda não estão aplicadas individualmente. Não uses “Visualizador” como controlo de acesso a informação confidencial.</p>
           </div>
         </div>
 
-        {!isOwner && (
-          <Card className="border-amber-500/30 bg-amber-500/5">
+        {!canManageMembers && (
+          <Card className="border-warning/30 bg-warning/10">
             <CardContent className="p-4 text-sm">
-              Só o proprietário da empresa pode gerir membros. Estás a ver esta página em modo de leitura.
+              Só o proprietário ou um gestor da empresa pode gerir membros.
             </CardContent>
           </Card>
         )}
 
         {/* Adicionar membro */}
-        {isOwner && (
+        {canManageMembers && (
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <UserPlus className="h-4 w-4 text-primary" aria-hidden="true" /> Adicionar membro
+                <UserPlus className="h-4 w-4 text-primary-ink" aria-hidden="true" /> Adicionar membro
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -227,7 +228,7 @@ export default function EmpresaMembros() {
                     {Object.entries(ROLE_META).map(([k, m]) => (
                       <SelectItem key={k} value={k}>
                         <div>
-                          <p className="text-sm font-bold">{m.label}</p>
+                          <p className="text-sm font-semibold">{m.label}</p>
                           <p className="text-[10px] text-muted-foreground">{m.desc}</p>
                         </div>
                       </SelectItem>
@@ -243,7 +244,7 @@ export default function EmpresaMembros() {
                   : <><UserPlus className="h-4 w-4" aria-hidden="true" /> Adicionar membro</>}
               </Button>
               <p className="text-xs text-muted-foreground">
-                Não enviamos nenhum e-mail. Se a pessoa já tem conta no Giro, fica ativa de imediato. Se não tem, o acesso
+                Não enviamos nenhum e-mail. Se a pessoa já tem conta na Aptus, fica ativa de imediato. Se não tem, o acesso
                 começa quando se registar com este e-mail.
               </p>
             </CardContent>
@@ -260,10 +261,10 @@ export default function EmpresaMembros() {
             {/* Proprietário */}
             <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/15">
-                <Crown className="h-4 w-4 text-primary" aria-hidden="true" />
+                <Crown className="h-4 w-4 text-primary-ink" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">
+                <p className="truncate text-sm font-semibold">
                   {activeAccount?.nome || 'Tu'}
                   <Badge variant="outline" className="ml-2 text-[10px]">Proprietário</Badge>
                 </p>
@@ -287,16 +288,16 @@ export default function EmpresaMembros() {
                     <Icon className={`h-4 w-4 ${meta.color}`} aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold">
+                    <p className="truncate text-sm font-semibold">
                       {m.membro_nome || m.membro_email}
-                      {m.status === 'pending' && <Badge variant="outline" className="ml-2 border-amber-500 text-[10px] text-amber-600">Pendente</Badge>}
+                      {m.status === 'pending' && <Badge variant="outline" className="ml-2 border-warning/40 text-[10px] text-warning-foreground">Pendente</Badge>}
                       {m.status === 'active' && <Badge variant="outline" className="ml-2 border-emerald-500 text-[10px] text-emerald-600">Ativo</Badge>}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {m.membro_email}{desde ? ` · desde ${desde}` : ''}
                     </p>
                   </div>
-                  {isOwner ? (
+                  {canManageMembers ? (
                     <div className="flex items-center gap-1">
                       <Select value={m.role} onValueChange={v => updateRole(m.id, v as Membro['role'])}>
                         <SelectTrigger className="h-8 w-[130px] text-xs" aria-label={`Função de ${m.membro_nome || m.membro_email}`}>

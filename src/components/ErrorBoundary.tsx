@@ -41,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="w-16 h-16 mx-auto rounded-full bg-destructive/10 flex items-center justify-center">
               <RefreshCw className="w-8 h-8 text-destructive" />
             </div>
-            <h1 className="text-xl font-bold text-foreground">Algo correu mal</h1>
+            <h1 className="text-xl font-semibold text-foreground">Algo correu mal</h1>
             <p className="text-sm text-muted-foreground">
               A aplicação encontrou um erro. Tente recarregar.
             </p>

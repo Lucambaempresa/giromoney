@@ -22,7 +22,7 @@ export function CookieConsentBanner() {
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="max-w-3xl text-sm leading-relaxed text-foreground/85">
-          O Giro usa armazenamento essencial para funcionar. A analítica de utilização só é activada se aceitares cookies não essenciais. Podes alterar esta escolha limpando os dados locais do site.
+          A Aptus usa armazenamento essencial para funcionar. A analítica de utilização só é activada se aceitares cookies não essenciais. Podes alterar esta escolha limpando os dados locais do site.
         </p>
         <div className="flex shrink-0 flex-col gap-2 min-[420px]:flex-row">
           <Button type="button" variant="outline" onClick={() => choose(false)}>Recusar não essenciais</Button>

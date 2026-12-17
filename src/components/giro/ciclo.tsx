@@ -12,7 +12,7 @@ export function EtapaCiclo({
   detalhe?: string;
 }) {
   const Icon = estado === 'concluida' ? Check : estado === 'atual' ? Circle : Circle;
-  const tone = estado === 'atual' ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground';
+  const tone = estado === 'atual' ? 'border-primary bg-primary/10 text-primary-ink' : 'border-border bg-background text-muted-foreground';
 
   return (
     <div className={`flex items-start gap-3 rounded-xl border p-3 ${tone}`} aria-current={estado === 'atual' ? 'step' : undefined}>
@@ -49,12 +49,12 @@ export function FluxoDoDinheiro({
   ];
 
   return (
-    <section className="rounded-3xl border bg-card p-5" aria-labelledby="fluxo-dinheiro-titulo">
+    <section className="rounded-2xl border bg-card p-5" aria-labelledby="fluxo-dinheiro-titulo">
       <h2 id="fluxo-dinheiro-titulo" className="font-display text-lg font-semibold">O teu dinheiro a dar a volta</h2>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
         {montantes.map(({ label, value, Icon }) => (
           <div key={label} className="rounded-2xl bg-muted/40 p-4">
-            <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+            <Icon className="h-4 w-4 text-primary-ink" aria-hidden="true" />
             <p className="mt-3 text-xs text-muted-foreground">{label}</p>
             <p className="mt-1 font-display text-base font-semibold tabular-nums">{moeda(value)}</p>
           </div>
@@ -79,7 +79,7 @@ const caminhos: {
 }[] = [
   {
     value: 'rede_giro',
-    title: 'Comprar na rede Giro',
+    title: 'Comprar na Rede Aptus',
     description: 'Fornecedores verificados. É opcional.',
     Icon: Store,
   },
@@ -128,7 +128,7 @@ export function CaminhoCompra({
               onChange={onChange ? () => onChange(option) : undefined}
               className="mt-1 h-4 w-4 accent-primary"
             />
-            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+            <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
             <span className="min-w-0">
               <span className="block text-sm font-semibold">{title}</span>
               <span className="mt-1 block text-xs text-muted-foreground">{description}</span>

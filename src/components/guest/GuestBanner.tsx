@@ -18,7 +18,7 @@ export function GuestBanner() {
   return (
     <div className="w-full border-b border-primary/40 bg-primary/10">
       <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center gap-3">
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary-ink">
           <Timer className="w-3.5 h-3.5" />
           Modo visitante{minutesLeft > 0 ? ` · ${minutesLeft} min restantes` : ' · expirado'}
         </span>
@@ -29,7 +29,7 @@ export function GuestBanner() {
           <Button size="sm" variant="ghost" onClick={sair}>
             <LogOut className="w-3.5 h-3.5 mr-1.5" /> Sair
           </Button>
-          <Button asChild size="sm" className="font-bold">
+          <Button asChild size="sm" className="font-semibold">
             <Link to="/registar">
               <UserPlus className="w-3.5 h-3.5 mr-1.5" /> Criar conta
             </Link>

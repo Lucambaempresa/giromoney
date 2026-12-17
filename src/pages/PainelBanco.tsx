@@ -71,7 +71,7 @@ const FERRAMENTAS_FINANCIADOR = [
   },
   {
     separador: 'eventos',
-    titulo: 'Ver eventos do Giro',
+    titulo: 'Ver eventos da Aptus',
     descricao: 'Consultar os eventos associados à instituição.',
     icon: Activity,
   },
@@ -86,11 +86,11 @@ const FERRAMENTAS_FINANCIADOR = [
 
 const estadoBadge: Record<string, string> = {
   pendente: 'bg-muted text-muted-foreground',
-  aprovado: 'bg-primary/15 text-primary',
+  aprovado: 'bg-primary/15 text-primary-ink',
   rejeitado: 'bg-destructive/15 text-destructive',
   mais_info: 'bg-secondary text-secondary-foreground',
-  em_curso: 'bg-primary/15 text-primary',
-  pago: 'bg-primary/15 text-primary',
+  em_curso: 'bg-primary/15 text-primary-ink',
+  pago: 'bg-primary/15 text-primary-ink',
   incumprido: 'bg-destructive/15 text-destructive',
 };
 
@@ -188,7 +188,7 @@ export default function PainelBanco() {
   const scoreDoDossier = useMemo(() => mesesDoDossier.length ? calcularScore(mesesDoDossier) : null, [mesesDoDossier]);
 
   if (loadingBanco) {
-    return <MainLayout><div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div></MainLayout>;
+    return <MainLayout><div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-primary-ink" /></div></MainLayout>;
   }
 
   if (!banco) {
@@ -197,8 +197,8 @@ export default function PainelBanco() {
         <div className="space-y-6">
           <div className="space-y-3">
             <Badge variant="secondary">Exemplo ilustrativo</Badge>
-            <h1 className="flex items-center gap-2 font-display text-2xl font-bold md:text-3xl">
-              <Landmark className="h-6 w-6 text-primary" aria-hidden="true" />
+            <h1 className="flex items-center gap-2 font-display text-2xl font-semibold md:text-3xl">
+              <Landmark className="h-6 w-6 text-primary-ink" aria-hidden="true" />
               Painel do financiador
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground">
@@ -214,9 +214,9 @@ export default function PainelBanco() {
               { icon: CalendarClock, label: 'Desembolsos ilustrativos', valor: '1' },
             ].map(({ icon: Icon, label, valor }) => (
               <div key={label} className="rounded-2xl border border-border bg-card p-5">
-                <Icon className="mb-2 h-4 w-4 text-primary" aria-hidden="true" />
+                <Icon className="mb-2 h-4 w-4 text-primary-ink" aria-hidden="true" />
                 <p className="text-xs text-muted-foreground">{label}</p>
-                <p className="text-xl font-black">{valor}</p>
+                <p className="text-xl font-semibold">{valor}</p>
               </div>
             ))}
           </div>
@@ -242,28 +242,28 @@ export default function PainelBanco() {
                     <div key={pedido.empresa} className="rounded-2xl border border-border bg-card p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="font-bold">{pedido.empresa}</p>
+                          <p className="font-semibold">{pedido.empresa}</p>
                           <p className="text-xs text-muted-foreground">{pedido.finalidade}</p>
                         </div>
                         <Badge variant="secondary">{pedido.estado}</Badge>
                       </div>
                       <p className="mt-3 text-sm font-semibold">{pedido.valor}</p>
                       <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <Gauge className="h-3 w-3 text-primary" aria-hidden="true" />
+                        <Gauge className="h-3 w-3 text-primary-ink" aria-hidden="true" />
                         Estimativa do score: {pedido.score}
                       </p>
                     </div>
                   ))}
                 </div>
 
-                <div className="rounded-3xl border border-border bg-card p-5">
+                <div className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <Badge variant="secondary">Exemplo ilustrativo</Badge>
-                      <h2 className="mt-3 font-display text-xl font-bold">Comercial Lunda, Lda.</h2>
+                      <h2 className="mt-3 font-display text-xl font-semibold">Comercial Lunda, Lda.</h2>
                       <p className="text-sm text-muted-foreground">Pedido PL-2026-041 · 12 meses de histórico</p>
                     </div>
-                    <ShieldCheck className="h-7 w-7 text-primary" aria-hidden="true" />
+                    <ShieldCheck className="h-7 w-7 text-primary-ink" aria-hidden="true" />
                   </div>
                   <div className="mt-5 grid grid-cols-2 gap-3">
                     {[
@@ -274,7 +274,7 @@ export default function PainelBanco() {
                     ].map(item => (
                       <div key={item.label} className="rounded-xl bg-muted/40 p-3">
                         <p className="text-xs text-muted-foreground">{item.label}</p>
-                        <p className="mt-1 text-sm font-bold">{item.valor}</p>
+                        <p className="mt-1 text-sm font-semibold">{item.valor}</p>
                       </div>
                     ))}
                   </div>
@@ -286,7 +286,7 @@ export default function PainelBanco() {
                       ['Comprovativo bancário', 'em_validacao'],
                     ].map(([nome, estado]) => (
                       <div key={nome} className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 text-sm">
-                        <span className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" aria-hidden="true" />{nome}</span>
+                        <span className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary-ink" aria-hidden="true" />{nome}</span>
                         <Badge variant={estado === 'validado' ? 'default' : 'secondary'}>{estado === 'validado' ? 'Validado' : 'Em validação'}</Badge>
                       </div>
                     ))}
@@ -297,7 +297,7 @@ export default function PainelBanco() {
 
             <TabsContent value="decisao" className="mt-4">
               <div className="grid gap-4 lg:grid-cols-2">
-                <div className="rounded-3xl border border-border bg-card p-5">
+                <div className="rounded-2xl border border-border bg-card p-5">
                   <h2 className="font-display text-lg font-semibold">Análise da instituição</h2>
                   <div className="mt-4 space-y-3 text-sm">
                     <div className="rounded-xl border border-border p-3">
@@ -306,7 +306,7 @@ export default function PainelBanco() {
                     </div>
                     <div className="rounded-xl border border-border p-3">
                       <p className="font-semibold">Uso recomendado</p>
-                      <p className="mt-1 text-muted-foreground">Rede Giro, até 12.500.000 AOA, condicionado ao comprovativo bancário.</p>
+                      <p className="mt-1 text-muted-foreground">Rede Aptus, até 12.500.000 AOA, condicionado ao comprovativo bancário.</p>
                     </div>
                     <div className="rounded-xl border border-border p-3">
                       <p className="font-semibold">Verificação pendente</p>
@@ -314,7 +314,7 @@ export default function PainelBanco() {
                     </div>
                   </div>
                 </div>
-                <div className="rounded-3xl border border-border bg-card p-5">
+                <div className="rounded-2xl border border-border bg-card p-5">
                   <h2 className="font-display text-lg font-semibold">Decisão ilustrativa</h2>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div className="space-y-2"><Label>Valor aprovado</Label><Input className="rounded-xl" value="12.500.000 AOA" readOnly /></div>
@@ -337,7 +337,7 @@ export default function PainelBanco() {
             </TabsContent>
 
             <TabsContent value="desembolso" className="mt-4">
-              <div className="rounded-3xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-display text-lg font-semibold">Desembolso ilustrativo</h2>
@@ -352,7 +352,7 @@ export default function PainelBanco() {
                     ['Estado', 'A aguardar confirmação'],
                     ['Prazo', '12 meses'],
                   ].map(([label, valor]) => (
-                    <div key={label} className="rounded-xl border border-border p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-bold">{valor}</p></div>
+                    <div key={label} className="rounded-xl border border-border p-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 font-semibold">{valor}</p></div>
                   ))}
                 </div>
                 <Button className="mt-5" onClick={() => toast.success('Exemplo: comprovativo de desembolso associado.')}>
@@ -362,7 +362,7 @@ export default function PainelBanco() {
             </TabsContent>
 
             <TabsContent value="reembolso" className="mt-4">
-              <div className="rounded-3xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border bg-card p-5">
                 <h2 className="font-display text-lg font-semibold">Calendário ilustrativo</h2>
                 <div className="mt-4 space-y-2">
                   {[
@@ -379,7 +379,7 @@ export default function PainelBanco() {
             </TabsContent>
 
             <TabsContent value="acessos" className="mt-4">
-              <div className="rounded-3xl border border-border bg-card p-5">
+              <div className="rounded-2xl border border-border bg-card p-5">
                 <h2 className="font-display text-lg font-semibold">Últimos acessos ao dossier</h2>
                 <div className="mt-4 divide-y divide-border">
                   {[
@@ -405,7 +405,7 @@ export default function PainelBanco() {
                 ].map(alerta => (
                   <div key={alerta.titulo} className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4">
                     {alerta.severidade === 'ok'
-                      ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                      ? <CheckCircle2 className="h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
                       : <TriangleAlert className="h-5 w-5 shrink-0 text-warning-foreground" aria-hidden="true" />}
                     <div><p className="font-semibold">{alerta.titulo}</p><p className="mt-1 text-sm text-muted-foreground">{alerta.detalhe}</p></div>
                   </div>
@@ -414,9 +414,9 @@ export default function PainelBanco() {
             </TabsContent>
           </Tabs>
 
-          <div className="flex flex-col gap-3 rounded-3xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl bg-primary p-6 text-primary-foreground sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-xl font-bold">Quer usar o painel real?</h2>
+              <h2 className="font-display text-xl font-semibold">Quer usar o painel real?</h2>
               <p className="mt-1 text-sm text-primary-foreground/85">Entra ou cria uma conta associada a um financiador autorizado.</p>
             </div>
             <div className="flex gap-2">
@@ -446,7 +446,7 @@ export default function PainelBanco() {
             </div>
           ) : (
             <p className="text-muted-foreground">
-              Esta área é exclusiva para instituições financeiras registadas no Giro. A tua conta
+              Esta área é exclusiva para instituições financeiras registadas na Aptus. A tua conta
               ainda não está associada a nenhuma instituição parceira.
             </p>
           )}
@@ -609,8 +609,8 @@ export default function PainelBanco() {
     <MainLayout>
       <div className="space-y-6">
         <div className="space-y-2">
-          <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Landmark className="w-6 h-6 text-primary" aria-hidden="true" /> {banco.nome}
+          <h1 className="font-display text-2xl md:text-3xl font-semibold tracking-tight flex items-center gap-2">
+            <Landmark className="w-6 h-6 text-primary-ink" aria-hidden="true" /> {banco.nome}
           </h1>
           <Badge variant="secondary">
             {tipoFinanciador(banco) ?? 'Tipo institucional por confirmar'}
@@ -621,7 +621,7 @@ export default function PainelBanco() {
             </p>
           )}
           <p className="text-muted-foreground text-sm">
-            A decisão e o desembolso cabem ao financiador. O Giro regista as informações introduzidas na plataforma.
+            A decisão e o desembolso cabem ao financiador. A Aptus regista as informações introduzidas na plataforma.
           </p>
           {isAdminBankPreview && bancos.length > 1 && (
             <Select value={banco.id} onValueChange={setBancoSeleccionadoAdmin}>
@@ -653,7 +653,7 @@ export default function PainelBanco() {
                   aria-label={`${titulo}${indisponivel ? ' — ainda não disponível' : ''}`}
                   className="flex min-h-28 items-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-ink" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2 font-semibold">
                       {titulo}
@@ -674,9 +674,9 @@ export default function PainelBanco() {
             { icon: CalendarClock, label: 'Em curso', valor: String(desembolsos.filter(d => d.estado === 'em_curso' || d.estado === 'pendente').length) },
           ].map(({ icon: I, label, valor: v }) => (
             <div key={label} className="rounded-2xl border border-border bg-card p-5">
-              <I className="w-4 h-4 text-primary mb-2" aria-hidden="true" />
+              <I className="w-4 h-4 text-primary-ink mb-2" aria-hidden="true" />
               <p className="text-xs text-muted-foreground">{label}</p>
-              <p className="text-xl font-black">{v}</p>
+              <p className="text-xl font-semibold">{v}</p>
             </div>
           ))}
         </div>
@@ -687,16 +687,16 @@ export default function PainelBanco() {
             <TabsTrigger value="politica">Política</TabsTrigger>
             <TabsTrigger value="documentos">Documentos necessários</TabsTrigger>
             <TabsTrigger value="creditos">Desembolsos registados</TabsTrigger>
-            <TabsTrigger value="eventos">Eventos do Giro</TabsTrigger>
+            <TabsTrigger value="eventos">Eventos da Aptus</TabsTrigger>
             <TabsTrigger value="relatorios">Relatórios</TabsTrigger>
           </TabsList>
 
           <TabsContent value="pedidos" className="mt-4">
             {isLoading ? (
-              <div className="py-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
+              <div className="py-10 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary-ink" /></div>
             ) : pedidos.length === 0 ? (
               <p className="text-sm text-muted-foreground py-10 text-center">
-                Ainda não recebeste pedidos de financiamento através do Giro.
+                Ainda não recebeste pedidos de financiamento através da Aptus.
               </p>
             ) : (
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -713,13 +713,13 @@ export default function PainelBanco() {
                             className={`w-full text-left rounded-2xl border p-4 transition-colors ${seleccionado?.id === p.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/50'}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="font-bold">{formatCurrency(Number(p.valor_solicitado))}</p>
+                          <p className="font-semibold">{formatCurrency(Number(p.valor_solicitado))}</p>
                           <p className="text-xs text-muted-foreground">{p.finalidade || 'Capital de giro'}</p>
                         </div>
                         <Badge className={estadoBadge[p.estado] ?? ''} variant="secondary">{p.estado}</Badge>
                       </div>
                       <div className="mt-3 flex items-center gap-4 text-xs text-muted-foreground">
-                        <span className="inline-flex items-center gap-1"><Gauge className="w-3 h-3 text-primary" aria-hidden="true" /> Estimativa Giro {p.score_no_pedido ?? '—'}</span>
+                        <span className="inline-flex items-center gap-1"><Gauge className="w-3 h-3 text-primary-ink" aria-hidden="true" /> Estimativa Aptus {p.score_no_pedido ?? '—'}</span>
                         <span>{new Date(p.created_at).toLocaleDateString('pt-AO')}</span>
                       </div>
                     </button>
@@ -763,10 +763,10 @@ export default function PainelBanco() {
                           <>
                             {scoreDoDossier && (
                               <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-3 sm:grid-cols-4">
-                                <div><p className="text-[11px] text-muted-foreground">Estimativa Giro</p><p className="font-bold">{scoreDoDossier.score} / 1000</p></div>
-                                <div><p className="text-[11px] text-muted-foreground">Classe</p><p className="font-bold">{scoreDoDossier.classe}</p></div>
-                                <div><p className="text-[11px] text-muted-foreground">Média mensal</p><p className="font-bold">{formatCurrency(scoreDoDossier.mediaMensal)}</p></div>
-                                <div><p className="text-[11px] text-muted-foreground">Meses</p><p className="font-bold">{scoreDoDossier.mesesAnalisados}</p></div>
+                                <div><p className="text-[11px] text-muted-foreground">Estimativa Aptus</p><p className="font-semibold">{scoreDoDossier.score} / 1000</p></div>
+                                <div><p className="text-[11px] text-muted-foreground">Classe</p><p className="font-semibold">{scoreDoDossier.classe}</p></div>
+                                <div><p className="text-[11px] text-muted-foreground">Média mensal</p><p className="font-semibold">{formatCurrency(scoreDoDossier.mediaMensal)}</p></div>
+                                <div><p className="text-[11px] text-muted-foreground">Meses</p><p className="font-semibold">{scoreDoDossier.mesesAnalisados}</p></div>
                               </div>
                             )}
                             <div className="space-y-2">
@@ -789,22 +789,22 @@ export default function PainelBanco() {
 
                       <div>
                         <p className="text-xs text-muted-foreground">Valor solicitado</p>
-                        <p className="text-2xl font-black">{formatCurrency(Number(seleccionado.valor_solicitado))}</p>
+                        <p className="text-2xl font-semibold">{formatCurrency(Number(seleccionado.valor_solicitado))}</p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
                         <div className="rounded-xl bg-muted/40 p-3">
                           <p className="text-[11px] text-muted-foreground">Estimativa de pontuação</p>
-                          <p className="font-black text-lg">{seleccionado.score_no_pedido ?? '—'}</p>
+                          <p className="font-semibold text-lg">{seleccionado.score_no_pedido ?? '—'}</p>
                         </div>
                         <div className="rounded-xl bg-muted/40 p-3">
                           <p className="text-[11px] text-muted-foreground">Limite estimado</p>
-                          <p className="font-black text-lg">{seleccionado.valor_sugerido ? formatCurrency(Number(seleccionado.valor_sugerido)) : '—'}</p>
+                          <p className="font-semibold text-lg">{seleccionado.valor_sugerido ? formatCurrency(Number(seleccionado.valor_sugerido)) : '—'}</p>
                         </div>
                       </div>
 
                       <div className="rounded-xl border border-primary/25 bg-primary/5 p-3">
-                        <p className="text-xs font-bold text-primary inline-flex items-center gap-1">
+                        <p className="text-xs font-semibold text-primary-ink inline-flex items-center gap-1">
                           <TrendingUp className="w-3 h-3" aria-hidden="true" /> Sazonalidade estimada
                         </p>
                         <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
@@ -820,7 +820,7 @@ export default function PainelBanco() {
                       <fieldset className="space-y-3 rounded-xl border border-border p-3">
                         <legend className="px-1 text-sm font-semibold">Condições do contrato</legend>
                         <p className="text-xs text-muted-foreground">
-                          Regista o prazo e a taxa acordados. O Giro não calcula juros nem cria prestações automaticamente.
+                          Regista o prazo e a taxa acordados. A Aptus não calcula juros nem cria prestações automaticamente.
                         </p>
                         <div className="grid gap-3 sm:grid-cols-3">
                           <div className="space-y-2">
@@ -857,7 +857,7 @@ export default function PainelBanco() {
                       </div>
 
                       <div className="grid gap-2 sm:grid-cols-3">
-                        <Button onClick={() => agir('aprovado')} disabled={decidir.isPending} className="font-bold">
+                        <Button onClick={() => agir('aprovado')} disabled={decidir.isPending} className="font-semibold">
                           <CheckCircle2 className="w-4 h-4 mr-1" aria-hidden="true" /> Registar aprovação
                         </Button>
                         <Button onClick={() => agir('mais_info')} disabled={decidir.isPending} variant="secondary">
@@ -869,7 +869,7 @@ export default function PainelBanco() {
                       </div>
 
                       <p className="rounded-xl bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                        A decisão e o desembolso são teus. O Giro não aprova crédito nem move dinheiro; regista apenas os dados que recebe.
+                        A decisão e o desembolso são teus. A Aptus não aprova crédito nem movimenta dinheiro; regista apenas os dados que recebe.
                       </p>
                     </div>
                   )}
@@ -883,7 +883,7 @@ export default function PainelBanco() {
               Exemplo ilustrativo. A política por caminho de compra ainda não é guardada nesta versão.
             </p>
             <PoliticaFinanciador caminhos={[
-              { nome: 'Fornecedor da Rede Giro', aceite: 'Caminho opcional, sujeito à tua decisão.', limite: 'Exemplo ilustrativo · define o limite antes de usar.' },
+              { nome: 'Fornecedor da Rede Aptus', aceite: 'Caminho opcional, sujeito à tua decisão.', limite: 'Exemplo ilustrativo · define o limite antes de usar.' },
               { nome: 'Outro fornecedor', aceite: 'O tomador pode escolher um fornecedor fora da rede.', limite: 'Exemplo ilustrativo · validação conforme a tua política.' },
               { nome: 'Compra pelo tomador', aceite: 'Só fica disponível se autorizares este caminho.', limite: 'Exemplo ilustrativo · requer comprovativos adicionais.' },
             ]} />
@@ -892,8 +892,8 @@ export default function PainelBanco() {
           <TabsContent value="documentos" className="mt-4 space-y-5">
             <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
               <div>
-                <h2 className="font-bold flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-primary" /> Definir documentos para pedidos de crédito
+                <h2 className="font-semibold flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-primary-ink" /> Definir documentos para pedidos de crédito
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1">
                   Os utilizadores verão esta lista quando seleccionarem o teu banco. Podes também incluir um modelo de texto para pré-visualização.
@@ -940,7 +940,7 @@ export default function PainelBanco() {
                 </p>
               ) : requisitos.map(requisito => (
                 <div key={requisito.id} className="rounded-xl border border-border bg-card p-4 flex flex-wrap items-center gap-3">
-                  <FileText className="w-4 h-4 text-primary shrink-0" />
+                  <FileText className="w-4 h-4 text-primary-ink shrink-0" />
                   <div className="flex-1 min-w-[180px]">
                     <p className="font-semibold text-sm">{requisito.title}</p>
                     <p className="text-xs text-muted-foreground">{requisito.description || 'Sem instruções adicionais.'}</p>
@@ -976,7 +976,7 @@ export default function PainelBanco() {
                 <article key={d.id} className="space-y-4 rounded-2xl border border-border bg-card p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="font-bold">{formatCurrency(Number(d.valor))}</p>
+                      <p className="font-semibold">{formatCurrency(Number(d.valor))}</p>
                       <p className="text-xs text-muted-foreground">
                         IBAN {d.iban_destino || '—'} · {d.banco_destino || 'Banco não indicado'}
                       </p>
@@ -1002,7 +1002,7 @@ export default function PainelBanco() {
                   {!!d.pago_em && !carregandoReembolsos && !erroReembolsos && parcelas.length === 0 && (
                     <div className="space-y-3 rounded-xl bg-muted/40 p-3">
                       <p className="text-sm text-muted-foreground">
-                        Regista as prestações exactamente como constam do contrato. O Giro não calcula os juros.
+                        Regista as prestações exactamente como constam do contrato. A Aptus não calcula os juros.
                       </p>
                       {desembolsoParaCronograma === d.id ? (
                         <div className="space-y-3">
@@ -1105,7 +1105,7 @@ export default function PainelBanco() {
             <p className="rounded-xl border border-warning/30 bg-warning/15 p-4 text-sm text-warning-foreground">
               Estes registos mostram decisões e alterações de estado submetidas na plataforma, não leituras de dossier. Links de leitura com validade e revogação ainda não estão disponíveis nesta versão.
             </p>
-            <section className="rounded-3xl border bg-card p-5" aria-labelledby="eventos-giro-titulo">
+            <section className="rounded-2xl border bg-card p-5" aria-labelledby="eventos-giro-titulo">
               <h2 id="eventos-giro-titulo" className="font-display text-lg font-semibold">Registo de eventos</h2>
               {eventos.length === 0 ? (
                 <p className="mt-3 rounded-xl bg-muted/40 p-4 text-sm text-muted-foreground">Ainda não há eventos registados para esta instituição.</p>
@@ -1131,7 +1131,7 @@ export default function PainelBanco() {
           </TabsContent>
 
           <TabsContent value="relatorios" className="mt-4">
-            <div className="rounded-3xl border border-border bg-card p-5">
+            <div className="rounded-2xl border border-border bg-card p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <Badge variant="secondary">Novembro 2026</Badge>
@@ -1171,7 +1171,7 @@ export default function PainelBanco() {
                 ].map(([label, valor, detalhe]) => (
                   <div key={label} className="rounded-xl border border-border p-4">
                     <p className="text-xs text-muted-foreground">{label}</p>
-                    <p className="mt-1 text-xl font-black">{valor}</p>
+                    <p className="mt-1 text-xl font-semibold">{valor}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{detalhe}</p>
                   </div>
                 ))}
